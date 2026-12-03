@@ -1,0 +1,422 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="dark" data-font="mixed">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Digital Gleaner — screen design</title>
+<link rel="stylesheet" href="fonts/brand.css">
+<style>
+:root{--a1:color-mix(in srgb,var(--ds-ink) 64%,transparent);--a2:color-mix(in srgb,var(--ds-ink) 34%,transparent);--a3:color-mix(in srgb,var(--ds-ink) 14%,transparent);--a4:color-mix(in srgb,var(--ds-ink) 7%,transparent)}
+*{box-sizing:border-box;margin:0}
+body{padding:32px 24px 80px;line-height:1.6}
+:lang(ar) body,[dir=rtl] body{line-height:1.8}
+.px{font-family:var(--ds-font-pixel)}
+.ic{width:24px;height:24px;flex:none;fill:currentColor}
+.ic.s{width:16px;height:16px}
+[dir=rtl] .flip{transform:scaleX(-1)}
+header{display:flex;align-items:center;gap:16px;flex-wrap:wrap;max-width:1400px;margin:0 auto 32px}
+header h1{font-size:32px;line-height:1.2;font-weight:400}
+header .sp{flex:1}
+.seg{display:flex;border:1px solid var(--a2);border-radius:8px;overflow:hidden}
+.seg button{background:none;border:0;color:var(--a1);padding:6px 12px;font:inherit;font-size:14px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ds-ink);color:var(--ds-bg)}
+.intro{max-width:1400px;margin:0 auto 28px;color:var(--a1);font-size:15px}
+.group{max-width:1400px;margin:40px auto 0}
+.group>h2{font-size:24px;line-height:1.45;font-weight:400;margin-bottom:4px}
+.group>p{color:var(--a1);font-size:14px;margin-bottom:20px}
+.row{display:flex;gap:28px;flex-wrap:wrap}
+.cell{width:360px}
+.cap{margin-top:10px;font-size:13px;color:var(--a1)}
+.cap b{color:var(--ds-ink);font-weight:500}
+.phone{width:360px;height:760px;border:1px solid var(--a2);border-radius:32px;overflow:hidden;position:relative;display:flex;flex-direction:column;background:var(--ds-bg)}
+.sbar{height:28px;display:flex;align-items:center;justify-content:space-between;padding:0 22px;font-size:12px;color:var(--a1);flex:none}
+.top{display:flex;align-items:center;gap:12px;padding:8px 16px 12px;flex:none}
+.top h3{font-size:24px;line-height:1.3;font-weight:400;font-family:var(--ds-font-heading);flex:1}
+.body{flex:1;overflow:hidden;padding:0 16px;display:flex;flex-direction:column;gap:14px}
+.ibtn{background:none;border:0;color:var(--ds-ink);padding:6px;border-radius:8px;cursor:pointer;display:grid;place-items:center}
+.ibtn:hover{background:var(--a4)}
+.input{display:flex;align-items:center;gap:8px;border:1px solid var(--a2);border-radius:12px;padding:10px 12px;color:var(--a1);font-size:14px}
+.input small{font-size:12px;color:var(--a1)}
+.input span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;direction:ltr;text-align:start}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:12px;padding:12px 16px;font:inherit;font-size:15px;cursor:pointer;border:1px solid var(--ds-ink);background:var(--ds-ink);color:var(--ds-bg)}
+.btn.ghost{background:none;color:var(--ds-ink);border-color:var(--a2)}
+.btn.wide{width:100%}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{border:1px solid var(--a2);border-radius:999px;padding:4px 12px;font-size:13px;color:var(--a1);background:none;cursor:pointer;font-family:inherit}
+.chip[aria-pressed=true]{background:var(--ds-ink);color:var(--ds-bg);border-color:var(--ds-ink)}
+.thumb{position:relative;flex:none;border-radius:8px;overflow:hidden;background:var(--a4)}
+.thumb img{width:100%;height:100%;display:block;object-fit:cover}
+.thumb .dur{position:absolute;bottom:4px;inset-inline-end:4px;background:var(--ds-bg);color:var(--ds-ink);font-size:11px;padding:0 4px;border-radius:4px;direction:ltr}
+.item{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--a3)}
+.item .thumb{width:112px;height:63px}
+.meta{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.title{font-size:14px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.sub{font-size:12px;color:var(--a1);display:flex;gap:6px;align-items:center}
+.stages{display:flex;gap:3px;margin-top:2px}
+.stages i{height:6px;flex:1;background:var(--a3)}
+.stages i.on{background:var(--ds-ink)}
+.stages i.run{background:repeating-linear-gradient(90deg,var(--ds-ink) 0 4px,transparent 4px 8px);animation:run 0.6s steps(2) infinite}
+@keyframes run{to{background-position:8px 0}}
+.bar{display:flex;gap:2px}
+.bar i{height:10px;flex:1;background:var(--a3)}
+.bar i.on{background:var(--ds-ink)}
+.status{display:flex;align-items:center;gap:12px;border:1px solid var(--a3);border-radius:12px;padding:10px 12px}
+.status .t1{font-size:14px}
+.status .t2{font-size:12px;color:var(--a1)}
+.big{font-family:var(--ds-font-pixel);font-size:32px;line-height:1.1;direction:ltr}
+.tabs{display:flex;border-bottom:1px solid var(--a3)}
+.tabs button{flex:1;background:none;border:0;border-bottom:2px solid transparent;color:var(--a1);padding:10px 0;font:inherit;font-size:14px;cursor:pointer}
+.tabs button[aria-selected=true]{color:var(--ds-ink);border-color:var(--ds-ink)}
+.ts{font-family:var(--ds-font-pixel);font-size:16px;color:var(--a1);direction:ltr;flex:none;width:72px}
+.tline{display:flex;gap:10px;font-size:14px;padding:6px 0}
+.cmt{font-size:13px;padding:8px 0;border-bottom:1px solid var(--a4)}
+.cmt .who{color:var(--a1);font-size:12px;display:flex;gap:8px}
+.cmt.reply{padding-inline-start:20px;border-inline-start:1px solid var(--a3);margin-inline-start:6px}
+.sheetwrap{position:absolute;inset:28px 0 0;background:color-mix(in srgb,var(--ds-bg) 55%,transparent);display:flex;align-items:flex-end}
+.sheet{width:100%;background:var(--ds-bg);border-top:1px solid var(--a2);border-radius:24px 24px 0 0;padding:10px 16px 20px;display:flex;flex-direction:column;gap:14px}
+.grab{width:40px;height:4px;background:var(--a2);border-radius:2px;margin:0 auto}
+.fake{flex:1;padding:16px;display:flex;flex-direction:column;gap:10px;opacity:.5}
+.fake .thumb{width:100%;height:185px}
+.line{height:10px;background:var(--a3);border-radius:2px}
+.opt{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--a3);font-size:14px}
+.opt .grow{flex:1;display:flex;flex-direction:column}
+.opt.c{padding:5px 0}
+.opt small{font-size:12px;color:var(--a1)}
+.tg{width:40px;height:22px;border:1px solid var(--a2);border-radius:999px;position:relative;flex:none;cursor:pointer;background:none}
+.tg::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:14px;height:14px;background:var(--a1);border-radius:50%}
+.tg[aria-checked=true]{background:var(--ds-ink);border-color:var(--ds-ink)}
+.tg[aria-checked=true]::after{inset-inline-start:21px;background:var(--ds-bg)}
+.sec{font-size:12px;color:var(--a1);margin-top:6px}
+.fmt{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fmt button{border:1px solid var(--a2);border-radius:12px;background:none;color:var(--ds-ink);padding:12px;text-align:start;font:inherit;cursor:pointer;display:flex;flex-direction:column;gap:4px}
+.fmt button:hover{border-color:var(--ds-ink)}
+.fmt b{font-family:var(--ds-font-pixel);font-size:16px;font-weight:400;direction:ltr;text-align:start}
+.fmt small{font-size:12px;color:var(--a1)}
+.done{display:flex;align-items:center;gap:8px;font-size:14px}
+.stg{display:flex;align-items:center;gap:10px;font-size:14px;padding:4px 0}
+.stg .dot{width:16px;height:16px;border:1px solid var(--a2);display:grid;place-items:center;flex:none}
+.stg.ok .dot{background:var(--ds-ink);color:var(--ds-bg);border-color:var(--ds-ink)}
+.stg.run .dot{animation:blink .5s steps(2) infinite}
+@keyframes blink{50%{background:var(--ds-ink)}}
+.stg .n{margin-inline-start:auto;font-family:var(--ds-font-pixel);font-size:16px;color:var(--a1);direction:ltr}
+.qr{flex:1;margin:0 -16px;display:grid;place-items:center;background:var(--a4);position:relative}
+.qr .frame{width:220px;height:220px;border:2px dashed var(--ds-ink);border-radius:16px}
+.kv{display:flex;justify-content:space-between;font-size:14px;padding:8px 0;border-bottom:1px solid var(--a3)}
+.kv span:last-child{color:var(--a1);font-family:var(--ds-font-pixel);font-size:16px;direction:ltr}
+.note{font-size:12px;color:var(--a1)}
+.fadein{animation:fi .4s steps(4)}
+@keyframes fi{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+.optcard{display:flex;flex-direction:column;gap:8px;border:1px solid var(--a3);border-radius:12px;padding:8px 12px}
+.btn[disabled]{cursor:not-allowed}
+</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none"><symbol id="i-checkbox" viewBox="0 0 24 24">
+  <path d="M4 2h16v2H4zm0 18h16v2H4zM2 4h2v16H2zm18 0h2v16h-2z"/>
+</symbol><symbol id="i-checkbox-on" viewBox="0 0 24 24">
+  <path d="M4 2h16v2H4zm0 18h16v2H4zM2 4h2v16H2zm18 0h2v16h-2zM7 12h2v2H7zm2 2h2v2H9zm2-2h2v2h-2zm2-2h2v2h-2zm2-2h2v2h-2z"/>
+</symbol><symbol id="i-scissors" viewBox="0 0 24 24">
+  <path d="M5 2h4v2H5zm0 12h4v2H5zm0-6h4v2H5zm0 12h4v2H5zM3 4h2v4H3zm0 12h2v4H3zM9 4h2v4H9zm0 12h2v4H9zm0-8h2v2H9zm2 2h2v2h-2zm-2 4h2v2H9zm2-2h2v2h-2zm2-2h2v2h-2zm2 4h2v2h-2zm2 2h2v2h-2zm2 2h2v2h-2zM15 8h2v2h-2zm2-2h2v2h-2zm2-2h2v2h-2z"/>
+</symbol><symbol id="i-user" viewBox="0 0 24 24">
+  <path d="M9 2h6v2H9zm0 8h6v2H9zm6-6h2v6h-2zM7 4h2v6H7zM4 18h2v4H4zm14 0h2v4h-2zM8 14h8v2H8zm-2 2h2v2H6zm10 0h2v2h-2z"/>
+</symbol><symbol id="i-languages" viewBox="0 0 24 24">
+  <path d="M7 2h4v2H7zM2 5h14v2H2zm9 2h2v2h-2zM9 9h2v2H9zm-2 2h2v2H7zM5 9h2v2H5zm4 4h2v2H9zm-4 0h2v2H5zm8 2h2v7h-2zm2-2h5v2h-5zm5 2h2v7h-2zm-5 2h5v2h-5z"/>
+</symbol><symbol id="i-book-open" viewBox="0 0 24 24">
+  <path d="M2 3h9v2H2zM0 19h11v2H0zM13 3h9v2h-9zm0 16h11v2H13zM11 5h2v18h-2zM0 5h2v14H0zm22 0h2v14h-2zm-7 2h5v2h-5zm0 4h5v2h-5zm0 4h2v2h-2z"/>
+</symbol><symbol id="i-bookmark" viewBox="0 0 24 24">
+  <path d="M6 2h12v2H6zM4 4h2v18H4zm14 0h2v18h-2zm-2 16h2v2h-2zm-2-2h2v2h-2zm-8 2h2v2H6zm2-2h2v2H8zm2-2h4v2h-4z"/>
+</symbol><symbol id="i-cut" viewBox="0 0 24 24">
+  <path d="M1 17h2v4H1zm14 0h2v4h-2zM3 21h4v2H3zm14 0h4v2h-4zM3 15h4v2H3zm14 0h4v2h-4zM7 17h2v4H7zm14 0h2v4h-2zM7 15h2v2H7zm8 0h2v2h-2zm-6-2h2v2H9zm6 0h-2v2h2zm-4-2h2v2h-2z"/>
+  <path d="M13 11h-2v2h2zm0-2h2v2h-2zm-2 0H9v2h2zm4-2h2v2h-2zM9 7H7v2h2zm8-2h2v2h-2zM7 5H5v2h2zm12-2h2v2h-2zM5 3H3v2h2z"/>
+</symbol><symbol id="i-search" viewBox="0 0 24 24">
+  <path d="M22 22h-2v-2h2v2Zm-2-2h-2v-2h2v2Zm-6-2H6v-2h8v2Zm4 0h-2v-2h2v2ZM6 16H4v-2h2v2Zm10 0h-2v-2h2v2ZM4 14H2V6h2v8Zm14 0h-2V6h2v8ZM6 6H4V4h2v2Zm10 0h-2V4h2v2Zm-2-2H6V2h8v2Z"/>
+</symbol><symbol id="i-download" viewBox="0 0 24 24">
+  <path d="M21 15v4h-2v-4zm-2 4v2H5v-2zM5 15v4H3v-4zm8-12v14h-2V3z"/>
+  <path d="M7 11v2h10v-2zm2 2v2h2v-2zm4 0v2h2v-2z"/>
+  <path d="M15 11v2h2v-2z"/>
+</symbol><symbol id="i-copy" viewBox="0 0 24 24">
+  <path d="M8 6h12v2H8zM4 2h12v2H4zm2 6h2v12H6zM2 4h2v12H2zm6 16h12v2H8zM20 8h2v12h-2zm-4-4h2v2h-2zM4 16h2v2H4z"/>
+</symbol><symbol id="i-settings-2" viewBox="0 0 24 24">
+  <path d="M4 14h2v6H4zm6 0h2v6h-2zm-4-2h4v2H6zm0 8h4v2H6zm-4-4h2v2H2zm20-8h-4V6h4z"/>
+  <path d="M10 16h12v2H10zm4-8H2V6h12zm6-4v2h-2V4zm0 6V8h-2v2zm-6-8h4v2h-4zm0 10h4v-2h-4zm-2-8h2v2h-2zm0 6h2V8h-2z"/>
+</symbol><symbol id="i-file-text" viewBox="0 0 24 24">
+  <path d="M6 4H4v16h2zm10-2H6v2h10zm4 4h-2v14h2zm-2 14H6v2h12zM16 4h2v2h-2zm-4 0h2v6h-2z"/>
+  <path d="M12 8h6v2h-6zm-4 8h8v2H8zm0-4h8v2H8zm0-4h2v2H8z"/>
+</symbol><symbol id="i-folder" viewBox="0 0 24 24">
+  <path d="M4 4h6v2H4zm0 14h16v2H4zM20 8h2v10h-2zM2 6h2v12H2zm8 0h10v2H10z"/>
+</symbol><symbol id="i-check" viewBox="0 0 24 24">
+  <path d="M10 18H8v-2h2v2Zm-2-2H6v-2h2v2Zm4-2v2h-2v-2h2Zm-6 0H4v-2h2v2Zm8 0h-2v-2h2v2Zm2-2h-2v-2h2v2Zm2-2h-2V8h2v2Zm2-2h-2V6h2v2Z"/>
+</symbol><symbol id="i-close" viewBox="0 0 24 24">
+<path d="M7 19H5V17H7V19ZM19 19H17V17H19V19ZM9 15V17H7V15H9ZM17 17H15V15H17V17ZM11 15H9V13H11V15ZM15 15H13V13H15V15ZM13 13H11V11H13V13ZM11 11H9V9H11V11ZM15 11H13V9H15V11ZM9 9H7V7H9V9ZM17 9H15V7H17V9ZM7 7H5V5H7V7ZM19 7H17V5H19V7Z"/>
+</symbol><symbol id="i-play" viewBox="0 0 24 24">
+  <path d="M15 11h-2V9h2zm0 4h-2v-2h2zm-2 2h-2v-2h2zm0-8h-2V7h2zm-2-2H9V5h2zM9 21H7V3h2zm6-8h2v-2h-2zm-6 4h2v2H9z"/>
+</symbol><symbol id="i-pause" viewBox="0 0 24 24"><path d="M10 20H4V4h6v16Zm8-16v16h-6V4h6Zm-4 2v12h2V6h-2ZM6 18h2V6H6v12Z"/></symbol><symbol id="i-clock" viewBox="0 0 24 24">
+  <path d="M6 2h12v2H6zM2 6h2v12H2zm18 0h2v12h-2zm-2-2h2v2h-2zM4 4h2v2H4zm2 18h12v-2H6zm12-2h2v-2h-2zM4 20h2v-2H4zm7-14h2v7h-2zm2 7h2v2h-2zm2 2h2v2h-2z"/>
+</symbol><symbol id="i-wifi" viewBox="0 0 24 24">
+  <path d="M11 19h2v2h-2zm-4-3h2v2H7zm8 0h2v2h-2zm-6-2h6v2H9zm-5-1h2v2H4zm2-2h2v2H6zm2-2h8v2H8zm-7 1h2v2H1zm20 0h2v2h-2zM3 8h2v2H3zm2-2h2v2H5zm2-2h10v2H7zm12 4h2v2h-2zm-2-2h2v2h-2zm1 7h2v2h-2zm-2-2h2v2h-2z"/>
+</symbol><symbol id="i-battery-full" viewBox="0 0 24 24">
+  <path d="M4 5h14v2H4zm0 12h14v2H4zM2 7h2v10H2zm16-2h2v14h-2zm2 4h2v6h-2zM6 9h2v6H6zm4 0h2v6h-2zm4 0h2v6h-2z"/>
+</symbol><symbol id="i-link" viewBox="0 0 24 24">
+  <path d="M4 6h7v2H4zm0 10h7v2H4zM2 8h2v8H2zm18-2h-7v2h7zm0 10h-7v2h7zm2-8h-2v8h2zM7 11h10v2H7z"/>
+</symbol><symbol id="i-upload" viewBox="0 0 24 24">
+  <path d="M19 21H5v-2h14v2ZM5 19H3v-4h2v4Zm16 0h-2v-4h2v4ZM13 5h2v2h2v2h-4v8h-2V9H7V7h2V5h2V3h2v2Z"/>
+</symbol><symbol id="i-sliders" viewBox="0 0 24 24"><path d="M8 14H7v6H5v-6H2v-2h6v2Zm5 6h-2V10h2v10Zm9-2h-3v2h-2v-2h-1v-2h6v2Zm-3-4h-2V4h2v10ZM7 10H5V4h2v6Zm6-4h2v2H9V6h2V4h2v2Z"/></symbol><symbol id="i-info-box" viewBox="0 0 24 24">
+  <path d="M4 2h16v2H4zm0 18h16v2H4zM2 4h2v16H2zm18 0h2v16h-2zm-9 5h2V7h-2zm0 8h2v-6h-2z"/>
+</symbol><symbol id="i-lock" viewBox="0 0 24 24">
+  <path d="M5 8h14v2H5zm0 12h14v2H5zM3 10h2v10H3zm16 0h2v10h-2zM7 4h2v4H7zm2-2h6v2H9zm6 2h2v4h-2z"/>
+</symbol><symbol id="i-smartphone" viewBox="0 0 24 24">
+  <path d="M6 2h12v2H6zm0 18h12v2H6zM4 4h2v16H4zm14 0h2v16h-2zm-7 13h2v2h-2z"/>
+</symbol><symbol id="i-qr-code" viewBox="0 0 24 24"><path d="M7 22H4v-2h3v2Zm6 0h-2v-3h2v3Zm4 0h-2v-5h2v5Zm5 0h-2v-2h2v2ZM4 20H2v-3h2v3Zm5 0H7v-3h2v3Zm-2-3H4v-2h3v2Zm6 0h-2v-2h2v2Zm9 0h-5v-2h5v2ZM4 13H2v-2h2v2Zm7 0H6v-2h5v2Zm7 0h-3v-2h3v2Zm4 0h-2v-2h2v2Zm-9-2h-2V6h2v5ZM7 9H4V7h3v2Zm13 0h-3V7h3v2ZM4 7H2V4h2v3Zm5 0H7V4h2v3Zm8 0h-2V4h2v3Zm5 0h-2V4h2v3ZM7 4H4V2h3v2Zm6 0h-2V2h2v2Zm7 0h-3V2h3v2Z"/></symbol><symbol id="i-trash" viewBox="0 0 24 24">
+<path d="M18 22H6V20H18V22ZM9 6H15V4H17V6H22V8H20V20H18V8H6V20H4V8H2V6H7V4H9V6ZM15 4H9V2H15V4Z"/>
+</symbol><symbol id="i-refresh" viewBox="0 0 24 24"><path d="M13 20H9V18H13V20ZM19 16H21V18H19V20H17V18H15V16H17V8H19V16ZM9 18H7V16H9V18ZM7 6H9V8H7V16H5V8H3V6H5V4H7V6ZM15 16H13V14H15V16ZM23 16H21V14H23V16ZM3 10H1V8H3V10ZM11 10H9V8H11V10ZM17 8H15V6H17V8ZM15 6H11V4H15V6Z"/></symbol><symbol id="i-chevron-left" viewBox="0 0 24 24">
+  <path d="M8 13v-2h2v2H8Zm2-2V9h2v2h-2Zm0 4v-2h2v2h-2Zm2-6V7h2v2h-2Zm0 8v-2h2v2h-2Zm2-10V5h2v2h-2Zm0 12v-2h2v2h-2Z"/>
+</symbol><symbol id="i-chevron-right" viewBox="0 0 24 24">
+  <path d="M16 13v-2h-2v2h2Zm-2-2V9h-2v2h2Zm0 4v-2h-2v2h2Zm-2-6V7h-2v2h2Zm0 8v-2h-2v2h2ZM10 7V5H8v2h2Zm0 12v-2H8v2h2Z"/>
+</symbol><symbol id="i-message-text" viewBox="0 0 24 24">
+  <path d="M20 2H4v2h16zm0 14H6v2h14zm2-12h-2v12h2zM4 4H2v18h2zm2 14H4v2h2zm0-6h4v2H6zm0-4h8v2H6z"/>
+</symbol><symbol id="i-comment-text" viewBox="0 0 24 24">
+  <path d="M4 2h16v2H4zm0 14h14v2H4zm2-6h6v2H6zm0-4h12v2H6zM2 4h2v12H2zm18 0h2v18h-2zm-2 14h2v2h-2z"/>
+</symbol><symbol id="i-video" viewBox="0 0 24 24">
+  <path d="M20 17V7h2v10zm-2-2V9h2v6zM2 7h2v10H2zm14 0h2v10h-2zM4 5h12v2H4zm0 12h12v2H4z"/>
+</symbol><symbol id="i-filter" viewBox="0 0 24 24">
+<path d="M11 20H13V22H9V12H11V20ZM15 20H13V12H15V20ZM9 12H7V10H9V12ZM17 12H15V10H17V12ZM7 10H5V8H7V10ZM19 10H17V8H19V10ZM21 8H19V4H5V8H3V2H21V8Z"/>
+</symbol><symbol id="i-list-box" viewBox="0 0 24 24">
+  <path d="M4 2h16v2H4zm2 5h2v2H6zm4 0h8v2h-8zm-4 4h2v2H6zm4 0h8v2h-8zm-4 4h2v2H6zm4 0h8v2h-8zm-6 5h16v2H4zM2 4h2v16H2zm18 0h2v16h-2z"/>
+</symbol><symbol id="i-zap" viewBox="0 0 24 24">
+  <path d="M4 13h8v6h2v2h-2v2h-2v-8H2v-4h2v2Zm12 6h-2v-2h2v2Zm2-2h-2v-2h2v2Zm2-2h-2v-2h2v2Zm-6-6h8v4h-2v-2h-8V5h-2V3h2V1h2v8Zm-8 2H4V9h2v2Zm2-2H6V7h2v2Zm2-2H8V5h2v2Z"/>
+</symbol><symbol id="i-eye" viewBox="0 0 24 24">
+  <path d="M16 20H8v-2h8v2Zm-8-2H4v-2h4v2Zm12 0h-4v-2h4v2ZM4 16H2v-2h2v2Zm10-6h-2v2h2v-2h2v4h-2v2h-4v-2H8v-4h2V8h4v2Zm8 6h-2v-2h2v2ZM2 14H0v-4h2v4Zm22 0h-2v-4h2v4ZM4 10H2V8h2v2Zm18 0h-2V8h2v2ZM8 8H4V6h4v2Zm12 0h-4V6h4v2Zm-4-2H8V4h8v2Z"/>
+</symbol><symbol id="i-moon" viewBox="0 0 24 24">
+  <path d="M18 22H8v-2h10v2ZM8 20H6v-2h2v2Zm12 0h-2v-2h2v2ZM6 18H4v-2h2v2Zm16 0h-2v-4h-2v-2h2v-2h2v8ZM4 16H2V6h2v10Zm14 0h-6v-2h6v2Zm-6-2h-2v-2h2v2Zm-2-2H8V6h2v6ZM6 6H4V4h2v2Zm8-2h-2v2h-2V4H6V2h8v2Z"/>
+</symbol><symbol id="i-plus" viewBox="0 0 24 24">
+  <path d="M13 11h7v2h-7v7h-2v-7H4v-2h7V4h2v7Z"/>
+</symbol><symbol id="i-check-double" viewBox="0 0 24 24">
+  <path d="M7 18H5v-2h2v2Zm6 0h-2v-2h2v2Zm-8-2H3v-2h2v2Zm4 0H7v-2h2v2Zm6-2v2h-2v-2h2ZM3 14H1v-2h2v2Zm8 0H9v-2h2v2Zm6 0h-2v-2h2v2Zm-4-2h-2v-2h2v2Zm6 0h-2v-2h2v2Zm-4-2h-2V8h2v2Zm6 0h-2V8h2v2Zm-4-2h-2V6h2v2Zm6 0h-2V6h2v2Z"/>
+</symbol><symbol id="i-external-link" viewBox="0 0 24 24">
+  <path d="M11 5H5v2h6V5ZM5 7H3v12h2V7Zm12 12H5v2h12v-2Zm2-6h-2v6h2v-6Zm-8 0H9v2h2v-2Zm2-2h-2v2h2v-2Zm2-2h-2v2h2V9Zm2-2h-2v2h2V7Zm2-2h-2v2h2V5Zm2-2h-2v8h2V3Z"/>
+  <path d="M21 3h-8v2h8V3Z"/>
+</symbol><symbol id="i-music" viewBox="0 0 24 24">
+  <path d="M4 12h4v2H4zm-2 2h2v4H2zm2 4h4v2H4zM8 6h2v12H8zm10 0h2v12h-2zm-6 8h2v4h-2zm2-2h4v2h-4zm0 6h4v2h-4zM10 4h8v2h-8z"/>
+</symbol><symbol id="i-headphone" viewBox="0 0 24 24">
+  <path d="M14 13h7v2h-7zm2 6h3v2h-3z"/>
+  <path d="M14 13h2v8h-2zm5-6h2v12h-2zM3 13h7v2H3zm2 6h3v2H5z"/>
+  <path d="M3 7h2v12H3zm5 6h2v8H8zM7 3h10v2H7zM5 5h2v2H5zm12 0h2v2h-2z"/>
+</symbol><symbol id="i-clipboard" viewBox="0 0 24 24">
+  <path d="M4 6h2v14H4zm2 14h12v2H6zM18 6h2v14h-2zM6 4h2v2H6zm10 0h2v2h-2zm-6-2h4v2h-4zm0 4h4v2h-4zM8 2h2v6H8zm6 0h2v6h-2z"/>
+</symbol><symbol id="i-audio-waveform" viewBox="0 0 24 24">
+  <path d="M3 7h2v5H3zm4 0h2v13H7zm4-3h2v16h-2zm4 0h2v13h-2zM5 5h2v2H5zm4 15h2v2H9zm4-18h2v2h-2zm4 15h2v2h-2zm2-5h2v5h-2zm2-2h2v2h-2zM1 12h2v2H1z"/>
+</symbol></svg>
+<header>
+  <span id="logo"></span>
+  <h1 class="ds-logo" id="appname"></h1>
+  <span class="sp"></span>
+  <div class="seg" id="lang"><button data-v="ar">عربي</button><button data-v="en">English</button></div>
+  <div class="seg" id="theme"></div>
+  <div class="seg" id="font"></div>
+</header>
+<p class="intro" id="intro"></p>
+<main id="app"></main>
+<script>
+const T={
+ar:{name:"الحاصد الرقمي",fq:"الطابور",fqc:"كل ما أضفته يُحصد بالترتيب والتطبيق مفتوح.",fqRun:"يعمل والتطبيق مفتوح",fqN:"في الطابور",retry:"إعادة",clearDone:"مسح الجاهز",inQueue:"3 في الطابور · يُحصد الآن",
+advText:"النص",advVideo:"الفيديو",advLive:"البث المباشر",chat:"دردشة البث المسجّلة",chatS:"يوتيوب فقط",split:"تقسيم الفيديو حسب الفصول",sb:"تحديد مقاطع الرعاة في الترانسكريبت (SponsorBlock)",sbS:"يسأل خدمة SponsorBlock بأول 4 أحرف من بصمة الفيديو فقط. الخدمة ترى عنوان IP الخاص بك.",sbMark:"تحديد",sbRemove:"حذف",sbOff:"إيقاف",liveStart:"سجّل البث من بدايته",liveWait:"انتظر البث المجدول",col:"صفحة المجموعة",colc:"قناة أو قائمة تشغيل: نظرة سريعة، فلاتر، واختيار.",adv:"خيارات متقدمة",advc:"إضافات نصية من yt-dlp، مطوية عن الواجهة الأساسية.",
+chVideos:"الفيديوهات",chShorts:"Shorts",chLive:"البثوث",listed:"فيديو · عُرضت في 3 ثوانٍ",latest:"آخر 50",since:"منذ يناير",longer:"أطول من 10 د",skip:"تخطّي المحصود",selAll:"تحديد الكل",selN:"محدد",reapN:"احصد 50 فيديو",colProg:"يُحصد واحداً بعد الآخر · أبقِ التطبيق مفتوحاً",
+advRow:"خيارات متقدمة",clipT:"قص مقطع",fromT:"من",toT:"إلى",chap:"الفصول",chapS:"عناوين الفصول بتوقيتاتها",trl:"ترجمة الترانسكريبت إلى",mp3:"الصوت كـ MP3 مع الغلاف",embed:"تضمين الترجمة والغلاف في الملف",apply:"تطبيق",orSearch:"الصق رابطاً أو ابحث",intro:"تصميم مبدئي لشاشات الحاصد الرقمي (Digital Gleaner). النسخة الأولى تركّز على شيء واحد: تلصق رابطاً أو تشاركه، فتحصل على نصوص الفيديو فقط. لا صور ولا فيديو يُحفظ؛ الصورة المصغّرة تُعرض للتعرّف على الفيديو فقط. الشاشات تفاعلية: اضغط «احصد» في نافذة المشاركة. الصور المصغّرة صور عامة للتوضيح وتحتاج إنترنت.",
+dark:"داكن",light:"فاتح",mixed:"مختلط",plain:"عادي",pixel:"بكسل",
+g1:"النسخة الأولى: رابط واحد",g1p:"الصق أو شارك، اختر ما تريد، اضغط مرة، والسلة تمتلئ.",
+g2:"الإعدادات والمعلومات",g2p:"القيم الافتراضية، والتراخيص.",
+g3:"النوافذ الصغيرة",g3p:"تظهر فوق الشاشة، وتُغلق بسحبة.",
+g4:"نسخة قادمة",g4p:"الطابور، واستيراد سجل كبير، والربط مع Digital Shadow. ليست في النسخة الأولى.",
+s1:"نافذة المشاركة",s1c:"تظهر فوق يوتيوب عند المشاركة. الأكثر استخداماً.",
+s2:"الرئيسية",s2c:"حقل لصق، وآخر ما حصدته.",
+s3:"صفحة الفيديو",s3c:"بعد اللصق: الصورة والعنوان وكل الخيارات.",
+s4:"النتيجة",s4c:"النصوص بتبويبات، وزر تصدير.",
+s5:"الإعدادات",s5c:"القيم الافتراضية للنص والحفظ.",
+s6:"حول وتشخيص",s6c:"التراخيص والخصوصية والسجل.",
+s7:"التصدير",s7c:"أربع صيغ للنص، وضغطة واحدة.",
+s8:"إعداد التعليقات",s8c:"كم تعليقاً نحصد.",
+s9:"جودة الفيديو",s9c:"الجودة أو الصوت فقط.",
+s10:"الحصاد في الخلفية",s10c:"الطابور يكمل ليلاً والتطبيق مغلق.",
+s11:"مراجعة الاستيراد",s11c:"ملف روابط كبير قبل دخول الطابور.",
+s12:"مراجعة طلب",s12c:"Digital Shadow يرسل روابط، وأنت تقرر.",
+reap:"احصد",ready:"جاهز",again:"من جديد",
+text:"النص",textS:"العنوان والوصف والترانسكريبت والتعليقات",video:"الفيديو",audio:"صوت فقط",
+st0:"العنوان والقناة",st1:"الوصف",st2:"الترانسكريبت",st3:"التعليقات",st4:"الفيديو",
+light_p:"خفيف",std_p:"عادي",full_p:"كامل",custom_p:"مخصص",none_p:"بلا تعليقات",
+best:"الأفضل",
+pasteLink:"الصق رابط فيديو",paste:"لصق",clip:"رابط في الحافظة",recent:"آخر ما حصدته",
+over:"نظرة عامة",trans:"الترانسكريبت",cmts:"التعليقات",
+export:"تصدير النص",views:"مشاهدة",likes:"إعجاب",saved:"حُفظ الفيديو",open:"فتح",
+settings:"الإعدادات",dText:"النص",cpreset:"التعليقات",subl:"لغات الترجمة",sublv:"الأصلية · العربية · الإنجليزية",
+dVideo:"الفيديو",qual:"الجودة الافتراضية",fmt:"الصيغة",afmt:"صيغة الصوت",
+dStore:"الحفظ",folder:"مجلد الحفظ",folderv:"Download/Gleaner",del:"حذف النصوص تلقائياً",delv:"أبداً",upd:"yt-dlp",updv:"2026.11.23 · محدّث",
+about:"حول",ver:"الإصدار",priv:"الخصوصية",privv:"لا تتبع. لا حسابات. كل شيء على جهازك.",lic:"التراخيص",logs:"سجل الأخطاء",logsS:"12 سجلاً · آخر يومين",share:"مشاركة السجل",credit:"Built by Ahmed Mudawi under IREWAK.",
+expT:"تصدير النص",jsonS:"للذكاء الاصطناعي وللكود",mdS:"للقراءة",csvS:"جدول لكل الصفوف",copyS:"إلى الحافظة",size:"الحجم",
+cpT:"كم تعليقاً؟",top:"أعلى",rep:"ردود لكل تعليق",vqT:"جودة الفيديو",
+night:"الحصاد في الخلفية",nightSub:"820 الليلة · باقي 41,300",all:"الكل",run:"يُحصد",done:"جاهز",fail:"تعذّر",queued:"في الانتظار",unavail:"غير متاح",importList:"استيراد قائمة",
+imp:"مراجعة الاستيراد",found:"رابطاً في الملف",plat:"المنصات",dup:"مكرر، سيُتخطى",tiers:"ماذا نحصد",t0:"العنوان والقناة",t1:"الوصف والترانسكريبت",t2:"التعليقات (عند الطلب فقط)",est:"المدة المتوقعة",estv:"حوالي 4 أسابيع متواصلة · 3 أشهر ليلاً",start:"ابدأ",
+reqT:"طلب من Digital Shadow",reqFrom:"لابتوب أحمد · مقترن",reqB:"يطلب نصوص 2,140 فيديو.",always:"اقبل طلبات هذا الجهاز دائماً",accept:"موافقة",decline:"رفض"},
+en:{name:"Digital Gleaner",fq:"Queue",fqc:"Everything you add is reaped in order while the app is open.",fqRun:"Running while the app is open",fqN:"in queue",retry:"Retry",clearDone:"Clear ready",inQueue:"3 in queue · reaping now",
+advText:"Text",advVideo:"Video",advLive:"Live",chat:"Live chat replay",chatS:"YouTube only",split:"Split video by chapters",sb:"Mark sponsor segments in the transcript (SponsorBlock)",sbS:"Asks SponsorBlock with only the first 4 characters of the video hash. The service sees your IP address.",sbMark:"Mark",sbRemove:"Remove",sbOff:"Off",liveStart:"Record live from the start",liveWait:"Wait for a scheduled stream",col:"Collection page",colc:"A channel or playlist: quick overview, filters, selection.",adv:"Advanced options",advc:"Text extras from yt-dlp, folded away from the main flow.",
+chVideos:"Videos",chShorts:"Shorts",chLive:"Live",listed:"videos · listed in 3 s",latest:"Latest 50",since:"Since January",longer:"Over 10 min",skip:"Skip reaped",selAll:"Select all",selN:"selected",reapN:"Reap 50 videos",colProg:"One after another · keep the app open",
+advRow:"Advanced options",clipT:"Clip a section",fromT:"From",toT:"To",chap:"Chapters",chapS:"Chapter titles with timestamps",trl:"Translate transcript to",mp3:"Audio as MP3 with cover",embed:"Embed subtitles and cover in the file",apply:"Apply",orSearch:"Paste a link or search",intro:"Early screen design for Digital Gleaner. Version 1 does one thing: paste or share a link, and get the video's text only. No images or video are saved; the thumbnail is shown only to recognise the video. The screens are interactive: press Reap in the share sheet. Thumbnails are sample stock photos and need an internet connection.",
+dark:"Dark",light:"Light",mixed:"Mixed",plain:"Plain",pixel:"Pixel",
+g1:"Version 1: one link",g1p:"Paste or share, choose what you want, one tap, and the basket fills.",
+g2:"Settings and info",g2p:"Defaults and licences.",
+g3:"Small sheets",g3p:"They slide over the screen and close with a swipe.",
+g4:"Coming later",g4p:"The queue, large imports and the Digital Shadow link. Not in version 1.",
+s1:"Share sheet",s1c:"Appears over YouTube on share. The most-used surface.",
+s2:"Home",s2c:"A paste field and your recent reaps.",
+s3:"Video page",s3c:"After pasting: thumbnail, title and every option.",
+s4:"Result",s4c:"Text in tabs, with export.",
+s5:"Settings",s5c:"Defaults for text and saving.",
+s6:"About and diagnostics",s6c:"Licences, privacy and logs.",
+s7:"Export",s7c:"Four text formats, one tap.",
+s8:"Comment preset",s8c:"How many comments to reap.",
+s9:"Video quality",s9c:"A quality, or audio only.",
+s10:"Background reaping",s10c:"The queue keeps going at night with the app closed.",
+s11:"Import review",s11c:"A large link file before it enters the queue.",
+s12:"Request review",s12c:"Digital Shadow sends links, you decide.",
+reap:"Reap",ready:"Ready",again:"Again",
+text:"Text",textS:"Title, description, transcript and comments",video:"Video",audio:"Audio only",
+st0:"Title and channel",st1:"Description",st2:"Transcript",st3:"Comments",st4:"Video",
+light_p:"Light",std_p:"Standard",full_p:"Full",custom_p:"Custom",none_p:"No comments",
+best:"Best",
+pasteLink:"Paste a video link",paste:"Paste",clip:"Link on clipboard",recent:"Recent reaps",
+over:"Overview",trans:"Transcript",cmts:"Comments",
+export:"Export text",views:"views",likes:"likes",saved:"Video saved",open:"Open",
+settings:"Settings",dText:"Text",cpreset:"Comments",subl:"Subtitle languages",sublv:"Original · Arabic · English",
+dVideo:"Video",qual:"Default quality",fmt:"Format",afmt:"Audio format",
+dStore:"Saving",folder:"Save folder",folderv:"Download/Gleaner",del:"Auto-delete text",delv:"Never",upd:"yt-dlp",updv:"2026.11.23 · up to date",
+about:"About",ver:"Version",priv:"Privacy",privv:"No tracking. No accounts. Everything stays on your device.",lic:"Licences",logs:"Error log",logsS:"12 entries · last 2 days",share:"Share log",credit:"Built by Ahmed Mudawi under IREWAK.",
+expT:"Export text",jsonS:"For AI and code",mdS:"For reading",csvS:"One table, every row",copyS:"To clipboard",size:"Size",
+cpT:"How many comments?",top:"Top",rep:"Replies per comment",vqT:"Video quality",
+night:"Background reaping",nightSub:"820 tonight · 41,300 left",all:"All",run:"Reaping",done:"Ready",fail:"Failed",queued:"Waiting",unavail:"Unavailable",importList:"Import list",
+imp:"Import review",found:"links in the file",plat:"Platforms",dup:"duplicates, skipped",tiers:"What to reap",t0:"Title and channel",t1:"Description and transcript",t2:"Comments (on demand only)",est:"Estimated time",estv:"About 4 weeks nonstop · 3 months at night",start:"Start",
+reqT:"Request from Digital Shadow",reqFrom:"Ahmed's laptop · paired",reqB:"Asks for the text of 2,140 videos.",always:"Always accept requests from this device",accept:"Accept",decline:"Decline"}};
+let L='ar';const t=k=>T[L][k]??k;
+const I=(n,c='')=>`<svg class="ic ${c}"><use href="#i-${n}"/></svg>`;
+const BASKET=["................","........g.......","................",".....g.....g....","................","......gggg......","....gggggggg....","..gggggggggggg..",".bbbbbbbbbbbbbb.",".b.b.b.b.b.b.bb.","..bbbbbbbbbbbb..","..b.b.b.b.b.bb..","...bbbbbbbbbb...","...b.b.b.b.bb...","....bbbbbbbb....","................"];
+function grid(m,px){let s=`<svg width="${px}" height="${px}" viewBox="0 0 16 16" shape-rendering="crispEdges" style="flex:none">`;m.forEach((r,y)=>[...r].forEach((c,x)=>{if(c!='.')s+=`<rect x="${x}" y="${y}" width="1" height="1" fill="currentColor"/>`}));return s+'</svg>'}
+const HEAPS=[[],[".....gggggg....."],["....gggggggg....","..gggggggggggg.."],["......gggg......","....gggggggg....","..gggggggggggg.."]];
+function basketAt(level,drop){const top=Array.from({length:8},()=>"................");const h=HEAPS[level];h.forEach((r,i)=>top[8-h.length+i]=r);if(drop!=null&&drop<8-h.length){const r=[...top[drop]];r[8]='g';top[drop]=r.join('')}return top.concat(BASKET.slice(8))}
+let tick=0;setInterval(()=>{tick++;document.querySelectorAll('[data-basket]').forEach(el=>{const mode=el.dataset.basket,px=+el.dataset.px||32;let lv,dr;if(mode=='loop'){const f=tick%28;lv=Math.min(3,Math.floor(f/7));dr=lv<3?f%7:null}else{lv=+mode;dr=lv<3?tick%7:null}el.innerHTML=grid(basketAt(lv,dr),px)})},170);
+const thumb=seed=>`https://picsum.photos/seed/gleaner${seed}/640/360`;
+const V=[
+{s:3,t:"How transformers actually work — a visual guide",c:"Pixel Lab",d:"42:18",v:"1.2M"},
+{s:7,t:"وصفة الخبز البلدي في البيت خطوة بخطوة",c:"مطبخ سلمى",d:"12:04",v:"380K"},
+{s:11,t:"تاريخ الخط العربي في عشر دقائق",c:"حكايات الحرف",d:"10:37",v:"96K"},
+{s:5,t:"Desert sunset timelapse",c:"@dunewalker · TikTok",d:"0:34",v:"2.4M"},
+{s:14,t:"Building a tiny house solo — full build",c:"Wood & Quiet",d:"28:55",v:"610K"}];
+const TH=(v,w,h)=>`<div class="thumb" style="width:${w}px;height:${h}px"><img src="${thumb(v.s)}" alt="">${v.d?`<span class="dur">${v.d}</span>`:''}</div>`;
+const bar=(p,n=20)=>`<div class="bar">${Array.from({length:n},(_,i)=>`<i class="${i<Math.round(p*n)?'on':''}"></i>`).join('')}</div>`;
+const N=(x)=>`<span class="px" style="font-size:16px;direction:ltr;unicode-bidi:isolate;align-self:flex-start">${x}</span>`;
+const phone=(inner)=>`<div class="phone"><div class="sbar">${N('09:41')}<span style="display:flex;gap:4px">${I('wifi','s')}${I('battery-full','s')}</span></div>${inner}</div>`;
+const cell=(k,html)=>`<div class="cell">${html}<p class="cap"><b>${t(k)}</b> — ${t(k+'c')}</p></div>`;
+const tg=(on,fn='')=>`<button class="tg" role="switch" aria-checked="${on}" onclick="${fn||"this.setAttribute('aria-checked',this.getAttribute('aria-checked')!='true')"}"></button>`;
+const QUAL=['best','1080p','720p','480p','audio'];
+const S={phase:0,p:0,text:true,video:false,preset:'std_p',q:'720p'};
+function options(compact){return `
+<div class="optcard"><div class="opt" style="border:0;padding:4px 0">${I('file-text')}<span class="grow">${t('text')}<small>${t('textS')}</small></span></div>
+${S.text?`<div class="chips">${['none_p','light_p','std_p','full_p'].map(k=>`<button class="chip" aria-pressed="${S.preset==k}" onclick="S.preset='${k}';render()">${k=='none_p'?'':I('comment-text','s')+' '}${t(k)}</button>`).join('')}</div>`:''}</div>
+`}
+function stageList(){const st=[];if(S.text){st.push('st0','st1','st2');if(S.preset!='none_p')st.push('st3')}return st}
+function progressView(px){const st=stageList(),n=st.length,pos=S.phase==2?n:S.p*n;const cmax=S.preset=='light_p'?100:S.preset=='full_p'?6412:1000;const mb=S.q=='audio'?38:S.q=='480p'?96:S.q=='1080p'?412:S.q=='best'?690:214;
+const rows=st.map((k,i)=>{const f=Math.max(0,Math.min(1,pos-i)),ok=f>=1,run=!ok&&f>0||(!ok&&i==Math.floor(pos));const n2=k=='st3'?N(`${Math.round(f*cmax)}/${cmax}`):k=='st4'?N(`${Math.round(f*mb)}/${mb} MB`):k=='st2'&&run?N(Math.round(f*100)+'%'):'';return `<div class="stg ${ok?'ok':run?'run':''}"><span class="dot">${ok?I('check','s'):''}</span>${t(k)}<span class="n">${n2}</span></div>`}).join('');
+return `<div style="display:flex;gap:14px;align-items:center"><span data-basket="${S.phase==2?3:Math.min(2,Math.floor(S.p*3))}" data-px="${px}"></span><div style="flex:1">${rows}</div></div>
+${S.phase==2?`<div class="fadein" style="display:flex;flex-direction:column;gap:10px">${S.text?`<div class="done">${I('check-double')} ${t('ready')} · ${N('184 KB')}</div><div class="fmt">${['JSON','MD','CSV'].map(f=>`<button><b>${f}</b></button>`).join('')}<button><b>${I('copy','s')}</b></button></div>`:''}<button class="btn ghost wide" onclick="S.phase=0;S.p=0;render()">${I('refresh','s')} ${t('again')}</button></div>`:bar(S.p)}`}
+function reapBtn(){return `<button class="btn wide" ${!S.text?'disabled style="opacity:.4"':''} onclick="startReap()">${I('download')} ${t('reap')}</button>`}
+function startReap(){if(!S.text)return;S.phase=1;S.p=0;render();const iv=setInterval(()=>{S.p+=.015;if(S.p>=1){S.phase=2;clearInterval(iv)}render()},80)}
+function shareSheet(){const v=V[0];return `<div class="fake">${TH(V[4],328,185)}<div class="line" style="width:80%"></div><div class="line" style="width:55%"></div></div>
+<div class="sheetwrap"><div class="sheet"><div class="grab"></div>
+<div style="display:flex;gap:12px">${TH(v,128,72)}<div class="meta"><div class="title">${v.t}</div><div class="sub">${v.c}</div><div class="sub">${N(v.v)} ${t('views')}</div></div></div>
+${S.phase==0?options(true)+reapBtn():progressView(64)}</div></div>`}
+function home(){return `<div class="top">${grid(BASKET,32)}<h3 class="ds-logo">${t('name')}</h3><button class="ibtn">${I('settings-2')}</button></div>
+<div class="body"><div class="input" style="padding:14px">${I('link','s')}<span>${t('orSearch')}</span>${I('search','s')}</div>
+<div class="status" style="border-color:var(--ds-ink)">${I('clipboard')}<div style="flex:1;min-width:0"><div class="t1">${t('clip')}</div><div class="t2" style="direction:ltr;text-align:start">youtu.be/aircAruvnKk</div></div><button class="btn" style="padding:6px 14px;font-size:14px">${t('paste')}</button></div>
+<div class="status"><span data-basket="loop" data-px="32"></span><div style="flex:1"><div class="t1">${t('fq')}</div><div class="t2">${t('inQueue')}</div></div>${I('chevron-right','s flip')}</div><div class="sec">${t('recent')}</div>
+<div style="overflow:hidden;margin-top:-8px">${V.slice(1).map((v,i)=>`<div class="item">${TH(v,112,63)}<div class="meta"><div class="title">${v.t}</div><div class="sub">${v.c}</div><div class="sub">${I('file-text','s')}</div></div></div>`).join('')}</div></div>`}
+function videoPage(){const v=V[0];return `<div class="top"><button class="ibtn">${I('chevron-left','flip')}</button><h3></h3><button class="ibtn">${I('external-link')}</button></div>
+<div class="body">${TH(v,328,185)}<div><div class="title" style="font-size:16px">${v.t}</div><div class="sub">${v.c} · ${N(v.v)} ${t('views')}</div></div>
+${S.phase==0?options(false)+`<div class="opt" style="padding:6px 0">${I('sliders')}<span class="grow">${t('advRow')}</span>${I('chevron-right','s flip')}</div><div style="margin-top:auto;margin-bottom:16px">${reapBtn()}</div>`:progressView(48)}</div>`}
+
+const C={sel:new Set([0,1,2,4,5]),phase:0,p:0};
+function collection(){const items=[V[0],V[4],{s:21,t:"Attention, step by step",c:"",d:"18:40",v:"402K"},{s:22,t:"Why embeddings work",c:"",d:"9:12",v:"88K"},{s:23,t:"Live Q&A — part 3",c:"",d:"1:12:05",v:"51K"},{s:24,t:"Tokenizers explained",c:"",d:"14:27",v:"230K"}];
+const n=C.phase?Math.min(50,Math.floor(C.p*50)):0;
+return `<div class="top"><button class="ibtn">${I('chevron-left','flip')}</button><span style="width:36px;height:36px;border-radius:50%;overflow:hidden;flex:none"><img src="${thumb(31)}" style="width:100%;height:100%;object-fit:cover"></span><div style="flex:1;min-width:0"><div class="ds-heading" style="font-size:16px;line-height:1.3">Pixel Lab</div><div class="sub">${N('2,148')} ${t('listed')}</div></div></div>
+<div class="body" style="gap:10px"><div class="chips">${['chVideos','chShorts','chLive'].map((k,i)=>`<button class="chip" aria-pressed="${i==0}">${t(k)}</button>`).join('')}</div>
+<div class="chips">${I('filter','s')}${['latest','since','longer','skip'].map((k,i)=>`<button class="chip" aria-pressed="${i==0||i==3}">${t(k)}</button>`).join('')}</div>
+<div class="sub" style="justify-content:space-between">${C.phase?`<span>${t('colProg')}</span>`:`<span>${I('checkbox-on','s')} ${t('selAll')}</span><span>${N('50')} ${t('selN')}</span>`}</div>
+<div style="flex:1;overflow:hidden;margin-top:-6px">${items.map((v,i)=>`<div class="item" style="padding:8px 0">${C.phase?`<span style="width:16px;flex:none">${i<n/8?I('check','s'):i==Math.floor(n/8)?'<span data-basket="loop" data-px="16"></span>':''}</span>`:`<span onclick="C.sel.has(${i})?C.sel.delete(${i}):C.sel.add(${i});render()" style="cursor:pointer">${I(C.sel.has(i)?'checkbox-on':'checkbox','s')}</span>`}${TH(v,96,54)}<div class="meta"><div class="title" style="font-size:13px">${v.t}</div><div class="sub">${N(v.v)} ${t('views')}</div></div></div>`).join('')}</div>
+${C.phase?`<div style="display:flex;gap:12px;align-items:center;margin-bottom:16px"><span data-basket="${Math.min(3,Math.floor(C.p*4))}" data-px="48"></span><div style="flex:1;display:flex;flex-direction:column;gap:6px"><span class="big" style="font-size:32px">${n}/50</span>${bar(C.p)}</div></div>`:
+`<div class="chips"><button class="chip" aria-pressed="true">${I('file-text','s')} ${t('text')}</button><button class="chip">${I('comment-text','s')} ${t('light_p')}</button></div>
+<button class="btn wide" style="margin-bottom:16px" onclick="C.phase=1;C.p=0;const iv=setInterval(()=>{C.p+=.01;if(C.p>=1){C.p=1;clearInterval(iv)}render()},80)">${I('download')} ${t('reapN')}</button>`}</div>`}
+const advPage=()=>{const o=(ic,l,s,right)=>`<div class="opt" style="padding:6px 0">${I(ic)}<span class="grow">${l}${s?`<small>${s}</small>`:''}</span>${right}</div>`;const ch=I('chevron-right','s flip');
+return `<div class="top"><button class="ibtn">${I('close')}</button><h3>${t('adv')}</h3></div><div class="body" style="gap:0">
+<div class="sec">${t('advText')}</div>${o('book-open',t('chap'),'',tg(true))}${o('languages',t('trl'),'العربية',ch)}${o('message-text',t('chat'),t('chatS'),tg(false))}
+<div class="opt" style="padding:6px 0;flex-wrap:wrap">${I('zap')}<span class="grow">${t('sb')}<small>${t('sbS')}</small></span>${tg(false)}</div></div>`};
+
+const FQ={p:.35};setInterval(()=>{FQ.p=(FQ.p+.004)%1;const el=document.getElementById('fqbar');if(el){el.innerHTML=bar(FQ.p);document.getElementById('fqpct').textContent=Math.round(FQ.p*100)+'%'}},120);
+function fqueue(){const items=[[V[4],'done'],[V[2],'done'],[V[0],'run'],[V[1],'queued'],[{s:21,t:"Attention, step by step",c:"Pixel Lab",d:"18:40"},'queued'],[{s:9,t:"Private video",c:"—",d:""},'fail']];
+return `<div class="top"><button class="ibtn">${I('chevron-left','flip')}</button><h3>${t('fq')}</h3><button class="ibtn">${I('pause')}</button></div>
+<div class="body" style="gap:10px"><div class="status"><span data-basket="loop" data-px="32"></span><div style="flex:1"><div class="t1">${N('2/6')} · ${t('fqRun')}</div><div class="t2">${N('4')} ${t('fqN')}</div></div></div>
+<div style="flex:1;overflow:hidden">${items.map(([v,s])=>`<div class="item" style="padding:9px 0">${TH(v,96,54)}<div class="meta"><div class="title" style="font-size:13px">${v.t}</div>${s=='run'?`<div class="sub">${I('file-text','s')} ${t('st2')} · <span class="px" id="fqpct" style="font-size:16px;direction:ltr">35%</span></div><div id="fqbar">${bar(FQ.p)}</div>`:s=='done'?`<div class="sub">${I('check','s')} ${t('done')}</div>`:s=='fail'?`<div class="sub">${I('close','s')} ${t('unavail')} · <u style="cursor:pointer">${t('retry')}</u></div>`:`<div class="sub">${t('queued')}</div>`}</div></div>`).join('')}</div>
+<button class="btn ghost wide" style="margin-bottom:16px">${I('trash','s')} ${t('clearDone')}</button></div>`}
+let tab='trans';
+function result(){const v=V[0];const tr=[["00:00:01","Today we open the box and look inside a transformer."],["00:00:07","Every word becomes a list of numbers."],["00:00:12","Attention lets each word look at every other word."],["00:00:19","Let's see what that means with a small example."],["00:00:26","Here are four words and their arrows."]];
+const cm=`<div class="cmt"><div class="who"><span>@mira</span>${N('2.1K')}</div>Best explanation I have seen. The arrows finally made it click.</div><div class="cmt reply"><div class="who"><span>@pixellab</span>${N('340')}</div>Thank you! Part two covers training.</div><div class="cmt"><div class="who"><span>@omar.k</span>${N('880')}</div>شرح ممتاز، ياريت حلقة عن النماذج العربية</div>`;
+const ov=`<div class="kv"><span>${t('views')}</span><span>1,204,388</span></div><div class="kv"><span>${t('likes')}</span><span>48,120</span></div><div class="kv"><span>${t('trans')}</span><span>en · ar</span></div><div class="kv"><span>${t('cmts')}</span><span>1000 / 6,412</span></div>`;
+return `<div class="top"><button class="ibtn">${I('chevron-left','flip')}</button><h3></h3><button class="ibtn">${I('trash')}</button></div>
+<div class="body"><div style="display:flex;gap:12px">${TH(v,128,72)}<div class="meta"><div class="title">${v.t}</div><div class="sub">${v.c} · ${N(v.d)}</div></div></div>
+
+<div class="tabs" role="tablist">${['over','trans','cmts'].map(k=>`<button role="tab" aria-selected="${tab==k}" onclick="tab='${k}';render()">${t(k)}</button>`).join('')}</div>
+<div style="flex:1;overflow:hidden">${tab=='trans'?tr.map(([a,b])=>`<div class="tline"><span class="ts">${a}</span><span dir="ltr" style="text-align:start">${b}</span></div>`).join(''):tab=='cmts'?cm:ov}</div>
+<button class="btn wide" style="margin-bottom:16px">${I('upload')} ${t('export')}</button></div>`}
+function settings(){const o=(l,s,right)=>`<div class="opt"><span class="grow">${l}${s?`<small>${s}</small>`:''}</span>${right}</div>`;const ch=I('chevron-right','s flip');
+return `<div class="top"><button class="ibtn">${I('chevron-left','flip')}</button><h3>${t('settings')}</h3></div><div class="body" style="gap:0">
+<div class="sec">${t('dText')}</div>${o(t('cpreset'),t('std_p'),ch)}${o(t('subl'),t('sublv'),ch)}
+
+<div class="sec" style="margin-top:14px">${t('dStore')}</div>${o(t('folder'),t('folderv'),I('folder','s'))}${o(t('del'),t('delv'),ch)}${o(t('upd'),t('updv'),I('refresh','s'))}</div>`}
+function about(){return `<div class="top"><button class="ibtn">${I('chevron-left','flip')}</button><h3>${t('about')}</h3></div><div class="body">
+<div style="display:flex;gap:14px;align-items:center;padding:12px 0">${grid(BASKET,64)}<div><div class="ds-logo" style="font-size:24px;line-height:1.3">${t('name')}</div><div class="sub">${t('ver')} ${N('0.1.0')}</div></div></div>
+<div class="status">${I('lock')}<div><div class="t1">${t('priv')}</div><div class="t2">${t('privv')}</div></div></div>
+<div><div class="sec">${t('lic')}</div>${[['yt-dlp','Unlicense'],['Python','PSF'],['OpenSSL','Apache-2.0'],['IBM MDA font','CC BY-SA 4.0'],['pixelarticons','MIT']].map(([a,b])=>`<div class="kv"><span>${a}</span><span>${b}</span></div>`).join('')}</div>
+<div class="opt"><span class="grow">${t('logs')}<small>${t('logsS')}</small></span><button class="btn ghost" style="padding:4px 12px;font-size:13px">${t('share')}</button></div>
+<p class="note" style="margin-top:auto;padding-bottom:16px">${t('credit')}</p></div>`}
+const under=()=>`<div style="opacity:.35;flex:1;overflow:hidden">${home()}</div>`;
+const sheet=(title,inner)=>under()+`<div class="sheetwrap"><div class="sheet"><div class="grab"></div><h3 class="ds-heading" style="font-size:24px;font-weight:400">${title}</h3>${inner}</div></div>`;
+const exportSheet=()=>sheet(t('expT'),`<div class="fmt"><button><b>JSON</b><small>${t('jsonS')}</small></button><button><b>MD</b><small>${t('mdS')}</small></button><button><b>CSV</b><small>${t('csvS')}</small></button><button><b>${I('copy','s')}</b><small>${t('copyS')}</small></button></div><div class="kv"><span>${t('size')}</span><span>184 KB</span></div>`);
+const presetSheet=()=>sheet(t('cpT'),[['none_p','0','0'],['light_p','100','0'],['std_p','1000','10'],['full_p','∞','∞']].map(([k,a,b],i)=>`<div class="opt">${I(i==2?'checkbox-on':'checkbox')}<span class="grow">${t(k)}<small>${t('top')} ${a} · ${t('rep')} ${b}</small></span></div>`).join('')+`<div class="opt">${I('sliders')}<span class="grow">${t('custom_p')}</span>${I('chevron-right','s flip')}</div>`);
+const qualSheet=()=>sheet(t('vqT'),[['best','690 MB'],['1080p','412 MB'],['720p','214 MB'],['480p','96 MB'],['audio','38 MB']].map(([k,mb])=>`<div class="opt">${I(k=='720p'?'checkbox-on':'checkbox')}<span class="grow">${k=='audio'?t('audio')+' · M4A':k=='best'?t('best'):N(k)}</span><span class="px" style="font-size:16px;color:var(--a1);direction:ltr">~${mb}</span></div>`).join(''));
+function queue(){const st=['done','run','queued','queued','fail'];return `<div class="top">${grid(BASKET,32)}<h3 class="ds-logo">${t('name')}</h3><button class="ibtn">${I('search')}</button></div>
+<div class="body"><div class="status"><span data-basket="loop" data-px="32"></span><div style="flex:1"><div class="t1">${t('night')}</div><div class="t2">${t('nightSub')}</div></div>${I('pause','s')}</div>
+<div class="chips">${['all','run','done','fail'].map((k,i)=>`<button class="chip" aria-pressed="${i==0}">${t(k)}</button>`).join('')}<button class="chip">${I('upload','s')} ${t('importList')}</button></div>
+<div style="overflow:hidden">${V.map((v,i)=>`<div class="item">${TH(v,112,63)}<div class="meta"><div class="title">${v.t}</div><div class="sub">${v.c}</div><div class="stages">${[0,1,2].map(j=>`<i class="${st[i]=='done'||j<1&&st[i]=='run'?'on':st[i]=='run'&&j==1?'run':''}"></i>`).join('')}</div><div class="sub">${t(st[i])}</div></div></div>`).join('')}</div></div>`}
+function importReview(){const row=(on,label,val)=>`<div class="opt c">${tg(on)}<span class="grow">${label}</span>${N(val)}</div>`;
+return `<div class="top"><button class="ibtn">${I('close')}</button><h3>${t('imp')}</h3></div><div class="body" style="gap:10px">
+<div><div class="big">141,243</div><div class="sub">${I('file-text','s')} links.txt · ${t('found')}</div></div>
+<div><div class="sec">${t('plat')}</div>${row(true,'YouTube','101,801')}${row(true,'TikTok','39,442')}<div class="note" style="padding-top:6px">${N('11,240')} ${t('dup')}</div></div>
+<div><div class="sec">${t('tiers')}</div><div class="stg ok"><span class="dot">${I('check','s')}</span>${t('t0')}</div><div class="stg ok"><span class="dot">${I('check','s')}</span>${t('t1')}</div><div class="stg"><span class="dot"></span>${t('t2')}</div></div>
+<div class="status">${I('clock')}<div><div class="t1">${t('est')}</div><div class="t2">${t('estv')}</div></div></div>
+<button class="btn wide" style="margin-top:auto;margin-bottom:16px">${I('play')} ${t('start')}</button></div>`}
+const reqSheet=()=>sheet(t('reqT'),`<div class="status">${I('smartphone')}<div class="t2">${t('reqFrom')}</div></div><p style="font-size:15px">${t('reqB')}</p><div class="kv"><span>YouTube</span><span>1,388</span></div><div class="kv"><span>TikTok</span><span>752</span></div><div class="opt">${tg(false)}<span class="grow">${t('always')}</span></div><div style="display:flex;gap:10px"><button class="btn ghost" style="flex:1">${t('decline')}</button><button class="btn" style="flex:1">${t('accept')}</button></div>`);
+function render(){document.documentElement.lang=L;document.documentElement.dir=L=='ar'?'rtl':'ltr';
+document.getElementById('intro').textContent=t('intro');document.getElementById('appname').textContent=t('name');document.title=t('name')+' — screen design';
+const seg=(id,opts,attr)=>{const cur=document.documentElement.dataset[attr];document.getElementById(id).innerHTML=opts.map(o=>`<button data-v="${o}" aria-pressed="${cur==o}">${t(o)}</button>`).join('')};
+seg('theme',['dark','light'],'theme');seg('font',['mixed','plain','pixel'],'font');
+document.querySelectorAll('#lang button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v==L));
+document.getElementById('logo').innerHTML=grid(BASKET,32);
+const G=(k,cells,dim)=>`<section class="group" ${dim?'style="opacity:.75"':''}><h2>${t(k)}</h2><p>${t(k+'p')}</p><div class="row">${cells}</div></section>`;
+document.getElementById('app').innerHTML=
+G('g1',cell('s1',phone(shareSheet()))+cell('s2',phone(home()))+cell('s3',phone(videoPage()))+cell('col',phone(collection()))+cell('fq',phone(fqueue()))+cell('s4',phone(result()))+cell('adv',phone(advPage())))+
+G('g2',cell('s5',phone(settings()))+cell('s6',phone(about())))+
+G('g3',cell('s7',phone(exportSheet()))+cell('s8',phone(presetSheet())))+
+G('g4',cell('s10',phone(queue()))+cell('s11',phone(importReview()))+cell('s12',phone(reqSheet())),true)}
+document.getElementById('lang').onclick=e=>{if(e.target.dataset.v){L=e.target.dataset.v;render()}};
+document.getElementById('theme').onclick=e=>{if(e.target.dataset.v){document.documentElement.dataset.theme=e.target.dataset.v;render()}};
+document.getElementById('font').onclick=e=>{if(e.target.dataset.v){document.documentElement.dataset.font=e.target.dataset.v;render()}};
+render();
+</script>
+</body>
+</html>

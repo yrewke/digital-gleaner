@@ -1,0 +1,21 @@
+/* Digital Shadow brand.css, written by digital-shadow-brand/tools/fonts.py. CJK build: zh_hans. */
+@font-face { font-family: 'DS Arabic Large'; src: url('./DS-Arabic-Large.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'DS Arabic Small'; src: url('./DS-Arabic-Small.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'DS Latin'; src: url('./DS-Latin.woff2') format('woff2'); font-display: swap; }
+:root {
+  --ds-bg: #05070A;      /* decided: dark theme (default) */
+  --ds-ink: #EEF1F4;
+  --ds-font-pixel: 'DS Latin', 'DS Arabic Small', 'Noto Sans Arabic', 'Noto Sans', system-ui, sans-serif;        /* pixel face, text up to 32px */
+  --ds-font-pixel-large: 'DS Latin', 'DS Arabic Large', 'DS Arabic Small', 'Noto Sans Arabic', 'Noto Sans', system-ui, sans-serif;  /* pixel face, text above 32px */
+  --ds-font-plain: 'Noto Sans Arabic', 'Noto Sans', system-ui, sans-serif;                 /* plain face: Noto if installed, else the device font */
+  --ds-font: var(--ds-font-plain);          /* body text: mixed mode (default) */
+  --ds-font-heading: var(--ds-font-pixel-large);
+}
+:root[data-theme=light] { --ds-bg: #EEF1F4; --ds-ink: #05070A; }
+:root[data-font=plain] { --ds-font: var(--ds-font-plain); --ds-font-heading: var(--ds-font-plain); }
+:root[data-font=pixel] { --ds-font: var(--ds-font-pixel); --ds-font-heading: var(--ds-font-pixel-large); }
+body { background: var(--ds-bg); color: var(--ds-ink); font-family: var(--ds-font); font-synthesis: none; }
+/* headings = text of 24px and up: pixel in mixed and pixel modes, plain in plain mode */
+h1, h2, .ds-heading, .ds-large { font-family: var(--ds-font-heading); }
+/* the app name inside the logo is pixel in every mode */
+.ds-logo { font-family: var(--ds-font-pixel-large); }
