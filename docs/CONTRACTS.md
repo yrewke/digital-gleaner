@@ -1,0 +1,222 @@
+# Digital Gleaner contracts
+
+Status: draft v1, 2026-12-03, owner of this file: the manager. P0-A.
+Dart drafts: `docs/contracts/` (they analyze clean). After task 001 lands they move to `packages/gleaner_core/lib/` and `packages/gleaner_engine/lib/` and the drafts are deleted.
+
+Change rule: any change to a public type here needs the manager's review and an update to this file in the same commit.
+
+## 1. Layers
+
+```
+gleaner_ui  ──►  gleaner_engine (interface)  ──►  yt-dlp
+     │                 │
+     └──────►  gleaner_core  ◄──┘
+```
+
+- `gleaner_core` is pure Dart. It owns every model, the option registry shape, the pack format and the exporters. No Flutter, no `dart:io` in the public API, no yt-dlp words.
+- `gleaner_engine` owns one interface, `GleanerEngine`, and its adapters (Android, desktop) and the updater. It is the only code that builds yt-dlp arguments or reads yt-dlp output. It uses core's VTT parser and comment tree builder to turn yt-dlp output into core models.
+- `gleaner_ui` and `app/` see only core models and the `GleanerEngine` interface. They never import an adapter class directly except in `app/` wiring.
+
+The test of this rule: a yt-dlp update that renames a flag or a JSON field changes files under `packages/gleaner_engine/` only.
+
+## 2. Engine interface
+
+```dart
+abstract interface class GleanerEngine {
+  Future<Probe> probe(String url);
+  Future<CollectionPage> list(ListRequest request);
+  Stream<ReapEvent> reap(ReapRequest request);
+  List<OptionSpec> get options;
+  Future<EngineStatus> status();
+  Stream<UpdateEvent> update();
+}
+```
+
+| Call | Returns | Notes for the engine (not visible to callers) |
+|---|---|---|
+| `probe(url)` | `VideoProbe` or `CollectionProbe` | `-J --flat-playlist --skip-download`. `_type: playlist` gives a collection; otherwise a video. Must be fast: no comments, no subtitles. |
+| `list(req)` | `CollectionPage` | `-J --flat-playlist`, tab chosen by URL suffix (`/videos`, `/shorts`, `/streams`), `--playlist-end` for `limit`, date and duration filters with `--match-filters` or `--dateafter`, `skipReaped` with the engine's own archive file. |
+| `reap(req)` | stream of `ReapProgress`, then `ReapDone` | `--skip-download`, `--write-subs --write-auto-subs --sub-format vtt`, `--write-comments` with `--extractor-args youtube:max_comments=...`, registry flags. Never `-f` for a media download. On success, add the id to the archive. |
+| `options` | `List<OptionSpec>` | Specs only. Flags stay in the engine's `OptionEntry` list. |
+| `status()` | `EngineStatus` | Active and previous yt-dlp versions, last smoke test. |
+| `update()` | stream of `UpdateProgress`, then `UpdateFinished` | Android: youtubedl-android updater. Windows: release binary plus `SHA2-256SUMS` check. Smoke test after install; roll back to the kept version if it fails. |
+
+Rules every adapter keeps:
+- The only exception type that leaves the engine is `GleanerError`. Futures throw it; streams emit it as an error.
+- Cancelling a `reap` subscription kills the yt-dlp process within 2 seconds and leaves no partial files.
+- The engine is stateless between calls except for its archive and yt-dlp install. Queueing, pacing and backoff belong to core's queue (section 7), not the engine.
+- Text only: the engine never requests video, audio or image downloads and never runs FFmpeg. Thumbnails are URLs.
+- Network only to the source platform, plus `sendsDataTo` hosts of options the user turned on.
+
+## 3. Requests
+
+`ReapSettings` is the user's choice for one video. The video page, share sheet and queue all use it, and settings store a default one.
+
+| Field | Default | Meaning |
+|---|---|---|
+| `preset` | `standard` | `none`, `light`, `standard`, `full`, `custom` |
+| `customLimits` | null | required when `preset` is `custom` |
+| `transcriptLangs` | `['orig']` | `orig` = the video's own language; others are BCP 47 tags |
+| `advanced` | `{}` | option id to value; missing ids take the spec default; unknown ids are ignored |
+
+Comment presets (owner decision, `GLEANER.md`): `none` 0/0, `light` 100/0, `standard` 1000/10, `full` all/all. `CommentLimits` uses null for "all".
+
+`ListRequest`: `url`, `tab` (videos, shorts, live), `limit` (default 50, newest first, null = all), `since`, `minDuration`, `maxDuration`, `skipReaped` (default true).
+
+## 4. Results
+
+All in `gleaner_core/lib/src/models.dart`. Summary:
+
+- `VideoSummary`: id, url, platform (lowercase, display only), title, channel, channelId, duration, viewCount, likeCount, uploadDate, thumbnailUrl, isLive.
+- `CollectionPage`: url, kind (channel, playlist, search), title, tab, availableTabs, entries (flat `VideoSummary`), hasMore.
+- `Reap`: video, reapedAt, engineVersion, request (`ReapSettings`), description, transcripts, chapters, comments (tree), liveChat, sponsorSegments, warnings.
+- `Transcript`: lang, kind (manual, automatic, translated), name, cues. `Cue`: start, end, plain text with VTT tags and rolling duplicates removed.
+- `Comment`: id, parentId (null for top level), text, author, authorId, likes, timestamp, isPinned, isByUploader, replies. Two levels only.
+- `ChatMessage`: offset, text, author, timestamp. `Chapter`: start, end, title. `SponsorSegment`: start, end, category.
+- `ReapWarning`: non-fatal problems (`commentsDisabled`, `noTranscript`, `translationUnavailable`, `liveChatUnavailable`, `sponsorBlockFailed`, `partialComments`). A reap with warnings still succeeds.
+
+Times are `Duration` from video start; wall-clock times are UTC `DateTime`.
+
+## 5. Pack format
+
+A pack is one export of one or more reaps (`Pack`: created, appVersion, reaps). Exporters are pure functions in core (`PackExporter`): `toJson`, `toMarkdown`, `toCsv`, `fileName`.
+
+### 5.1 JSON
+
+UTF-8, 2-space indent, keys in the order shown. `_note_for_ai` is always the first key (text in `noteForAi`). Absent values are `null`, empty lists are `[]`; keys are never dropped. Times are seconds from video start as numbers with up to 3 decimals. Dates are ISO 8601 UTC strings.
+
+```json
+{
+  "_note_for_ai": "This file is a Digital Gleaner text pack ...",
+  "format": "digital-gleaner-pack",
+  "version": 1,
+  "created": "2026-12-03T18:10:00Z",
+  "generator": { "app": "Digital Gleaner", "app_version": "1.0.0" },
+  "videos": [
+    {
+      "id": "dQw4w9WgXcQ",
+      "url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+      "platform": "youtube",
+      "title": "...",
+      "channel": "...",
+      "channel_id": "...",
+      "duration": 213.0,
+      "views": 1000,
+      "likes": 10,
+      "upload_date": "2009-10-25T00:00:00Z",
+      "thumbnail_url": "https://...",
+      "reaped_at": "2026-12-03T18:09:41Z",
+      "yt_dlp": "2026.11.23",
+      "options": { "comment_preset": "standard", "comments_top": 1000, "replies_per_comment": 10, "transcript_langs": ["orig"], "advanced": { "chapters": true } },
+      "description": "...",
+      "chapters": [ { "start": 0.0, "end": 42.5, "title": "Intro" } ],
+      "transcripts": [ { "lang": "en", "kind": "manual", "name": null, "cues": [ { "start": 1.2, "end": 3.4, "text": "..." } ] } ],
+      "comments": [ { "id": "Ugx...", "author": "...", "author_id": "...", "text": "...", "likes": 5, "timestamp": "...", "pinned": false, "by_uploader": false, "replies": [ ] } ],
+      "live_chat": [ { "offset": 12.0, "author": "...", "text": "...", "timestamp": "..." } ],
+      "sponsor_segments": [ { "start": 30.0, "end": 60.0, "category": "sponsor" } ],
+      "warnings": [ { "code": "commentsDisabled", "detail": null } ]
+    }
+  ]
+}
+```
+
+In `options`, `comments_top` and `replies_per_comment` are `null` for "all".
+
+### 5.2 CSV
+
+One table. Header exactly `type,id,parent_id,lang,start,end,author,text,likes,timestamp`. UTF-8 with BOM, every field quoted per RFC 4180 (inner `"` doubled), CRLF line ends. Empty value = empty quoted field. `start` and `end` are seconds with 3 decimals.
+
+| type | id | parent_id | lang | start | end | author | text | likes | timestamp |
+|---|---|---|---|---|---|---|---|---|---|
+| `video` | video id | | | `0.000` | duration | channel | title | like count | upload date |
+| `description` | `<video id>:description` | video id | | | | | description | | |
+| `transcript` | `<video id>:<lang>:<n>` (n from 1) | video id | lang | cue start | cue end | | cue text | | |
+| `comment` | comment id | video id | | | | author | text | likes | timestamp |
+| `reply` | comment id | parent comment id | | | | author | text | likes | timestamp |
+| `chapter` | `<video id>:chapter:<n>` | video id | | start | end | | title | | |
+| `live_chat` | `<video id>:chat:<n>` | video id | | offset | | author | text | | timestamp |
+
+Row order: per video, `video`, `description`, `chapter`, `transcript` (per language, by time), `comment` each followed by its `reply` rows, `live_chat`. The first five types are the owner's list; `chapter` and `live_chat` appear only when those options were on (proposal, see section 9).
+
+### 5.3 Markdown
+
+For reading. Per video:
+
+```markdown
+# <title>
+
+- Channel: <channel>
+- Link: <url>
+- Published: 2009-10-25 · Duration: 3:33 · Views: 1,000
+- Reaped: 2026-12-03 18:09 UTC with yt-dlp 2026.11.23
+
+## Description
+<description as plain text>
+
+## Chapters
+- 0:00 Intro
+
+## Transcript (en)
+[0:01] text
+[0:03] text
+
+## Comments (1,000 of 6,412)
+- **author** · 5 likes · 2026-11-30
+  text
+  - **reply author** · 1 like · 2026-11-30
+    reply text
+```
+
+Several videos are separated by a line `---`. Times show as `m:ss` or `h:mm:ss`. Sections with nothing to show are left out. Text is escaped so user text cannot create headings or links by accident.
+
+### 5.4 File names
+
+One reap: `<title> [<id>].<ext>`, with characters invalid on Windows or Android replaced by `_`, trimmed to 120 characters. Many reaps: `gleaner-pack-YYYY-MM-DD-HHMM.<ext>`. Extensions: `json`, `md`, `csv`.
+
+## 6. Errors and progress
+
+`GleanerError(code, platform?, retryAfter?, detail?)` is the only error. The UI maps `code` to text; `detail` is raw engine text for the diagnostics screen only and is never parsed.
+
+| ErrorCode | When | Queue action |
+|---|---|---|
+| `unsupportedLink` | no link yt-dlp supports | fail item |
+| `unavailable` | private, removed, geo-blocked, upcoming | fail item |
+| `needsSignIn` | age-restricted, members-only | fail item |
+| `rateLimited` | HTTP 429 or platform rate-limit text | pause that platform, exponential backoff, retry |
+| `network` | no connection, timeout | retry with backoff |
+| `engineBroken` | yt-dlp missing, crash on start, failed smoke test | stop queue, show update/repair |
+| `cancelled` | user cancelled | none |
+| `unknown` | anything else | fail item, keep `detail` |
+
+Progress: `ReapProgress(stage, done?, total?)`. Stages in order: `info`, `description`, `transcript`, `comments`, `liveChat`, `extras`, `done`. Stages the request does not need are skipped. `done`/`total` are counts inside a stage when known (comments so far). The last event of a good reap is `ReapDone(reap)`.
+
+## 7. Foreground queue (core, task 003 or later)
+
+Core owns the queue so pacing rules live in tested pure Dart:
+- One reap at a time, in order, while the app is open.
+- 5 to 10 seconds (random) between videos on the same platform; YouTube cap about 400 requests an hour.
+- On `rateLimited`, pause that platform: 1, 2, 4, 8 minutes, capped at 60, or `retryAfter` when given.
+- Pause, retry and clear-ready actions; state survives an app restart.
+The queue takes a `GleanerEngine` and a clock, so tests run with a fake engine and fake time.
+
+## 8. Advanced option registry
+
+Core defines the shape (`OptionSpec`); the engine holds the list of `OptionEntry(spec, toArgs)`. The UI renders the advanced screen from `engine.options` grouped by `section`. A new yt-dlp option is one new `OptionEntry`. Option ids are stable forever: never rename, add a new id.
+
+`OptionSpec`: `id`, `type` (toggle, choice, language, number, text), `section` (text, live, network), `labelKey`, `hintKey`, `defaultValue`, `choices`, `min`, `max`, `platforms` (null = all), `sendsDataTo` (third-party host; the UI shows a privacy note; must default off). `accepts(value)` checks type and range.
+
+V1 entries (engine owns the flag mapping):
+
+| id | type | section | default | platforms | sendsDataTo |
+|---|---|---|---|---|---|
+| `chapters` | toggle | text | true | all | |
+| `translate_to` | language | text | `""` (off) | youtube | |
+| `live_chat` | toggle | live | false | youtube | |
+| `sponsorblock` | toggle | text | false | youtube | `sponsor.ajay.app` |
+
+Localisation keys follow `opt.<id>.label` and `opt.<id>.hint`, owned by `gleaner_ui`.
+
+## 9. Open items for Ahmed
+
+1. CSV types `chapter` and `live_chat` are additions to the owner's five types. Proposal: keep them, present only when those options are on.
+2. `transcriptLangs` default `['orig']`. The design shows "Original · Arabic · English" in settings. Proposal: default `['orig']` and let settings add more.

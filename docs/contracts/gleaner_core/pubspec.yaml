@@ -1,0 +1,5 @@
+name: gleaner_core
+description: Contract draft for Digital Gleaner core.
+publish_to: none
+environment:
+  sdk: ^3.8.0
