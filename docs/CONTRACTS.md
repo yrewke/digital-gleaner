@@ -1,7 +1,7 @@
 # Digital Gleaner contracts
 
 Status: draft v1, 2026-12-03, owner of this file: the manager. P0-A.
-Dart drafts: `docs/contracts/` (they analyze clean). After task 001 lands they move to `packages/gleaner_core/lib/` and `packages/gleaner_engine/lib/` and the drafts are deleted.
+Dart drafts: `docs/contracts/`. Task 003 copies them into `packages/gleaner_core/lib/`; the drafts are then deleted.
 
 Change rule: any change to a public type here needs the manager's review and an update to this file in the same commit.
 
@@ -14,8 +14,8 @@ gleaner_ui  ──►  gleaner_engine (interface)  ──►  yt-dlp
 ```
 
 - `gleaner_core` is pure Dart. It owns every model, the option registry shape, the pack format and the exporters. No Flutter, no `dart:io` in the public API, no yt-dlp words.
-- `gleaner_engine` owns one interface, `GleanerEngine`, and its adapters (Android, desktop) and the updater. It is the only code that builds yt-dlp arguments or reads yt-dlp output. It uses core's VTT parser and comment tree builder to turn yt-dlp output into core models.
-- `gleaner_ui` and `app/` see only core models and the `GleanerEngine` interface. They never import an adapter class directly except in `app/` wiring.
+- The interface `GleanerEngine` (and `OptionEntry`) lives in `gleaner_core/lib/src/engine.dart`, so the queue, the UI and tests use it as pure Dart with a fake engine. `gleaner_engine` holds the adapters (Android, desktop), the registry entries and the updater, and re-exports the interface. It is the only code that builds yt-dlp arguments or reads yt-dlp output. It uses core's VTT parser and comment tree builder to turn yt-dlp output into core models.
+- `gleaner_ui` and `app/` see only core models and the `GleanerEngine` interface. They never import an adapter class directly except in `app/` wiring. Screens take a `GleanerEngine` and are built and tested against `FakeGleanerEngine` (core, `lib/testing.dart`).
 
 The test of this rule: a yt-dlp update that renames a flag or a JSON field changes files under `packages/gleaner_engine/` only.
 

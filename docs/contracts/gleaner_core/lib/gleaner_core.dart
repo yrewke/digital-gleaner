@@ -5,3 +5,4 @@ library;
 export 'src/models.dart';
 export 'src/options.dart';
 export 'src/pack.dart';
+export 'src/engine.dart';

@@ -2,7 +2,8 @@
 // The only door to yt-dlp. Callers pass typed requests from gleaner_core and get
 // typed results. No caller ever sees a yt-dlp flag or raw yt-dlp output.
 
-import 'package:gleaner_core/gleaner_core.dart';
+import 'models.dart';
+import 'options.dart';
 
 abstract interface class GleanerEngine {
   /// Find out what [url] is: one video or a collection. For a collection the
