@@ -87,6 +87,23 @@ final class YtDlpEngine implements GleanerEngine {
   String? _versionFor; // active tag the cached version belongs to
   String? _version;
 
+  /// Call once at start, before the first call: removes reap folders left by
+  /// a killed app (HiOS kills background apps) and finishes a cut-off update.
+  Future<void> recover() async {
+    if (workDir.existsSync()) {
+      for (final d in workDir.listSync().whereType<Directory>()) {
+        if (d.uri.pathSegments.where((x) => x.isNotEmpty).last.startsWith('reap-')) {
+          try {
+            d.deleteSync(recursive: true);
+          } on FileSystemException {
+            // still locked; next start tries again
+          }
+        }
+      }
+    }
+    if (await updater.recover()) _versionFor = null;
+  }
+
   @override
   List<OptionSpec> get options => [for (final e in registry) e.spec];
 

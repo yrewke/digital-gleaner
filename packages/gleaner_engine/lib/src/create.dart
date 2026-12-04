@@ -19,6 +19,12 @@ import 'updater.dart';
 /// start (privacy rule). If missing, the engine runs without a JS runtime
 /// until the user runs update(), which fetches the pinned build.
 Future<YtDlpEngine> createEngine({String? dataDir, String? bundledYtDlp}) async {
+  final engine = await _create(dataDir, bundledYtDlp);
+  await engine.recover();
+  return engine;
+}
+
+Future<YtDlpEngine> _create(String? dataDir, String? bundledYtDlp) async {
   if (Platform.isAndroid) {
     final paths = await androidInit();
     final store = EngineStore(Directory('${paths.filesDir}/gleaner_engine'));

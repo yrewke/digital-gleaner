@@ -143,6 +143,31 @@ void main() {
     expect(store.read().active, bundled);
   });
 
+  test('app killed after activate: recover switches back and cleans up', () async {
+    store.write(const EngineState(active: '2026.11.01', previous: bundled));
+    store.versionDir('2026.11.01').createSync(recursive: true);
+    store.versionDir(tag).createSync(recursive: true);
+    store.pending = tag; // marker left by a cut-off install
+    expect(await updater({}).recover(), isTrue);
+    expect(target.activated, ['2026.11.01']);
+    expect(store.versionDir(tag).existsSync(), isFalse);
+    expect(store.versionDir('2026.11.01').existsSync(), isTrue);
+    expect(store.pending, isNull);
+    expect(store.read().active, '2026.11.01');
+  });
+
+  test('recover without a marker does nothing', () async {
+    expect(await updater({}).recover(), isFalse);
+    expect(target.activated, isEmpty);
+  });
+
+  test('a finished update or rollback leaves no marker', () async {
+    await updater(release()).update().drain<void>();
+    expect(store.pending, isNull);
+    await updater(release(), smokeProblem: 'bad').update().drain<void>();
+    expect(store.pending, isNull);
+  });
+
   test('SHA2-256SUMS parsing and release parsing', () {
     final h = 'a' * 64;
     expect(expectedSha256('$h *yt-dlp_win.zip\n${'b' * 64}  yt-dlp\n', 'yt-dlp_win.zip'), h);

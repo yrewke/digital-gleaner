@@ -202,6 +202,20 @@ void main() {
     expect(runner.calls.where((a) => a.contains('--version')), hasLength(1));
   });
 
+  test('recover removes reap folders left by a killed app, keeps the rest', () async {
+    final stale = Directory('${root.path}/work/reap-123')..createSync(recursive: true);
+    File('${stale.path}/r.info.json').writeAsStringSync('{}');
+    final other = Directory('${root.path}/work/keep')..createSync();
+    await engine.recover();
+    expect(stale.existsSync(), isFalse);
+    expect(other.existsSync(), isTrue);
+  });
+
+  test('recover with no work folder is fine', () async {
+    await engine.recover();
+    expect(runner.calls, isEmpty);
+  });
+
   test('options are the registry specs', () {
     expect(engine.options.map((o) => o.id), ['chapters', 'translate_to', 'live_chat', 'sponsorblock']);
   });

@@ -51,6 +51,20 @@ final class EngineStore {
   File get _file => File('${root.path}/state.json');
   Directory versionDir(String tag) => Directory('${root.path}/versions/$tag');
 
+  /// Marks an install in progress. If the app is killed (HiOS does this)
+  /// between activating a new yt-dlp and recording the result, the marker
+  /// tells [Updater.recover] to switch back to the recorded active version.
+  File get _pending => File('${root.path}/pending');
+  String? get pending => _pending.existsSync() ? _pending.readAsStringSync().trim() : null;
+  set pending(String? tag) {
+    if (tag == null) {
+      if (_pending.existsSync()) _pending.deleteSync();
+    } else {
+      root.createSync(recursive: true);
+      _pending.writeAsStringSync(tag, flush: true);
+    }
+  }
+
   EngineState read() {
     try {
       return EngineState.fromJson((jsonDecode(_file.readAsStringSync()) as Map).cast());
@@ -178,6 +192,7 @@ final class Updater {
     }
 
     final dir = store.versionDir(release.tag);
+    store.pending = release.tag;
     try {
       if (dir.existsSync()) dir.deleteSync(recursive: true);
       dir.createSync(recursive: true);
@@ -186,6 +201,7 @@ final class Updater {
     } on Object catch (e) {
       await _restore(state.active);
       if (dir.existsSync()) dir.deleteSync(recursive: true);
+      store.pending = null;
       yield UpdateFinished(UpdateOutcome.failed, state.active, 'install failed: $e');
       return;
     }
@@ -195,12 +211,14 @@ final class Updater {
     if (problem != null) {
       await _restore(state.active);
       if (dir.existsSync()) dir.deleteSync(recursive: true);
+      store.pending = null;
       yield UpdateFinished(UpdateOutcome.rolledBack, state.active, 'smoke test failed: $problem');
       return;
     }
 
     final next = EngineState(active: release.tag, previous: state.active, lastChecked: state.lastChecked, lastSmokeTestOk: true);
     store.write(next);
+    store.pending = null;
     store.prune({next.active, ?next.previous});
     yield UpdateFinished(UpdateOutcome.updated, next.active);
   }
@@ -214,6 +232,22 @@ final class Updater {
     final next = EngineState(active: s.previous!, previous: s.active, lastChecked: s.lastChecked);
     store.write(next);
     return next;
+  }
+
+  /// Call once at start, before any yt-dlp run: finishes an install that
+  /// was cut off by switching back to the recorded active version.
+  /// Returns true when it had to recover.
+  Future<bool> recover() async {
+    final tag = store.pending;
+    if (tag == null) return false;
+    final s = store.read();
+    await _restore(s.active);
+    if (tag != s.active && tag != s.previous) {
+      final dir = store.versionDir(tag);
+      if (dir.existsSync()) dir.deleteSync(recursive: true);
+    }
+    store.pending = null;
+    return true;
   }
 
   Future<void> _restore(String tag) async {
