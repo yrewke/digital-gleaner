@@ -248,7 +248,10 @@ final class YtDlpEngine implements GleanerEngine {
         // Retry with JS only when the no-JS info says text exists but it did
         // not arrive. Track lists match between both paths (checked
         // 2026-12-04), so an unlisted track or zero comments needs no retry.
-        final commentCount = info['comment_count'];
+        // yt-dlp overwrites comment_count with the fetched count (0 here), so
+        // the platform total from the progress lines decides; comment_count
+        // is only the fallback when no progress line arrived.
+        final commentCount = commentTotal ?? info['comment_count'];
         if (noJs && !limits.isNone && flatComments(info).isEmpty && commentCount is num && commentCount > 0) {
           throw const GleanerError(ErrorCode.unknown, detail: 'YouTube comments missing from JS-free extraction');
         }

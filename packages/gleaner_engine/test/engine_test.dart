@@ -22,6 +22,9 @@ class FakeRunner implements YtDlpRunner {
   /// Override per test: return null to use the default behaviour.
   FutureOr<RunResult>? Function(List<String> args)? answerFor;
   bool hang = false;
+
+  /// Lines every run prints first, before [answerFor] or the default answer.
+  List<String> extraLines = const [];
   bool failStart = false;
 
   @override
@@ -43,6 +46,7 @@ class FakeRunner implements YtDlpRunner {
   }
 
   Future<RunResult> _answer(List<String> args, StreamController<String> lines) async {
+    extraLines.forEach(lines.add);
     final o = answerFor?.call(args);
     if (o != null) return o;
     if (args.contains('--version')) return const RunResult(0, '2026.11.23\n', '');
@@ -198,6 +202,23 @@ void main() {
       expect(runner.calls.where((a) => a.contains('--write-info-json')), hasLength(1));
     });
   }
+
+  test('reap: zero comments but the progress line reports a total retries with JS', () async {
+    var extracts = 0;
+    runner.answerFor = (args) {
+      if (!args.contains('--write-info-json') || ++extracts > 1) return null;
+      // First, no-JS extraction: the progress line reports a total, the info has no comments.
+      final output = File(args[args.indexOf('-o') + 1].replaceAll('r.%(ext)s', 'r.info.json'));
+      final info = jsonDecode(fixtureText('youtube_info.json')) as Map;
+      info..['comments'] = []..['comment_count'] = 0;
+      output.writeAsStringSync(jsonEncode(info));
+      return const RunResult(0, '', '');
+    };
+    runner.extraLines = ['[youtube] Downloading comment API JSON page 1 (0/~4321)'];
+    final reap = ((await engine.reap(const ReapRequest(zoo)).toList()).last as ReapDone).reap;
+    expect(reap.comments, isNotEmpty);
+    expect(extracts, 2);
+  });
 
   test('reap retries after no-JS subtitle download produces no captions', () async {
     runner.answerFor = (args) => args.contains('--load-info-json') && args.contains('--no-js-runtimes')
