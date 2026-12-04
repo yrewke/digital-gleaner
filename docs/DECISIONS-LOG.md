@@ -157,3 +157,9 @@ Columns: date, decision, why, alternatives, who decided, Ahmed review (Needs Ahm
 - **Alternatives:** force QuickJS (same behaviour on every machine, but 30 to 40 s slower per call wherever deno exists).
 - **Note:** Android has QuickJS only, so expect 40 s or more per YouTube call on the phone. TEST-PLAN A2 records it.
 - **Who:** engine engineer, accepted by manager. **Ahmed:** FYI.
+
+### D-028 · 2026-12-04 · Reap speed matters more than app size
+- **Decision (Ahmed):** speed comes before download size. The engine engineer has a speed task: (1) a no-JS path first (`--extractor-args youtube:player_skip=js`; captions stayed in the main session's test), (2) a bundled fast JS runtime on Windows (Deno, Bun or Node, chosen by measurement), (3) one yt-dlp process for several URLs in collections and the queue, (4) a no-JS measurement on the phone.
+- **Why:** one YouTube call takes 43-57 s with QuickJS (D-027), and Android has QuickJS only.
+- **Follow-up:** the engine engineer reports each choice; the manager logs it here. The phone run measures the no-JS path (TEST-PLAN A10).
+- **Who:** Ahmed, through the main session. **Ahmed:** decided.

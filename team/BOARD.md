@@ -85,3 +85,5 @@ Owner of this file: the manager. Status values: `planned`, `ready`, `running`, `
 - 2026-12-04: Testing mode (owner order). Codex 012 reviewed and accepted (5c0fd71).
 - 2026-12-04: core: analyze 6 infos, tests 48/48. engine: 2 analyze errors and 1 test failure fixed (1759268), tests 94/94. ui: 6 test failures, all test timing, fixed (ab83ac2), tests 54/54. app: 3 test problems, all test-side, fixed (992fbb6), tests 5/5. No product code changed. Infos left: deprecated `material.dart` import (Flutter 3.47 moved Material to `material_ui`), not urgent.
 - 2026-12-04: Windows bins fetched (yt-dlp 2026.11.23, QuickJS-ng v0.18.0, SHA checked). Windows debug build running.
+- 2026-12-04: Windows smoke reap through the real app passed (1c50601): probe 14 s, reap 31 s, "Me at the zoo", `en` transcript, 100 comments, JSON/MD/CSV match the contract. Hang fixed first (D-026). CI green on 1c50601 (run 47350901424); phone APK is its `app-arm64-v8a-debug.apk` artifact.
+- 2026-12-04: Ahmed: speed before size (D-028). Engine engineer has the speed task. Phone run adds A10 (no-JS path). Phone run waits on the ADB pairing code.

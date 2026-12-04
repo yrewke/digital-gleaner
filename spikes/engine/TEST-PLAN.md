@@ -43,7 +43,7 @@ Things to watch:
 
 ## Android phase 2: real app (`app/`, package `com.irewak.digital_gleaner`)
 
-Build: in `app/`, `flutter build apk --debug --target-platform android-arm64`, then `adb install -r build/app/outputs/flutter-apk/app-debug.apk`. Logs: `adb logcat -s flutter`.
+Build: take the CI artifact `app-arm64-v8a-debug.apk` (preferred), or in `app/` run `flutter build apk --debug --target-platform android-arm64`. Then `adb install -r build/app/outputs/flutter-apk/app-debug.apk`. Logs: `adb logcat -s flutter`.
 
 | # | Step | Pass when |
 |---|---|---|
@@ -56,6 +56,7 @@ Build: in `app/`, `flutter build apk --debug --target-platform android-arm64`, t
 | A7 | Kill mid-update: roll back (diagnostics), start update, `am force-stop` during "installing". Reopen. | `adb shell run-as com.irewak.digital_gleaner ls files/gleaner_engine` shows no `pending` file. Status shows the version from before the update; A2 works. (Timing is hard; try twice, note if never hit.) |
 | A8 | Background: start a long reap, switch to another app for 5 minutes, come back | Note only: did HiOS kill it? V1 queue is foreground-only, so a kill here is expected and must not corrupt anything (repeat the A5 checks). |
 | A9 | Error mapping: reap a private video and a non-existent video id | Shown as unavailable, not as unknown. Copy the stderr from logcat into the notes if wording differs from `test/fixtures/stderr_samples.json`. |
+| A10 | Speed (D-028): if the engine speed task has landed, repeat A2 on the no-JS path (`--extractor-args youtube:player_skip=js`, or the engine's own switch for it) | Same title, description, `en` transcript and comments as A2. Record probe time and time to done next to the A2 times. Note any missing field or new warning. If captions are missing on the no-JS path, record it: that decides whether the phone keeps the JS path. |
 
 ## Windows
 
