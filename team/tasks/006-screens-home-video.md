@@ -1,4 +1,4 @@
-Status: ready
+Status: done
 
 # Task 006: Home, share sheet, video page, comment preset sheet
 

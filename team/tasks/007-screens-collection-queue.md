@@ -1,4 +1,4 @@
-Status: ready
+Status: done
 
 # Task 007: Collection page and Queue screen
 

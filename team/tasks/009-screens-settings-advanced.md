@@ -1,4 +1,4 @@
-Status: running
+Status: done
 
 # Task 009: Settings, About and diagnostics, Advanced options
 

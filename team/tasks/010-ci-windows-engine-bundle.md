@@ -1,4 +1,4 @@
-Status: ready
+Status: done
 
 # Task 010: bundle yt-dlp and QuickJS into the Windows build
 

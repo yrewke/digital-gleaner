@@ -1,4 +1,4 @@
-Status: ready
+Status: done
 
 # Task 003: gleaner_core models, parsers, exporters and fake engine
 

@@ -1,5 +1,7 @@
-Status: ready
+Status: done
 
+
+> Note (2026-12-04): a first run was interrupted. Partial work exists in `app/`, `packages/`, `.github/`, `README.md` and `analysis_options.yaml`. Check it, keep what is correct, finish the rest. Follow "Tonight's mode" in `TEAM.md`: write code and tests, do not run builds or tests.
 # Task 001: repository skeleton and CI
 
 Read `TEAM.md` first. You are the Codex worker. Work only in the paths listed here.

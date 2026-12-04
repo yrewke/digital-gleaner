@@ -1,4 +1,4 @@
-Status: ready
+Status: done
 
 # Task 005: strings, service scope and app shell
 

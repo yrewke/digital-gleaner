@@ -81,3 +81,4 @@ Owner of this file: the manager. Status values: `planned`, `ready`, `running`, `
 - 2026-12-04: Codex finished task 011: done. Report: team/reports/011.md
 - 2026-12-04: Codex started task 012.
 - 2026-12-04: Manager reviewed 011 (a0af9dc): lifecycle hold, wakelock_plus 1.8.2 (BSD-3-Clause), notices, collection page 50/500 limits, restored done items open from history. Accepted. Manager added a wakelock test hook to `DigitalGleanerApp` and wrote `app/test/flow_test.dart` (T-2).
+- 2026-12-04: Codex finished task 012: done. Report: team/reports/012.md

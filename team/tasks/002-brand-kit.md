@@ -1,4 +1,4 @@
-Status: ready
+Status: done
 
 # Task 002: brand kit in gleaner_ui
 

@@ -23,7 +23,7 @@ while :; do
   echo "- $(date -I): Codex started task $id." >> team/BOARD.md
   if codex exec -C "$PWD" -m "$MODEL" --approve-for-me -o "team/reports/$id.md" \
        "Read TEAM.md, then do the task in $task exactly. Write your final report as your last message." \
-       > "team/reports/$id.log" 2>&1; then
+       < /dev/null > "team/reports/$id.log" 2>&1; then
     sed -i '1s/^Status: running/Status: done/' "$task"; result=done
   else
     sed -i '1s/^Status: running/Status: failed/' "$task"; result=failed

@@ -1,6 +1,6 @@
 # Digital Gleaner build team
 
-Started 2026-12-03 on the owner's instruction (Ahmed Mudawi). This is the team charter. Every agent reads it before working.
+Started 2026-12-03 on the owner's instruction (Ahmed Modwi). This is the team charter. Every agent reads it before working.
 
 ## Product in one paragraph
 
@@ -21,6 +21,10 @@ Read these before writing code:
 6. **Tests come with code.** No merge without tests. The manager writes contract and integration tests. Pure Dart code must be testable without a phone.
 7. **Own your folders.** Edit only the paths your task names. Ask the manager before touching anything else.
 8. **English** in code, comments, commits, task files and reports.
+
+## Testing mode (owner order, 2026-12-04)
+
+Code writing is done. Build and test now. The manager runs builds and tests, finds failures, and fixes them directly or writes Codex fix tasks. Run heavy work one job at a time, because the laptop is weak (2 cores, 8 GB RAM): no parallel Gradle and Flutter builds, and never the emulator. Phone tests need Ahmed for wireless ADB pairing; ask him through the main session when you are ready. Prefer GitHub Actions for builds once the repo has a remote (pending Ahmed's approval).
 
 ## Repository layout (target)
 

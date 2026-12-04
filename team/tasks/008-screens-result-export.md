@@ -1,4 +1,4 @@
-Status: ready
+Status: done
 
 # Task 008: Result screen and export sheet
 

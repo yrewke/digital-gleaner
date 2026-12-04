@@ -1,4 +1,4 @@
-Status: ready
+Status: done
 
 # Task 004: foreground queue, settings and history in gleaner_core
 
