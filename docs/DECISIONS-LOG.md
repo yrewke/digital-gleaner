@@ -102,3 +102,9 @@ Columns: date, decision, why, alternatives, who decided, Ahmed review (Needs Ahm
 - **Alternatives:** private as `needsSignIn` (rejected: misleading without sign-in); session limit as `unavailable` (rejected: retry works); one sign-in rule (rejected: misreads private videos).
 - **Evidence:** 14 stderr samples in `packages/gleaner_engine/test/fixtures/stderr_samples.json`. Only the subtitle-429 case is captured from live output; 13 are built from yt-dlp 2026.11.23 source and get checked on the phone run.
 - **Who:** engine engineer, approved by manager. **Ahmed:** FYI.
+
+### D-019 · 2026-12-04 · App engine wiring and fallback
+- **Decision:** `createAppEngine()` in `app/lib/engine_setup.dart`: Android `createEngine()`; Windows `createEngine(dataDir: <app support>, bundledYtDlp: <exe dir>/engine/yt-dlp.exe)` with `qjs.exe` beside it. If start fails, `UnavailableEngine` (in `gleaner_engine`): `status().ready = false`, calls fail with `engineBroken`, `update()` reports the reason, so the UI still opens and Settings can repair. A missing bundled yt-dlp on Windows is not a start failure: the real engine starts not ready and `update()` installs yt-dlp. The fake engine is reachable only in debug with `--dart-define=GLEANER_FAKE_ENGINE=true`.
+- **Why:** the app must open and self-repair even when yt-dlp is missing or broken; never ship the fake.
+- **Alternatives:** crash or a blocking error screen (rejected); an app-local fallback class (rejected: not testable or reusable by Digital Shadow).
+- **Who:** engine engineer, approved by manager. **Ahmed:** FYI.

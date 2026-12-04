@@ -15,7 +15,10 @@ void main() {
   testWidgets('the shell starts in Arabic and updates to English', (
     tester,
   ) async {
-    final services = await createServices(MemoryStore());
+    final services = await createServices(
+      MemoryStore(),
+      engine: FakeGleanerEngine(),
+    );
     await tester.pumpWidget(DigitalGleanerApp(services: services));
     await tester.pumpAndSettle();
 
