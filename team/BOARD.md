@@ -37,3 +37,4 @@ Owner of this file: the manager. Status values: `planned`, `ready`, `running`, `
 - 2026-12-04: P0-B: Windows passed (yt-dlp 2026.11.23, SHA checked, YouTube info, VTT, 100 comments, TikTok). Android spike app written, not yet run (tonight's mode). Engine engineer agreed the interface and starts `packages/gleaner_engine`.
 - 2026-12-04: Manager contract tests written (`docs/contracts/gleaner_core/test/contract_test.dart`, task 003 copies them).
 - 2026-12-04: Owner decisions on CONTRACTS.md section 9: CSV types `chapter` and `live_chat` approved (only when those options are on); transcript languages default to original plus English, with one settings switch "Original language only"; an English original is fetched once. Contract, contract test and tasks 003, 004, 009 updated.
+- 2026-12-04: Owner approved QuickJS (`qjs.exe`, MIT) next to yt-dlp on Windows as the YouTube JS runtime. Recorded in CONTRACTS.md; About screen licence list (task 009) includes it.

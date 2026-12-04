@@ -52,6 +52,8 @@ Engine decisions from the P0-B spike (`spikes/engine/REPORT.md`, 2026-12-04):
 - Dart owns argument building, JSON parsing, error mapping and progress parsing (pure, testable). Kotlin and the Windows runner only start the process and stream stdout/stderr lines.
 - One Dart updater for both platforms (not the youtubedl-android updater): download, `SHA2-256SUMS` check, install into `versions/<tag>`, smoke test, keep the previous version, roll back on failure.
 - Windows uses the onedir `yt-dlp_win.zip` build (faster start). Android uses youtubedl-android 0.18.1 with bundled QuickJS.
+- YouTube JS runtime: QuickJS on both platforms. Windows ships `qjs.exe` next to yt-dlp and passes `--js-runtimes quickjs:<path>` (owner approval 2026-12-04). No Deno dependency.
+- Third-party licences shown on the About screen: yt-dlp (Unlicense), QuickJS (MIT), youtubedl-android and its bundled Python (licences from their repos, copied into `packages/gleaner_engine/licenses/` by the engine engineer), and the brand fonts (`packages/gleaner_ui/assets/fonts/licenses/`).
 - `transcriptLangs` map to exact tracks only, never wildcards like `en.*` (they pull every translated track and trigger HTTP 429). `orig` = the video's original track (e.g. `ar-orig`). `en` (in the default `['orig', 'en']`) = the manual English track if one exists, else the single automatic English translation of the original. If the original is English, fetch it once. If English is unavailable, add `ReapWarning(translationUnavailable)`; the reap still succeeds.
 - Calls are slow on weak hardware (14 to 60 s per call on the dev laptop). The UI must show progress from the first second and never block on `probe`.
 
