@@ -1,0 +1,75 @@
+{
+  "_note": "yt-dlp failure output, one sample per case. source=real: captured in the P0-B spike (yt-dlp 2026.11.23). source=yt-dlp-source: message assembled exactly as yt-dlp 2026.11.23 builds it (extractor/youtube/_video.py, extractor/common.py), video ids replaced.",
+  "samples": [
+    {
+      "name": "subtitle 429", "source": "real", "exit": 1,
+      "stderr": "ERROR: Unable to download video subtitles for 'en-de': HTTP Error 429: Too Many Requests",
+      "code": "rateLimited", "platform": null
+    },
+    {
+      "name": "youtube session rate limit", "source": "yt-dlp-source", "exit": 1,
+      "stderr": "ERROR: [youtube] AAAAAAAAAAA: Video unavailable. This content isn't available, try again later. The current session has been rate-limited by YouTube for up to an hour. It is recommended to use `-t sleep` to add a delay between video requests to avoid exceeding the rate limit.",
+      "code": "rateLimited", "platform": "youtube", "retryAfterSeconds": 3600
+    },
+    {
+      "name": "bot check", "source": "yt-dlp-source", "exit": 1,
+      "stderr": "ERROR: [youtube] AAAAAAAAAAA: Sign in to confirm you're not a bot. Use --cookies-from-browser or --cookies for the authentication. See  https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-dlp  for how to manually pass cookies.",
+      "code": "rateLimited", "platform": "youtube"
+    },
+    {
+      "name": "private video", "source": "yt-dlp-source", "exit": 1,
+      "stderr": "ERROR: [youtube] AAAAAAAAAAA: Private video. Sign in if you've been granted access to this video. Use --cookies-from-browser or --cookies for the authentication. See  https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-dlp  for how to manually pass cookies.",
+      "code": "unavailable", "platform": "youtube"
+    },
+    {
+      "name": "removed video", "source": "yt-dlp-source", "exit": 1,
+      "stderr": "ERROR: [youtube] AAAAAAAAAAA: Video unavailable. This video has been removed by the uploader",
+      "code": "unavailable", "platform": "youtube"
+    },
+    {
+      "name": "age gate", "source": "yt-dlp-source", "exit": 1,
+      "stderr": "ERROR: [youtube] AAAAAAAAAAA: Sign in to confirm your age. This video may be inappropriate for some users. Use --cookies-from-browser or --cookies for the authentication. See  https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-dlp  for how to manually pass cookies.",
+      "code": "needsSignIn", "platform": "youtube"
+    },
+    {
+      "name": "members only", "source": "yt-dlp-source", "exit": 1,
+      "stderr": "ERROR: [youtube] AAAAAAAAAAA: Join this channel to get access to members-only content like this video, and other exclusive perks.",
+      "code": "needsSignIn", "platform": "youtube"
+    },
+    {
+      "name": "geo block", "source": "yt-dlp-source", "exit": 1,
+      "stderr": "ERROR: [youtube] AAAAAAAAAAA: The uploader has not made this video available in your country\nYou might want to use a VPN or a proxy server (with --proxy) to workaround.",
+      "code": "unavailable", "platform": "youtube"
+    },
+    {
+      "name": "geo block default text", "source": "yt-dlp-source", "exit": 1,
+      "stderr": "ERROR: [TikTok] 1234567890123456789: This video is not available from your location due to geo restriction",
+      "code": "unavailable", "platform": "tiktok"
+    },
+    {
+      "name": "premiere", "source": "yt-dlp-source", "exit": 1,
+      "stderr": "ERROR: [youtube] AAAAAAAAAAA: Premieres in 3 hours",
+      "code": "unavailable", "platform": "youtube"
+    },
+    {
+      "name": "network down (Windows)", "source": "yt-dlp-source", "exit": 1,
+      "stderr": "WARNING: [youtube] Unable to download webpage: <urlopen error [Errno 11001] getaddrinfo failed>. Retrying (1/3)...\nERROR: [youtube] AAAAAAAAAAA: Unable to download API page: <urlopen error [Errno 11001] getaddrinfo failed> (caused by TransportError('<urlopen error [Errno 11001] getaddrinfo failed>'))",
+      "code": "network", "platform": "youtube"
+    },
+    {
+      "name": "network down (Android)", "source": "yt-dlp-source", "exit": 1,
+      "stderr": "ERROR: [youtube] AAAAAAAAAAA: Unable to download API page: [Errno 7] No address associated with hostname (caused by TransportError('Failed to resolve www.youtube.com'))",
+      "code": "network", "platform": "youtube"
+    },
+    {
+      "name": "unsupported link", "source": "yt-dlp-source", "exit": 1,
+      "stderr": "ERROR: Unsupported URL: https://example.com/page",
+      "code": "unsupportedLink", "platform": null
+    },
+    {
+      "name": "tiktok login wall", "source": "yt-dlp-source", "exit": 1,
+      "stderr": "ERROR: [TikTok] 1234567890123456789: This post may not be comfortable for some audiences. Log in for access. Use --cookies, --cookies-from-browser, --username and --password, --netrc-cmd, or --netrc (tiktok) to provide account credentials.",
+      "code": "needsSignIn", "platform": "tiktok"
+    }
+  ]
+}

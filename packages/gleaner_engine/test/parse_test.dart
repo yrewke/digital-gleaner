@@ -24,6 +24,17 @@ void main() {
     expect(videoSummary(info, commentTotal: 10642675).commentCount, 10642675);
   });
 
+  test('video summary from real TikTok info JSON', () {
+    final v = videoSummary(fixtureJson('tiktok_info.json'));
+    expect((v.id, v.platform, v.channel), ('6718335390845095173', 'tiktok', 'Scout, Suki & Stella'));
+    expect(v.channelId, startsWith('MS4w'));
+    expect(v.title, startsWith('Scramble up ur name'));
+    expect(v.duration, const Duration(seconds: 10));
+    expect((v.viewCount, v.likeCount, v.commentCount), (160500, 35200, 5473));
+    expect(v.uploadDate, DateTime.utc(2019, 7, 27));
+    expect(v.url, 'https://www.tiktok.com/@scout2015/video/6718335390845095173');
+  });
+
   test('platform names are lowercase and YouTube variants collapse', () {
     expect(platformOf({'extractor_key': 'TikTok'}), 'tiktok');
     expect(platformOf({'extractor_key': 'YoutubeTab'}), 'youtube');

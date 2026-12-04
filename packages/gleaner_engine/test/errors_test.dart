@@ -2,6 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gleaner_core/gleaner_core.dart';
 import 'package:gleaner_engine/src/errors.dart';
 
+import 'helpers.dart';
+
 ErrorCode code(String stderr, [int exit = 1]) => mapFailure(exit, stderr).code;
 
 void main() {
@@ -32,5 +34,19 @@ void main() {
     expect(e.detail, contains('429'));
     expect(mapFailure(1, 'ERROR: [youtube:tab] x: HTTP Error 404').platform, 'youtube');
     expect(mapFailure(3, '').detail, 'exit code 3');
+  });
+
+  group('fixture samples', () {
+    final samples = (fixtureJson('stderr_samples.json')['samples'] as List).cast<Map<String, Object?>>();
+    for (final s in samples) {
+      test('${s['name']} (${s['source']})', () {
+        final e = mapFailure(s['exit'] as int, s['stderr'] as String);
+        expect(e.code.name, s['code']);
+        expect(e.platform, s['platform']);
+        final retry = s['retryAfterSeconds'] as int?;
+        expect(e.retryAfter, retry == null ? isNull : Duration(seconds: retry));
+        expect(e.detail, (s['stderr'] as String).trim());
+      });
+    }
   });
 }
