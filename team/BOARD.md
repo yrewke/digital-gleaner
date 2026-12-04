@@ -14,9 +14,9 @@ Owner of this file: the manager. Status values: `planned`, `ready`, `running`, `
 | 006 | Screens: home, share sheet, video page, preset sheet | Codex | 005 | done (reviewed; 0e448ac) |
 | 007 | Screens: collection page, queue | Codex | 006 | done (reviewed; 70771cb) |
 | 008 | Screens: result, export sheet | Codex | 006 | done (reviewed; 036a95d) |
-| 009 | Screens: settings, about and diagnostics, advanced options | Codex | 006 | running |
+| 009 | Screens: settings, about and diagnostics, advanced options | Codex | 006 | done (reviewed; f50248f) |
 | E-1 | `gleaner_engine`: Dart arg builder, parsers, error map, desktop runner, Android bridge, updater | Engine engineer | P0-B, 003 | review (9a5b115; compiles after 003) |
-| 010 | CI: bundle yt-dlp onedir and QuickJS into the Windows build | Codex | E-1 fetch script | ready |
+| 010 | CI: bundle yt-dlp onedir and QuickJS into the Windows build | Codex | E-1 fetch script | running |
 | 011 | App: hold queue in background, keep screen awake while reaping, queue notice | Codex | 007, 009 | ready |
 | 012 | Export sheet builds bytes in a background isolate | Codex | 008 | ready |
 | T-1 | Contract tests for core models and pack format | Manager | 003 | done (written; first run with Ahmed) |
@@ -71,3 +71,6 @@ Owner of this file: the manager. Status values: `planned`, `ready`, `running`, `
 - 2026-12-04: Codex finished task 008: done. Report: team/reports/008.md
 - 2026-12-04: Codex started task 009.
 - 2026-12-04: Manager reviewed 008 (036a95d): result tabs, lazy lists, export sheet with sizes, history paths. Accepted. Follow-up task 012: export bytes are built on the UI thread at sheet open; move to `Isolate.run` (Full-preset packs can be large).
+- 2026-12-04: Codex finished task 009: done. Report: team/reports/009.md
+- 2026-12-04: Codex started task 010.
+- 2026-12-04: Manager reviewed 009 (f50248f): advanced screen renders only from `engine.options` (no hard-coded ids), per-option consent for `sendsDataTo`, settings with update stages, About with GPL text and licences. Accepted. Owner name corrected to "Ahmed Modwi" in NOTICE, task 009 and strings (ca0198c, f543769).
