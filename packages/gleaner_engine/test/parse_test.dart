@@ -19,6 +19,7 @@ void main() {
     expect(v.url, 'https://www.youtube.com/watch?v=jNQXAC9IVRw');
     expect(v.thumbnailUrl, startsWith('https://i.ytimg.com/'));
     expect(v.isLive, isFalse);
+    expect(v.commentCount, 10000000);
   });
 
   test('platform names are lowercase and YouTube variants collapse', () {
@@ -32,6 +33,7 @@ void main() {
     final v = videoSummary({'id': 'x', 'extractor_key': 'TikTok', 'timestamp': 1564000000});
     expect(v.title, 'x');
     expect(v.channel, isNull);
+    expect(v.commentCount, isNull);
     expect(v.uploadDate, DateTime.fromMillisecondsSinceEpoch(1564000000000, isUtc: true));
   });
 

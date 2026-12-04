@@ -48,6 +48,7 @@ VideoSummary videoSummary(Json j, {String? platform}) {
     duration: _secs(j['duration']),
     viewCount: _int(j['view_count']),
     likeCount: _int(j['like_count']),
+    commentCount: _int(j['comment_count']),
     uploadDate: parseYmd(j['upload_date']) ?? _epoch(j['timestamp']),
     thumbnailUrl: _thumb(j),
     isLive: j['is_live'] == true || j['live_status'] == 'is_live',
