@@ -51,3 +51,4 @@ Owner of this file: the manager. Status values: `planned`, `ready`, `running`, `
 - 2026-12-04: Codex finished task 003: done. Report: team/reports/003.md
 - 2026-12-04: Codex started task 004.
 - 2026-12-04: Manager reviewed 003 (617dc35): contract copied unchanged, VTT rolling-duplicate logic, comment tree, exporters, fake engine with quickSummary. Accepted. Contract question answered with `VideoSummary.commentCount` (252d53d). Drafts in `docs/contracts/` removed; `packages/gleaner_core` is the source of truth.
+- 2026-12-04: Engine maps `commentCount` (dffd8c8, 61ac795). yt-dlp quirk: with --write-comments, `comment_count` becomes the fetched count, so the reap takes the total from comment page lines ("X/~Y") and falls back to `comment_count`. Engine signatures match core; ready for the first test run.
