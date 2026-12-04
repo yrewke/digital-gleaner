@@ -48,7 +48,7 @@ Build: in `app/`, `flutter build apk --debug --target-platform android-arm64`, t
 | # | Step | Pass when |
 |---|---|---|
 | A1 | First start, then Settings or diagnostics: engine status | `ready: true`, version `2025.11.12` (bundled), `jsRuntimeOk: true`. Note first-start time (Python unpack). |
-| A2 | Paste `https://www.youtube.com/watch?v=jNQXAC9IVRw`, reap with defaults | Title, description, `en` transcript, comments, chapters arrive; progress shows comment counts. |
+| A2 | Paste `https://www.youtube.com/watch?v=jNQXAC9IVRw`, probe, then reap with Light | Title, description, `en` transcript, comments, chapters arrive; progress shows comment counts. Record with a stopwatch: probe time, time to first comment count, time to done. Android has only QuickJS: expect 40 s or more per YouTube call (Windows laptop: 43-57 s with QuickJS, about 17 s with deno, D-027). Repeat the probe once to see the warm-cache time. |
 | A3 | Paste a TikTok video link, reap | Title and description arrive; no transcript is not an error. |
 | A4 | Cancel: start a reap of a video with 5k+ comments, press cancel after the comment counter starts | Reap ends within 5 s. Record the seconds. `adb shell run-as com.irewak.digital_gleaner ls cache/reaps` shows no `reap-*` folder. |
 | A5 | Kill mid-reap: start the same reap, then `adb shell am force-stop com.irewak.digital_gleaner`. Reopen the app. | After reopen, `ls cache/reaps` (as in A4) is empty. `adb shell ps -A \| grep -i python` shows no python process left. The video is not marked reaped; reaping again works. |
