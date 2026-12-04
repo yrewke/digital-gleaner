@@ -95,3 +95,10 @@ Columns: date, decision, why, alternatives, who decided, Ahmed review (Needs Ahm
 ### D-017 · 2026-12-04 · Team autonomy while Ahmed is away
 - **Decision:** manager and engine engineer decide technical and design questions within TEAM.md and GLEANER.md; each decision is logged here. Licence and scope stay with Ahmed.
 - **Who:** Ahmed (instruction via the main session). **Ahmed:** done.
+
+### D-018 · 2026-12-04 · Error mapping rules (engine)
+- **Decision:** (a) "Private video" maps to `unavailable`, even with yt-dlp's `--cookies` hint. (b) The geo rule matches "available in your country" (YouTube: "has not made this video available in your country"). (c) YouTube "try again later", the session limit and captcha map to `rateLimited` with `retryAfter` 1 h. (d) Strong sign-in phrases (age gate, members-only, TikTok "Log in for access") are checked before `unavailable`; weak ones (`--cookies`, "sign in") after it.
+- **Why:** the app never signs in by default, so private is simply unavailable; YouTube's real geo text was missed; yt-dlp says the session is rate-limited "for up to an hour", so a later retry works; members-only can arrive as "Video unavailable. … members …".
+- **Alternatives:** private as `needsSignIn` (rejected: misleading without sign-in); session limit as `unavailable` (rejected: retry works); one sign-in rule (rejected: misreads private videos).
+- **Evidence:** 14 stderr samples in `packages/gleaner_engine/test/fixtures/stderr_samples.json`. Only the subtitle-429 case is captured from live output; 13 are built from yt-dlp 2026.11.23 source and get checked on the phone run.
+- **Who:** engine engineer, approved by manager. **Ahmed:** FYI.
