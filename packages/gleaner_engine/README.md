@@ -31,7 +31,12 @@ Progress stages arrive as `info`, `comments` (counts), `description`, `transcrip
 ## App requirements
 
 - Android: `minSdk 24`, and `packaging { jniLibs { useLegacyPackaging = true } }` in the app module. Python and QuickJS run from `nativeLibraryDir`, so native libs must be extracted.
-- Windows: ship `yt-dlp_win.zip` unpacked in the app folder and pass its `yt-dlp.exe` to `createEngine(bundledYtDlp: ...)`, with `dataDir` set to the app support folder.
+- Windows: ship `yt-dlp_win.zip` unpacked in the app folder with `qjs.exe` (QuickJS-ng, pinned in `lib/src/quickjs.dart`) beside `yt-dlp.exe`. Call `createEngine(bundledYtDlp: ..., dataDir: <app support folder>)`. `qjs.exe` is checked against the pinned hash on start and re-fetched from the pinned URL if missing or changed. Every call then gets `--js-runtimes quickjs:<path>`.
+- Licences: `licenses/` (package asset) holds the texts for the About screen; see `licenses/README.md`. youtubedl-android is GPL-3.0.
+
+## Known risk
+
+Android's Python is fixed at 3.12.11 by youtubedl-android. When yt-dlp drops Python 3.12, runtime updates fail the smoke test and roll back to the kept version until the library is bumped.
 
 ## Tests
 

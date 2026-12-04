@@ -20,6 +20,8 @@ dev_dependencies:
     sdk: flutter
 
 flutter:
+  assets:
+    - licenses/
   plugin:
     platforms:
       android:

@@ -6,15 +6,18 @@ import 'android.dart';
 import 'args.dart';
 import 'desktop.dart';
 import 'engine.dart';
+import 'quickjs.dart';
 import 'runner.dart';
 import 'updater.dart';
 
 /// Builds the engine for this platform.
 ///
 /// Android: needs nothing; folders come from the plugin.
-/// Windows: [dataDir] (app support folder), [bundledYtDlp] (the yt-dlp.exe
-/// shipped with the app) and, when shipped, [quickJs] (qjs.exe) are required.
-Future<YtDlpEngine> createEngine({String? dataDir, String? bundledYtDlp, String? quickJs}) async {
+/// Windows: [dataDir] (app support folder) and [bundledYtDlp] (the yt-dlp.exe
+/// shipped with the app) are required. qjs.exe is expected next to
+/// [bundledYtDlp]; it is checked against the pinned hash (quickjs.dart) and
+/// fetched from the pinned URL if missing or changed.
+Future<YtDlpEngine> createEngine({String? dataDir, String? bundledYtDlp}) async {
   if (Platform.isAndroid) {
     final paths = await androidInit();
     final store = EngineStore(Directory('${paths.filesDir}/gleaner_engine'));
@@ -26,6 +29,10 @@ Future<YtDlpEngine> createEngine({String? dataDir, String? bundledYtDlp, String?
     throw ArgumentError('dataDir and bundledYtDlp are required on desktop');
   }
   final store = EngineStore(Directory('$dataDir/engine'));
+  final quickJs = await ensureQuickJs(
+    shipped: '${File(bundledYtDlp).parent.path}/$quickJsFileName',
+    cacheDir: Directory('$dataDir/engine/quickjs'),
+  );
   String exe() {
     final active = store.read().active;
     return active == bundled ? bundledYtDlp : WindowsTarget.exeIn(store.versionDir(active));
