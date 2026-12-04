@@ -520,7 +520,7 @@ void main() {
             findsWidgets,
           );
           await tester.tap(find.text(strings.t(label)));
-          await tester.pumpAndSettle();
+          await _settleReal(tester);
           final (savedName, savedBytes) = sink.saves.last;
           expect(savedName, fileName);
           expect(savedName, endsWith('.$extension'));
@@ -530,7 +530,7 @@ void main() {
           expect(services.history.entries.first.savedPaths, [path]);
         }
         await tester.tap(find.text(strings.t('export.copy')));
-        await tester.pumpAndSettle();
+        await _settleReal(tester);
         expect(sink.copies, [exporter.toMarkdown(pack)]);
         expect(sink.saves, hasLength(3));
         expect(services.history.entries, hasLength(3));
@@ -714,6 +714,7 @@ void main() {
         expect(engine.requests.last.skipReaped, isFalse);
         final more = find.text(strings.t('loadMore'));
         await tester.ensureVisible(more);
+        await tester.pumpAndSettle();
         await tester.tap(more);
         await tester.pumpAndSettle();
         expect(engine.requests.last.limit, 100);
@@ -804,7 +805,7 @@ void main() {
           tester.element(find.byType(QueueScreen, skipOffstage: false)),
         ).pop();
         await tester.pump();
-        await tester.pump(const Duration(milliseconds: 400));
+        await tester.pump(const Duration(seconds: 1));
         await tester.tap(find.byTooltip(strings.t('pauseQueue')));
         await tester.pump();
         expect(queue.current.isPaused, isTrue);
@@ -947,14 +948,17 @@ void main() {
             tester.widget<GStages>(find.byType(GStages)).stages;
         engine.events.add(const ReapProgress(ReapStage.info));
         await tester.pump();
+        await tester.pump();
         expect(stages(), [GStage.run, GStage.off, GStage.off, GStage.off]);
         engine.events.add(
           const ReapProgress(ReapStage.comments, done: 12, total: 100),
         );
         await tester.pump();
+        await tester.pump();
         expect(find.text('12/100'), findsOneWidget);
         expect(stages(), [GStage.on, GStage.off, GStage.off, GStage.run]);
         engine.events.add(const ReapProgress(ReapStage.description));
+        await tester.pump();
         await tester.pump();
         expect(stages(), [GStage.on, GStage.run, GStage.off, GStage.on]);
         final reap = sampleReap();
@@ -1043,4 +1047,10 @@ void main() {
       });
     });
   }
+}
+
+/// Runs pending real-loop work (services built inside runAsync), then a frame.
+Future<void> _settleReal(WidgetTester tester) async {
+  await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+  await tester.pumpAndSettle();
 }
