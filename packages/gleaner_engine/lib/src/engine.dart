@@ -12,6 +12,7 @@ import 'errors.dart';
 import 'parse.dart';
 import 'plan.dart';
 import 'progress.dart';
+import 'quick.dart' as quick;
 import 'quickjs.dart';
 import 'registry.dart';
 import 'runner.dart';
@@ -104,6 +105,9 @@ final class YtDlpEngine implements GleanerEngine {
       throw GleanerError(ErrorCode.unknown, detail: 'bad JSON from yt-dlp: $e');
     }
   }
+
+  @override
+  VideoSummary? quickSummary(String url) => quick.quickSummary(url);
 
   @override
   Future<Probe> probe(String url) async {
