@@ -184,6 +184,16 @@ Future<GleanerServices> _mount(
   return services;
 }
 
+Future<Object> _pendingExports(WidgetTester tester) {
+  final builder = find.descendant(
+    of: find.byType(ExportSheet),
+    matching: find.byWidgetPredicate(
+      (widget) => widget is FutureBuilder<Object>,
+    ),
+  );
+  return tester.widget<FutureBuilder<Object>>(builder).future!;
+}
+
 void main() {
   for (final locale in [const Locale('ar'), const Locale('en')]) {
     final strings = GStrings(locale);
@@ -471,13 +481,18 @@ void main() {
         final pack = samplePack();
         const exporter = GleanerPackExporter();
         final sink = _RecordingExportSink();
-        final services = await _mount(
-          tester,
-          strings,
-          engine: FakeGleanerEngine(),
-          exportSink: sink,
-          home: ExportSheet(pack: pack),
-        );
+        final services = (await tester.runAsync(() async {
+          final services = await _mount(
+            tester,
+            strings,
+            engine: FakeGleanerEngine(),
+            exportSink: sink,
+            home: ExportSheet(pack: pack),
+          );
+          await _pendingExports(tester);
+          return services;
+        }))!;
+        await tester.pumpAndSettle();
         final formats = [
           (
             ExportFormat.json,
@@ -544,8 +559,35 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text(second.video.title), findsOneWidget);
         await tester.tap(find.text(strings.t('export')));
+        final buttons = find.descendant(
+          of: find.byType(ExportSheet),
+          matching: find.byType(TextButton),
+        );
+        final sizes = find.textContaining(
+          strings.withValue('export.bytes', '').trim(),
+        );
+        await tester.runAsync(() async {
+          await tester.pump();
+          expect(find.byType(PixelBasketLoop), findsOneWidget);
+          expect(buttons, findsNWidgets(4));
+          expect(
+            tester
+                .widgetList<TextButton>(buttons)
+                .every((button) => !button.enabled),
+            isTrue,
+          );
+          expect(sizes, findsNothing);
+          await _pendingExports(tester);
+        });
         await tester.pumpAndSettle();
-        expect(find.byType(ExportSheet), findsOneWidget);
+        expect(find.byType(PixelBasketLoop), findsNothing);
+        expect(sizes, findsNWidgets(4));
+        expect(
+          tester
+              .widgetList<TextButton>(buttons)
+              .every((button) => button.enabled),
+          isTrue,
+        );
         await tester.tap(find.text(strings.t('export.json')));
         await tester.pumpAndSettle();
         final (name, bytes) = sink.saves.single;

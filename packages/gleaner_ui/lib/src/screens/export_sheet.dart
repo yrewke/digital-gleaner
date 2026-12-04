@@ -1,8 +1,10 @@
 import 'dart:convert';
+import 'dart:isolate';
 
 import 'package:flutter/material.dart';
 import 'package:gleaner_core/gleaner_core.dart';
 
+import '../basket.dart';
 import '../components/g_sheet.dart';
 import '../icon.dart';
 import '../scope.dart';
@@ -29,19 +31,36 @@ class ExportSheet extends StatefulWidget {
   State<ExportSheet> createState() => _ExportSheetState();
 }
 
+typedef _ExportData = ({Map<ExportFormat, List<int>> bytes, String markdown});
+
 class _ExportSheetState extends State<ExportSheet> {
   static const _exporter = GleanerPackExporter();
-  late final _markdown = _exporter.toMarkdown(widget.pack);
-  late final _bytes = {
-    ExportFormat.json: utf8.encode(_exporter.toJson(widget.pack)),
-    ExportFormat.markdown: utf8.encode(_markdown),
-    ExportFormat.csv: _exporter.toCsv(widget.pack),
-  };
+  late final Future<_ExportData> _exports;
   var _busy = false;
   String? _path;
   String? _messageKey;
 
-  Future<void> _export(ExportFormat? format) async {
+  @override
+  void initState() {
+    super.initState();
+    _exports = _buildExports(widget.pack);
+  }
+
+  // Keep the isolate closure outside the widget state so it captures only pack.
+  static Future<_ExportData> _buildExports(Pack pack) =>
+      Isolate.run<_ExportData>(() {
+        final markdown = _exporter.toMarkdown(pack);
+        return (
+          bytes: {
+            ExportFormat.json: utf8.encode(_exporter.toJson(pack)),
+            ExportFormat.markdown: utf8.encode(markdown),
+            ExportFormat.csv: _exporter.toCsv(pack),
+          },
+          markdown: markdown,
+        );
+      });
+
+  Future<void> _export(ExportFormat? format, _ExportData data) async {
     if (_busy) return;
     final services = GleanerScope.of(context);
     setState(() {
@@ -53,12 +72,12 @@ class _ExportSheetState extends State<ExportSheet> {
     String? messageKey;
     try {
       if (format == null) {
-        await services.exportSink.copyText(_markdown);
+        await services.exportSink.copyText(data.markdown);
         messageKey = 'export.copied';
       } else {
         path = await services.exportSink.save(
           _exporter.fileName(widget.pack, format),
-          _bytes[format]!,
+          data.bytes[format]!,
         );
         for (final reap in widget.pack.reaps) {
           await services.history.add(
@@ -80,17 +99,25 @@ class _ExportSheetState extends State<ExportSheet> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      FutureBuilder<_ExportData>(future: _exports, builder: _buildSheet);
+
+  Widget _buildSheet(
+    BuildContext context,
+    AsyncSnapshot<_ExportData> snapshot,
+  ) {
+    final data = snapshot.data;
+    final messageKey = snapshot.hasError ? 'export.failed' : _messageKey;
     final strings = GStrings.of(context);
     final type = Theme.of(context).textTheme;
     final colors = GTokens.of(context);
     final muted = type.bodySmall?.copyWith(color: colors.a1);
 
     Widget tile(String label, String hint, ExportFormat? format) {
-      final size = _bytes[format ?? ExportFormat.markdown]!.length;
+      final size = data?.bytes[format ?? ExportFormat.markdown]?.length;
       return Expanded(
         child: TextButton(
-          onPressed: _busy ? null : () => _export(format),
+          onPressed: _busy || data == null ? null : () => _export(format, data),
           style: TextButton.styleFrom(
             alignment: AlignmentDirectional.topStart,
             foregroundColor: colors.ink,
@@ -125,10 +152,11 @@ class _ExportSheetState extends State<ExportSheet> {
                   ),
                 ),
               Text(strings.t(hint), style: muted),
-              Text(
-                strings.withValue('export.bytes', strings.groupedCount(size)),
-                style: muted,
-              ),
+              if (size != null)
+                Text(
+                  strings.withValue('export.bytes', strings.groupedCount(size)),
+                  style: muted,
+                ),
             ],
           ),
         ),
@@ -152,6 +180,8 @@ class _ExportSheetState extends State<ExportSheet> {
               header: true,
               child: Text(strings.t('expT'), style: type.headlineSmall),
             ),
+            if (snapshot.connectionState == ConnectionState.waiting)
+              const Center(child: PixelBasketLoop()),
             row([
               tile('export.json', 'jsonS', ExportFormat.json),
               tile('export.md', 'mdS', ExportFormat.markdown),
@@ -171,8 +201,8 @@ class _ExportSheetState extends State<ExportSheet> {
                   ],
                 ),
               ),
-            if (_messageKey case final key?)
-              Semantics(liveRegion: true, child: Text(strings.t(key))),
+            if (messageKey != null)
+              Semantics(liveRegion: true, child: Text(strings.t(messageKey))),
           ],
         ),
       ),
