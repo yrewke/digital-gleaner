@@ -46,3 +46,4 @@ Owner of this file: the manager. Status values: `planned`, `ready`, `running`, `
 - 2026-12-04: Codex started task 003.
 - 2026-12-04: Manager reviewed 002: tokens, fonts and licences, 33 icons, basket, 14 components, gallery, tests. Accepted. Known gap: `app/lib/main.dart` still uses the removed placeholder; task 005 rewrites it.
 - 2026-12-04: Licence finding (engine engineer, 57861ce): youtubedl-android is GPL-3.0, so the Android APK very likely must ship under GPL-3.0; yt-dlp binaries bundle GPL/LGPL/MPL parts. Raised to Ahmed. Licence texts in `packages/gleaner_engine/licenses/`; task 009 reads them.
+- 2026-12-04: Engine fetch tool committed (2f6d956), pins in `lib/src/pins.dart`. Contract addition: `GleanerEngine.quickSummary(url)` (offline id + thumbnail while the slow probe runs). Task 006 and 010 updated. Manager patches `packages/gleaner_core` after 003 lands.

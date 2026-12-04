@@ -23,6 +23,7 @@ The test of this rule: a yt-dlp update that renames a flag or a JSON field chang
 
 ```dart
 abstract interface class GleanerEngine {
+  VideoSummary? quickSummary(String url);
   Future<Probe> probe(String url);
   Future<CollectionPage> list(ListRequest request);
   Stream<ReapEvent> reap(ReapRequest request);
@@ -34,6 +35,7 @@ abstract interface class GleanerEngine {
 
 | Call | Returns | Notes for the engine (not visible to callers) |
 |---|---|---|
+| `quickSummary(url)` | `VideoSummary?` | No network, no yt-dlp. Parse the id from known single-video URL shapes; `thumbnailUrl` from the platform CDN (YouTube: `https://i.ytimg.com/vi/<id>/hqdefault.jpg`), `title` empty. The UI shows it at once while `probe` runs. |
 | `probe(url)` | `VideoProbe` or `CollectionProbe` | `-J --flat-playlist --skip-download`. `_type: playlist` gives a collection; otherwise a video. Must be fast: no comments, no subtitles. |
 | `list(req)` | `CollectionPage` | `-J --flat-playlist`, tab chosen by URL suffix (`/videos`, `/shorts`, `/streams`), `--playlist-end` for `limit`, date and duration filters with `--match-filters` or `--dateafter`, `skipReaped` with the engine's own archive file. |
 | `reap(req)` | stream of `ReapProgress`, then `ReapDone` | `--skip-download`, `--write-subs --write-auto-subs --sub-format vtt`, `--write-comments` with `--extractor-args youtube:max_comments=...`, registry flags. Never `-f` for a media download. On success, add the id to the archive. |

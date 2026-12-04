@@ -10,6 +10,12 @@ abstract interface class GleanerEngine {
   /// first page uses [ListRequest] defaults. Throws [GleanerError].
   Future<Probe> probe(String url);
 
+  /// Instant, offline guess from the URL alone: id, url, platform and a
+  /// display-only thumbnail URL, with `title` empty. Null when the URL is not
+  /// a single video the engine recognises. Shown while [probe] runs (probe can
+  /// take 15 to 30 s on a phone). Never touches the network.
+  VideoSummary? quickSummary(String url);
+
   /// List a channel, playlist or search fast (flat, no per-video requests).
   Future<CollectionPage> list(ListRequest request);
 
