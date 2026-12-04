@@ -59,6 +59,11 @@ class _QueueScreenState extends State<QueueScreen> {
                 builder: (context, snapshot) {
                   final state = snapshot.data ?? queue.current;
                   final done = state.counts[QueueStatus.done]!;
+                  final reaps = [
+                    for (final item in state.items)
+                      if (item.status == QueueStatus.done && item.reap != null)
+                        item.reap!,
+                  ];
                   final count = state.items.length;
                   final pending =
                       state.counts[QueueStatus.waiting]! +
@@ -143,6 +148,17 @@ class _QueueScreenState extends State<QueueScreen> {
                                 },
                               ),
                       ),
+                      if (reaps.length > 1)
+                        GButton(
+                          wide: true,
+                          label: strings.withValue(
+                            'queueResults',
+                            reaps.length,
+                          ),
+                          onPressed: () =>
+                              Navigator.of(context)
+                                  .pushNamed<void>('/result', arguments: reaps),
+                        ),
                       GButton(
                         ghost: true,
                         wide: true,

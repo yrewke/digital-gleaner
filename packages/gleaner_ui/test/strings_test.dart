@@ -39,6 +39,10 @@ void main() {
       expect(strings.formatNumber(123.5), '123.5');
       expect(strings.formatDuration(const Duration(seconds: 65)), '1:05');
       expect(strings.formatDuration(const Duration(seconds: 3665)), '1:01:05');
+      expect(
+        strings.commentCount(1000, 6412),
+        language == 'ar' ? '1,000 من 6,412' : '1,000 of 6,412',
+      );
     });
   }
 }

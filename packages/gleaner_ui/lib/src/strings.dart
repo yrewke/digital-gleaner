@@ -15,6 +15,18 @@ class GStrings {
 
   String formatNumber(num value) => value.toString();
 
+  String groupedCount(int value) => value.toString().replaceAllMapped(
+    RegExp(r'\B(?=(\d{3})+(?!\d))'),
+    (_) => ',',
+  );
+
+  String commentCount(int count, int? total) => total != null && total > count
+      ? withValue(
+          'commentsOf',
+          groupedCount(count),
+        ).replaceFirst('{total}', groupedCount(total))
+      : withValue('commentsCount', groupedCount(count));
+
   String withValue(String key, Object value) =>
       t(key).replaceFirst('{value}', GTokens.westernDigits(value.toString()));
 
@@ -182,6 +194,15 @@ class GStrings {
     'export': 'تصدير النص',
     'views': 'مشاهدة',
     'likes': 'إعجاب',
+    'uploadDate': 'تاريخ النشر',
+    'description': 'الوصف',
+    'commentsOf': '{value} من {total}',
+    'commentsCount': '{value} تعليق',
+    'resultUnavailable': 'يتوفر هنا ملخص الفيديو ومسارات التصدير المحفوظة.',
+    'queueResults': 'عرض النتائج ({value})',
+    'resultPosition': 'الفيديو {value}',
+    'language.ar': 'العربية',
+    'language.en': 'English',
     'saved': 'حُفظ الفيديو',
     'open': 'فتح',
     'settings': 'الإعدادات',
@@ -214,6 +235,15 @@ class GStrings {
     'mdS': 'للقراءة',
     'csvS': 'جدول لكل الصفوف',
     'copyS': 'إلى الحافظة',
+    'export.json': 'JSON',
+    'export.md': 'MD',
+    'export.csv': 'CSV',
+    'export.copy': 'نسخ',
+    'export.bytes': '{value} بايت',
+    'export.saved': 'مسار الملف المحفوظ',
+    'export.copied': 'نُسخ النص إلى الحافظة.',
+    'export.failed': 'تعذّر تصدير النص.',
+    'export.historyFailed': 'تعذّر تسجيل المسار في السجل.',
     'size': 'الحجم',
     'cpT': 'كم تعليقاً؟',
     'top': 'أعلى',
@@ -414,6 +444,16 @@ class GStrings {
     'export': 'Export text',
     'views': 'views',
     'likes': 'likes',
+    'uploadDate': 'Published',
+    'description': 'Description',
+    'commentsOf': '{value} of {total}',
+    'commentsCount': '{value} comments',
+    'resultUnavailable':
+        'This history entry shows the video summary and saved export paths.',
+    'queueResults': 'View results ({value})',
+    'resultPosition': 'Video {value}',
+    'language.ar': 'العربية',
+    'language.en': 'English',
     'saved': 'Video saved',
     'open': 'Open',
     'settings': 'Settings',
@@ -446,6 +486,15 @@ class GStrings {
     'mdS': 'For reading',
     'csvS': 'One table, every row',
     'copyS': 'To clipboard',
+    'export.json': 'JSON',
+    'export.md': 'MD',
+    'export.csv': 'CSV',
+    'export.copy': 'Copy',
+    'export.bytes': '{value} bytes',
+    'export.saved': 'Saved file path',
+    'export.copied': 'Copied to clipboard.',
+    'export.failed': 'Could not export the text.',
+    'export.historyFailed': 'Could not record the path in history.',
     'size': 'Size',
     'cpT': 'How many comments?',
     'top': 'Top',

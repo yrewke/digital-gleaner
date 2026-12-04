@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -24,6 +25,20 @@ class _UnusedExportSink implements ExportSink {
 
   @override
   Future<void> copyText(String text) async => throw UnimplementedError();
+}
+
+class _RecordingExportSink implements ExportSink {
+  final saves = <(String, List<int>)>[];
+  final copies = <String>[];
+
+  @override
+  Future<String> save(String fileName, List<int> bytes) async {
+    saves.add((fileName, bytes));
+    return '/exports/$fileName';
+  }
+
+  @override
+  Future<void> copyText(String text) async => copies.add(text);
 }
 
 class _ProgressEngine extends FakeGleanerEngine {
@@ -75,6 +90,7 @@ Future<GleanerServices> _mount(
   Map<String, WidgetBuilder> routes = const {},
   DateTime Function()? now,
   Future<void> Function(Duration)? wait,
+  ExportSink? exportSink,
 }) async {
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = const Size(360, 760);
@@ -86,7 +102,7 @@ Future<GleanerServices> _mount(
     settings: SettingsController(store),
     queue: ReapQueue(engine: engine, store: store, now: now, wait: wait),
     history: ReapHistory(store),
-    exportSink: _UnusedExportSink(),
+    exportSink: exportSink ?? _UnusedExportSink(),
   );
   await tester.pumpWidget(
     DefaultAssetBundle(
@@ -119,6 +135,155 @@ void main() {
   for (final locale in [const Locale('ar'), const Locale('en')]) {
     final strings = GStrings(locale);
     group(locale.languageCode, () {
+      testWidgets(
+        'result shows overview, transcript languages and comment replies',
+        (tester) async {
+          final reap = sampleReap();
+          await _mount(
+            tester,
+            strings,
+            engine: FakeGleanerEngine(),
+            home: ResultScreen(reaps: [reap], appVersion: '1.0.0'),
+          );
+          expect(find.text(reap.video.title), findsOneWidget);
+          expect(find.text(reap.video.channel!), findsOneWidget);
+          expect(find.text(reap.description!), findsOneWidget);
+          expect(find.text(reap.chapters.first.title), findsOneWidget);
+          expect(find.text('1,000'), findsOneWidget);
+          for (final key in ['over', 'trans', 'cmts']) {
+            expect(find.text(strings.t(key)), findsOneWidget);
+          }
+
+          await tester.tap(find.text(strings.t('trans')));
+          await tester.pumpAndSettle();
+          final arabic = find.text('مرحبًا بكم.');
+          final timestamp = find.text('00:00:01');
+          expect(tester.widget<Text>(arabic).textDirection, TextDirection.rtl);
+          expect(
+            tester.widget<Text>(timestamp).textDirection,
+            TextDirection.ltr,
+          );
+          await tester.tap(find.text(strings.t('language.en')));
+          await tester.pumpAndSettle();
+          expect(arabic, findsNothing);
+          expect(
+            tester.widget<Text>(find.text('Welcome.')).textDirection,
+            TextDirection.ltr,
+          );
+
+          await tester.tap(find.text(strings.t('cmts')));
+          await tester.pumpAndSettle();
+          final parent = tester.getRect(find.text('Sample comment 1'));
+          final reply = tester.getRect(find.text('Sample reply 1').first);
+          expect(reply.top, greaterThan(parent.bottom));
+          if (locale.languageCode == 'ar') {
+            expect(reply.right, lessThan(parent.right));
+          } else {
+            expect(reply.left, greaterThan(parent.left));
+          }
+          expect(find.text(strings.commentCount(60, null)), findsOneWidget);
+          expect(tester.takeException(), isNull);
+        },
+      );
+
+      testWidgets('export saves each format and copies Markdown', (
+        tester,
+      ) async {
+        final pack = samplePack();
+        const exporter = GleanerPackExporter();
+        final sink = _RecordingExportSink();
+        final services = await _mount(
+          tester,
+          strings,
+          engine: FakeGleanerEngine(),
+          exportSink: sink,
+          home: ExportSheet(pack: pack),
+        );
+        final formats = [
+          (
+            ExportFormat.json,
+            'export.json',
+            'json',
+            utf8.encode(exporter.toJson(pack)),
+          ),
+          (
+            ExportFormat.markdown,
+            'export.md',
+            'md',
+            utf8.encode(exporter.toMarkdown(pack)),
+          ),
+          (ExportFormat.csv, 'export.csv', 'csv', exporter.toCsv(pack)),
+        ];
+        for (final (format, label, extension, bytes) in formats) {
+          final fileName = exporter.fileName(pack, format);
+          expect(
+            find.text(
+              strings.withValue(
+                'export.bytes',
+                strings.groupedCount(bytes.length),
+              ),
+            ),
+            findsWidgets,
+          );
+          await tester.tap(find.text(strings.t(label)));
+          await tester.pumpAndSettle();
+          final (savedName, savedBytes) = sink.saves.last;
+          expect(savedName, fileName);
+          expect(savedName, endsWith('.$extension'));
+          expect(savedBytes, bytes);
+          final path = '/exports/$fileName';
+          expect(find.text(path), findsOneWidget);
+          expect(services.history.entries.first.savedPaths, [path]);
+        }
+        await tester.tap(find.text(strings.t('export.copy')));
+        await tester.pumpAndSettle();
+        expect(sink.copies, [exporter.toMarkdown(pack)]);
+        expect(sink.saves, hasLength(3));
+        expect(services.history.entries, hasLength(3));
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('result opens one pack for all queue reaps', (tester) async {
+        final engine = FakeGleanerEngine(step: Duration.zero);
+        final first = sampleReap();
+        final page = await engine.list(const ListRequest(_collectionUrl));
+        final second = Reap(
+          video: page.entries[1],
+          reapedAt: first.reapedAt,
+          engineVersion: first.engineVersion,
+          request: first.request,
+        );
+        final sink = _RecordingExportSink();
+        final services = await _mount(
+          tester,
+          strings,
+          engine: engine,
+          exportSink: sink,
+          home: ResultScreen(reaps: [first, second], appVersion: '1.0.0'),
+        );
+        await tester.tap(find.text(strings.withValue('resultPosition', 2)));
+        await tester.pumpAndSettle();
+        expect(find.text(second.video.title), findsOneWidget);
+        await tester.tap(find.text(strings.t('export')));
+        await tester.pumpAndSettle();
+        expect(find.byType(ExportSheet), findsOneWidget);
+        await tester.tap(find.text(strings.t('export.json')));
+        await tester.pumpAndSettle();
+        final (name, bytes) = sink.saves.single;
+        expect(name, matches(r'^gleaner-pack-\d{4}-\d{2}-\d{2}-\d{4}\.json$'));
+        final json = jsonDecode(utf8.decode(bytes)) as Map<String, dynamic>;
+        final videos = json['videos'] as List<dynamic>;
+        expect(videos.map((video) => video['id']), [
+          first.video.id,
+          second.video.id,
+        ]);
+        expect(services.history.entries, hasLength(2));
+        for (final entry in services.history.entries) {
+          expect(entry.savedPaths, ['/exports/$name']);
+        }
+        expect(tester.takeException(), isNull);
+      });
+
       Future<void> submit(WidgetTester tester, String url) async {
         await tester.enterText(find.byType(TextField), url);
         await tester.testTextInput.receiveAction(TextInputAction.done);

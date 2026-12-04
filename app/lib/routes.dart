@@ -3,6 +3,10 @@ import 'package:gleaner_core/gleaner_core.dart';
 import 'package:gleaner_ui/gleaner_ui.dart';
 
 const videoRoute = '/video';
+const _appVersion = String.fromEnvironment(
+  'FLUTTER_BUILD_NAME',
+  defaultValue: '0.1.0',
+);
 
 final gleanerRoutes = <String, WidgetBuilder>{
   '/': (context) => _hasServices(context)
@@ -23,7 +27,16 @@ final gleanerRoutes = <String, WidgetBuilder>{
   '/queue': (context) => _hasServices(context)
       ? const QueueScreen()
       : const _PlaceholderScreen('fq'),
-  '/result': (_) => const _PlaceholderScreen('s4'),
+  '/result': (context) => switch (ModalRoute.settingsOf(context)?.arguments) {
+    Reap reap when _hasServices(context) => ResultScreen(
+      reaps: [reap],
+      appVersion: _appVersion,
+    ),
+    List<Reap> reaps when _hasServices(context) && reaps.isNotEmpty =>
+      ResultScreen(reaps: reaps, appVersion: _appVersion),
+    HistoryEntry entry => ResultScreen.history(entry),
+    _ => const _PlaceholderScreen('s4'),
+  },
   '/settings': (_) => const _PlaceholderScreen('settings'),
   '/about': (_) => const _PlaceholderScreen('about'),
   '/advanced': (_) => const _PlaceholderScreen('adv'),
