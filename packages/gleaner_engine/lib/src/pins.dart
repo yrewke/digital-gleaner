@@ -14,3 +14,6 @@ const quickJsSha256 = 'ff03398d74ea6e6bd3a8e58058f7003225abcac229d7d57775b7aaae8
 const denoTag = 'v2.9.8';
 const denoWinZipUrl = 'https://github.com/denoland/deno/releases/download/$denoTag/deno-x86_64-pc-windows-msvc.zip';
 const denoWinZipSha256 = 'cba84b26e0df5ae7f74fc66b86a95b866872a86292ebd84fa1e959927edd93bf';
+// deno.exe inside that zip (computed 2026-12-04 from the verified zip), for
+// the start-up check of the bundled copy.
+const denoExeSha256 = '924397800533d3eb0ed0c889b20ad70e18b970d93acd8135bc043f425e528266';

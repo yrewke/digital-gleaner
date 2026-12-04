@@ -2,10 +2,13 @@
 
 import 'dart:io';
 
+import 'package:crypto/crypto.dart';
+
 import 'android.dart';
 import 'args.dart';
 import 'desktop.dart';
 import 'engine.dart';
+import 'pins.dart';
 import 'quickjs.dart';
 import 'runner.dart';
 import 'updater.dart';
@@ -37,7 +40,7 @@ Future<YtDlpEngine> _create(String? dataDir, String? bundledYtDlp) async {
   }
   final store = EngineStore(Directory('$dataDir/engine'));
   final engineDir = File(bundledYtDlp).absolute.parent.path;
-  final denoPath = await _findDeno(engineDir);
+  final denoPath = await _findDeno(engineDir, File('$dataDir/engine/deno.ok'));
   final quickJs = QuickJs(
     shipped: '$engineDir/$quickJsFileName',
     cacheDir: Directory('$dataDir/engine/quickjs'),
@@ -57,12 +60,27 @@ Future<YtDlpEngine> _create(String? dataDir, String? bundledYtDlp) async {
   );
 }
 
-Future<String?> _findDeno(String engineDir) async {
+/// The bundled deno.exe must match [denoExeSha256]. Hashing 98 MB costs
+/// about a second, so a passing check is stamped with size and mtime in
+/// [stamp] and redone only when the file changes.
+Future<bool> _bundledDenoOk(File deno, File stamp) async {
+  final st = deno.statSync();
+  final key = '${st.size} ${st.modified.millisecondsSinceEpoch} $denoExeSha256';
+  if (stamp.existsSync() && stamp.readAsStringSync() == key) return true;
+  if ((await sha256.bind(deno.openRead()).first).toString() != denoExeSha256) return false;
+  stamp.parent.createSync(recursive: true);
+  stamp.writeAsStringSync(key);
+  return true;
+}
+
+Future<String?> _findDeno(String engineDir, File stamp) async {
   if (!Platform.isWindows) return null;
   final paths = (Platform.environment['PATH'] ?? '').split(';');
   for (final dir in [engineDir, ...paths.where((path) => path.isNotEmpty)]) {
     final deno = File('$dir/deno.exe').absolute;
     if (!deno.existsSync()) continue;
+    // A system deno is the user's own install; only the bundled copy is pinned.
+    if (dir == engineDir && !await _bundledDenoOk(deno, stamp)) continue;
     try {
       final result = await Process.run(deno.path, ['--version']);
       final version = RegExp(r'^deno (\d+)\.(\d+)\.').firstMatch(result.stdout as String);
