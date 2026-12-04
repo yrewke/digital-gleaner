@@ -144,3 +144,16 @@ Columns: date, decision, why, alternatives, who decided, Ahmed review (Needs Ahm
 - **Decision:** `compileSdk = maxOf(37, flutter.compileSdkVersion)`. `targetSdk` and `minSdk` stay the same.
 - **Why:** the CI APK build failed in `checkDebugAarMetadata`, because `receive_sharing_intent` needs compileSdk 37 and Flutter's default is 36. compileSdk only changes which APIs the build can see; app behaviour stays the same.
 - **Who:** manager. **Ahmed:** no review needed.
+
+### D-026 · 2026-12-04 · Queue hold: no lifecycle state means in front; desktops never hold
+- **Decision:** `QueueLifecycle` treats a null `lifecycleState` as `resumed`. Holding the queue in the background (D-020) now applies to Android and iOS only. A desktop keeps reaping while hidden or minimised. Test hook: `holdInBackground`.
+- **Why:** the first real reap on Windows stayed `waiting` forever. `WidgetsBinding.lifecycleState` stayed null, so the queue was never released (the risk named in D-024). A desktop OS does not kill a background app, so holding there only stops work.
+- **Alternatives:** wait for a platform `resumed` (it never arrived on Windows); hold on every platform (stops reaping when the window is minimised).
+- **Who:** manager. **Ahmed:** FYI (narrows D-020 to phones).
+
+### D-027 · 2026-12-04 · Windows JS runtime: deno first when installed, shipped QuickJS as fallback
+- **Decision:** keep yt-dlp's default JS runtimes and add the bundled QuickJS (`--js-runtimes quickjs:<engine>/qjs.exe`). yt-dlp picks deno from PATH when it exists. No `--no-js-runtimes`.
+- **Why:** measured by the engine engineer on 2026-12-04. One YouTube `-J` call takes about 17 s with deno, and 43 s (warm cache) to 57 s (cold) with QuickJS. QuickJS solves the challenge again on every call. With the fallback, the app works on every machine either way.
+- **Alternatives:** force QuickJS (same behaviour on every machine, but 30 to 40 s slower per call wherever deno exists).
+- **Note:** Android has QuickJS only, so expect 40 s or more per YouTube call on the phone. TEST-PLAN A2 records it.
+- **Who:** engine engineer, accepted by manager. **Ahmed:** FYI.

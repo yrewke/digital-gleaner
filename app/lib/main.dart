@@ -22,12 +22,16 @@ class DigitalGleanerApp extends StatefulWidget {
     super.key,
     required this.services,
     this.setWakelock,
+    this.holdInBackground,
   });
 
   final GleanerServices services;
 
   /// Test hook; null uses the platform wakelock.
   final Future<void> Function({required bool enable})? setWakelock;
+
+  /// Test hook; null holds the queue in the background on phones only.
+  final bool? holdInBackground;
 
   @override
   State<DigitalGleanerApp> createState() => _DigitalGleanerAppState();
@@ -43,6 +47,7 @@ class _DigitalGleanerAppState extends State<DigitalGleanerApp> {
       services: services,
       child: QueueLifecycle(
         setWakelock: widget.setWakelock ?? WakelockPlus.toggle,
+        holdInBackground: widget.holdInBackground,
         child: StreamBuilder(
           stream: services.settings.changes,
           builder: (context, _) {

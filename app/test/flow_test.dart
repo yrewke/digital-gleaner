@@ -56,8 +56,6 @@ void main() {
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final (services, sink) = await _services();
     final wakelock = <bool>[];
-    // The platform reports "resumed" when the window shows; tests start with none.
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
 
     await tester.pumpWidget(
       DigitalGleanerApp(
@@ -126,6 +124,7 @@ void main() {
       DigitalGleanerApp(
         services: services,
         setWakelock: ({required bool enable}) async {},
+        holdInBackground: true,
       ),
     );
     await tester.pumpAndSettle();

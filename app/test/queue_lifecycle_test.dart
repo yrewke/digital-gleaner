@@ -33,17 +33,12 @@ void main() {
           setWakelock: ({required bool enable}) async {
             calls.add(enable);
           },
+          holdInBackground: true,
           child: const SizedBox.shrink(),
         ),
       ),
     );
-    expect(queue.isHeld, isTrue);
-    expect(queue.current.counts[QueueStatus.waiting], 1);
-    expect(calls, isEmpty);
-
-    await change(AppLifecycleState.inactive);
-    expect(queue.isHeld, isTrue);
-    await change(AppLifecycleState.resumed);
+    // No platform state yet counts as in front, so the queue starts.
     expect(queue.isHeld, isFalse);
     expect(queue.current.runningIndex, 0);
     expect(calls, [true]);
@@ -70,6 +65,43 @@ void main() {
     expect(calls.last, isTrue);
     await tester.pumpWidget(const SizedBox.shrink());
     expect(calls, [true, false, true, false, true, false, true, false]);
+    engine.finish.complete();
+    await tester.pump();
+  });
+
+  testWidgets('a desktop keeps reaping when the window is hidden', (
+    tester,
+  ) async {
+    final engine = _GatedEngine();
+    final services = await createServices(MemoryStore(), engine: engine);
+    final queue = services.queue;
+    final video =
+        (await engine.probe('https://youtu.be/gleaner0001') as VideoProbe)
+            .video;
+    await queue.add(video, const ReapSettings());
+    await tester.pumpWidget(
+      GleanerScope(
+        services: services,
+        child: QueueLifecycle(
+          setWakelock: ({required bool enable}) async {},
+          holdInBackground: false,
+          child: const SizedBox.shrink(),
+        ),
+      ),
+    );
+    expect(queue.isHeld, isFalse);
+    for (final state in [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+    ]) {
+      // ignore: invalid_use_of_protected_member
+      tester.binding.handleAppLifecycleStateChanged(state);
+      await tester.pump();
+    }
+    expect(queue.isHeld, isFalse);
+    expect(queue.current.runningIndex, 0);
+    await tester.pumpWidget(const SizedBox.shrink());
     engine.finish.complete();
     await tester.pump();
   });

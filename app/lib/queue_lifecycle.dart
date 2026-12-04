@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/widgets.dart';
 import 'package:gleaner_core/gleaner_core.dart';
@@ -10,10 +11,15 @@ class QueueLifecycle extends StatefulWidget {
     super.key,
     required this.child,
     this.setWakelock = WakelockPlus.toggle,
+    this.holdInBackground,
   });
 
   final Widget child;
   final Future<void> Function({required bool enable}) setWakelock;
+
+  /// Hold the queue while the app is not in front (D-020). Null means phones
+  /// only: the OS may kill a background app there, a desktop keeps running.
+  final bool? holdInBackground;
 
   @override
   State<QueueLifecycle> createState() => _QueueLifecycleState();
@@ -43,8 +49,9 @@ class _QueueLifecycleState extends State<QueueLifecycle>
       _updateWakelock,
       onError: _reportError,
     );
+    // Windows may never report a state (D-026): no state means in front.
     didChangeAppLifecycleState(
-      WidgetsBinding.instance.lifecycleState ?? AppLifecycleState.detached,
+      WidgetsBinding.instance.lifecycleState ?? AppLifecycleState.resumed,
     );
   }
 
@@ -58,7 +65,9 @@ class _QueueLifecycleState extends State<QueueLifecycle>
       case AppLifecycleState.hidden:
       case AppLifecycleState.paused:
       case AppLifecycleState.detached:
-        unawaited(queue.setHeld(true).catchError(_reportError));
+        if (widget.holdInBackground ?? (Platform.isAndroid || Platform.isIOS)) {
+          unawaited(queue.setHeld(true).catchError(_reportError));
+        }
       case AppLifecycleState.inactive:
         break;
     }
