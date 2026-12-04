@@ -7,8 +7,8 @@ Owner of this file: the manager. Status values: `planned`, `ready`, `running`, `
 | P0-A | Contracts: `docs/CONTRACTS.md`, Dart interfaces for core and engine, data model, option registry shape | Manager | none | review (draft v1 in `docs/`; moves to `packages/` after 001) |
 | P0-B | Engine spike: yt-dlp from Flutter on the Android phone and on Windows (YouTube info, transcript, comments) | Engine engineer | none | review (Windows passed; Android written, runs on the phone with Ahmed) |
 | 001 | Repo skeleton: three packages and the app shell, analysis options, CI for Android and Windows | Codex | none | done (reviewed; landed inside f17dfdc) |
-| 002 | Brand kit in `gleaner_ui`: tokens, fonts, pixel basket and progress animation, base components | Codex | 001 | running |
-| 003 | Core: contracts into package, VTT parser, comment tree, exporters, fake engine | Codex | 001, P0-A | ready |
+| 002 | Brand kit in `gleaner_ui`: tokens, fonts, pixel basket and progress animation, base components | Codex | 001 | done (reviewed; 48840b3, 912bf6d) |
+| 003 | Core: contracts into package, VTT parser, comment tree, exporters, fake engine | Codex | 001, P0-A | running |
 | 004 | Core: foreground queue, settings, history | Codex | 003 | ready |
 | 005 | UI strings, service scope, app shell, share intent | Codex | 002, 004 | ready |
 | 006 | Screens: home, share sheet, video page, preset sheet | Codex | 005 | ready |
@@ -42,3 +42,6 @@ Owner of this file: the manager. Status values: `planned`, `ready`, `running`, `
 - 2026-12-04: Codex 002 brand kit committed (48840b3); review pending report.
 - 2026-12-04: Engine engineer committed `gleaner_engine` (9a5b115): YtDlpEngine, exact-track planner, parsers, error map, registry, archive, one updater, Kotlin runner, fixtures and tests. Contract section 6 relaxed: `info` first, `done` last, order between free. Manager set `app/android` minSdk 24 and legacy jniLibs packaging for youtubedl-android.
 - 2026-12-04: Task 010 (Windows engine bundle in CI) queued. Engine engineer owns `tool/fetch_windows_bins.dart` and the app engine wiring after 005.
+- 2026-12-04: Codex finished task 002: done. Report: team/reports/002.md
+- 2026-12-04: Codex started task 003.
+- 2026-12-04: Manager reviewed 002: tokens, fonts and licences, 33 icons, basket, 14 components, gallery, tests. Accepted. Known gap: `app/lib/main.dart` still uses the removed placeholder; task 005 rewrites it.
