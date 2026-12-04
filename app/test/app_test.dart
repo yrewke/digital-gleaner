@@ -89,6 +89,6 @@ void main() {
     expect(ModalRoute.of(tester.element(video))!.settings.arguments, laterUrl);
 
     await tester.pumpWidget(const SizedBox.shrink());
-    await shares.close();
+    unawaited(shares.close()); // the plugin mock never cancels its source stream
   });
 }

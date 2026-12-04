@@ -56,6 +56,8 @@ void main() {
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final (services, sink) = await _services();
     final wakelock = <bool>[];
+    // The platform reports "resumed" when the window shows; tests start with none.
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
 
     await tester.pumpWidget(
       DigitalGleanerApp(
@@ -91,6 +93,7 @@ void main() {
 
     // Export JSON through the export sheet.
     await tester.tap(find.text(GStrings.ar['export']!).last);
+    await tester.pumpAndSettle(); // builds the sheet, which starts the isolate
     await tester.runAsync(() => Future<void>.delayed(const Duration(seconds: 1)));
     await tester.pumpAndSettle();
     await tester.tap(find.text('JSON').last);
@@ -127,11 +130,20 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    // Real order on Android: resumed, inactive, hidden, paused, and back.
+    for (final state in [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
     await tester.pump();
     expect(services.queue.isHeld, isTrue);
 
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    for (final state in [AppLifecycleState.hidden, AppLifecycleState.inactive]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
     await tester.pump();
     expect(services.queue.isHeld, isTrue);
 
