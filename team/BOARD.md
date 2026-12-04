@@ -92,3 +92,4 @@ Owner of this file: the manager. Status values: `planned`, `ready`, `running`, `
 - 2026-12-04: Codex started task 013.
 - 2026-12-04: Codex finished task 013: done. Report: team/reports/013.md
 - 2026-12-04: Manager reviewed 013 (607db9a, 4b962d8): no-JS-first YouTube path with one JS retry, bundled Deno v2.9.8 on Windows. Accepted with fixes: no JS retry after network or unsupported-link errors; restored the privacy note in `create.dart`; removed the duplicate A10 row. Engine 101/101. Logged D-029, D-030.
+- 2026-12-04: Engine engineer reviewed 013: no blockers; its finding 1 (no retry after network or unsupported link) was already fixed in f2dafbe. Logged D-031 (no batching in V1). Engine backlog, not urgent: fold the subtitle run into run 1 when the probe knows the track keys; skip the JS retry on about 0 comments; hash-check bundled deno.exe at start; `fetch_windows_bins` finds `deno.txt` through `Platform.script` (breaks from a snapshot).

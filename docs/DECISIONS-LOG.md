@@ -173,5 +173,12 @@ Columns: date, decision, why, alternatives, who decided, Ahmed review (Needs Ahm
 
 ### D-030 · 2026-12-04 · Windows bundles Deno v2.9.8 as the JS runtime
 - **Decision:** CI fetches the pinned Deno v2.9.8 x64 zip (SHA-256 in `pins.dart`) and ships `engine/deno.exe` with its MIT licence. Runtime order: bundled Deno, then Deno 2.3+ on PATH, then the bundled QuickJS. Replaces D-027 (deno only when the user has it).
-- **Why:** chosen by measurement: Deno 30 s against Node 33 s and QuickJS 64 s per Light reap. Bun was not measured. The Windows download grows by the Deno binary; Ahmed put speed before size (D-028).
+- **Why:** chosen by measurement: Deno 30 s against Node 33 s and QuickJS 64 s per Light reap. Bun was not measured (not installed). Deno also wins as yt-dlp's default and most tested runtime; deno.exe is 98 MB against Node's 87 MB. The engine engineer confirmed the zip SHA against the publisher's .sha256sum. The Windows download grows by the Deno binary; Ahmed put speed before size (D-028).
 - **Who:** engine engineer (measurements), Codex task 013 (4b962d8), manager review. **Ahmed:** FYI.
+
+### D-031 · 2026-12-04 · No batching of several URLs into one yt-dlp process in V1
+- **Decision:** each video keeps its own yt-dlp runs. Item 3 of the D-028 speed task is skipped for V1.
+- **Why:** yt-dlp startup is about 4 s x 2 runs per reap, small next to the queue pause of 5-10 s per platform. One process for several URLs loses per-video progress, cancel, error mapping and pacing.
+- **Alternatives:** batch with `--sleep-interval`.
+- **Later:** fold the subtitle run into run 1 when the probe already knows the track keys (about 5-8 s saved per single reap). Skip the JS retry when progress lines show about 0 comments (D-029 cost).
+- **Who:** engine engineer, accepted by manager. **Ahmed:** FYI (narrows D-028).
