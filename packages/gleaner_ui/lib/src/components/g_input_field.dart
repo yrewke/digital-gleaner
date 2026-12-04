@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../icon.dart';
 import '../tokens.dart';
@@ -12,6 +13,9 @@ class GInputField extends StatelessWidget {
     this.trailing,
     this.onSubmitted,
     this.textDirection = TextDirection.ltr,
+    this.label,
+    this.keyboardType,
+    this.inputFormatters,
   });
 
   final String hint;
@@ -20,6 +24,9 @@ class GInputField extends StatelessWidget {
   final Widget? trailing;
   final ValueChanged<String>? onSubmitted;
   final TextDirection textDirection;
+  final String? label;
+  final TextInputType? keyboardType;
+  final List<TextInputFormatter>? inputFormatters;
 
   @override
   Widget build(BuildContext context) {
@@ -28,8 +35,11 @@ class GInputField extends StatelessWidget {
       controller: controller,
       onSubmitted: onSubmitted,
       textDirection: textDirection,
+      keyboardType: keyboardType,
+      inputFormatters: inputFormatters,
       style: Theme.of(context).textTheme.bodyMedium,
       decoration: InputDecoration(
+        labelText: label == null ? null : GTokens.westernDigits(label!),
         hintText: GTokens.westernDigits(hint),
         hintTextDirection: Directionality.of(context),
         hintStyle: TextStyle(color: colors.a1),

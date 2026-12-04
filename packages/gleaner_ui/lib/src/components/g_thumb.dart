@@ -5,13 +5,13 @@ import '../tokens.dart';
 class GThumb extends StatelessWidget {
   const GThumb({
     super.key,
-    required this.image,
+    this.image,
     this.duration,
     this.width = 112,
     this.height = 63,
   });
 
-  final ImageProvider image;
+  final ImageProvider? image;
   final String? duration;
   final double width;
   final double height;
@@ -29,13 +29,14 @@ class GThumb extends StatelessWidget {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              Image(
-                image: image,
-                fit: BoxFit.cover,
-                excludeFromSemantics: true,
-                errorBuilder: (context, error, stackTrace) =>
-                    const SizedBox.expand(),
-              ),
+              if (image case final provider?)
+                Image(
+                  image: provider,
+                  fit: BoxFit.cover,
+                  excludeFromSemantics: true,
+                  errorBuilder: (context, error, stackTrace) =>
+                      const SizedBox.expand(),
+                ),
               if (duration != null)
                 PositionedDirectional(
                   bottom: GTokens.space4,

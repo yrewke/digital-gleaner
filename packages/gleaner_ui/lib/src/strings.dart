@@ -1,4 +1,5 @@
 import 'package:flutter/widgets.dart';
+import 'package:gleaner_core/gleaner_core.dart';
 
 class GStrings {
   const GStrings(this.locale);
@@ -12,6 +13,16 @@ class GStrings {
 
   String formatNumber(num value) => value.toString();
 
+  String commentPreset(CommentPreset preset) => t(switch (preset) {
+    CommentPreset.none => 'none_p',
+    CommentPreset.light => 'light_p',
+    CommentPreset.standard => 'std_p',
+    CommentPreset.full => 'full_p',
+    CommentPreset.custom => 'custom_p',
+  });
+
+  String error(ErrorCode code) => t('err.${code.name}');
+
   String formatDuration(Duration duration) {
     final total = duration.inSeconds;
     final seconds = total.abs();
@@ -24,6 +35,14 @@ class GStrings {
   }
 
   static const ar = <String, String>{
+    'back': 'رجوع',
+    'searchLink': 'افتح الرابط',
+    'probing': 'جارٍ فحص الرابط',
+    'openCollection': 'افتح المجموعة',
+    'reapingNow': 'يُحصد الآن',
+    'topComments': 'أعلى التعليقات',
+    'invalidLimit': 'أدخل عددًا صحيحًا غير سالب.',
+    'stExtras': 'الإضافات',
     'name': 'الحاصد الرقمي',
     'fq': 'الطابور',
     'fqc': 'كل ما أضفته يُحصد بالترتيب والتطبيق مفتوح.',
@@ -227,6 +246,14 @@ class GStrings {
   };
 
   static const en = <String, String>{
+    'back': 'Back',
+    'searchLink': 'Open link',
+    'probing': 'Checking link',
+    'openCollection': 'Open collection',
+    'reapingNow': 'Reaping now',
+    'topComments': 'Top comments',
+    'invalidLimit': 'Enter a non-negative whole number.',
+    'stExtras': 'Extras',
     'name': 'Digital Gleaner',
     'fq': 'Queue',
     'fqc': 'Everything you add is reaped in order while the app is open.',
