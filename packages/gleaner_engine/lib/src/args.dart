@@ -24,6 +24,9 @@ final class ArgsConfig {
         '--no-color',
         '--cache-dir',
         cacheDir,
+        // Adds to yt-dlp's default (deno) on purpose: deno solves YouTube's
+        // JS challenge in a few seconds, QuickJS takes 30-40 s per call
+        // (measured 2026-12-04). QuickJS is the fallback when deno is absent.
         if (js != null) ...['--js-runtimes', js],
       ];
   }

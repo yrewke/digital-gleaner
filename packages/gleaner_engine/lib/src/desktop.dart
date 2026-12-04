@@ -19,7 +19,9 @@ final class DesktopRunner implements YtDlpRunner {
     final exe = executable();
     if (!File(exe).existsSync()) throw RunnerStartException('yt-dlp not found at $exe');
     try {
-      return _ProcessHandle(await Process.start(exe, args, environment: const {'PYTHONIOENCODING': 'utf-8'}));
+      final p = await Process.start(exe, args, environment: const {'PYTHONIOENCODING': 'utf-8'});
+      unawaited(p.stdin.close()); // yt-dlp never reads stdin; never let it wait on one
+      return _ProcessHandle(p);
     } on ProcessException catch (e) {
       throw RunnerStartException(e.message);
     }
