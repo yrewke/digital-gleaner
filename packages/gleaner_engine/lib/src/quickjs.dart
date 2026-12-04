@@ -15,20 +15,59 @@ const quickJsFileName = 'qjs.exe';
 
 bool _verified(File f, String sha) => f.existsSync() && sha256.convert(f.readAsBytesSync()).toString() == sha;
 
-/// A verified qjs.exe: the [shipped] one if its hash matches, else a copy in
-/// [cacheDir], downloaded from the pinned URL if needed. Null when none can be
-/// verified: yt-dlp then runs without a JS runtime (degraded, still text).
-Future<String?> ensureQuickJs({required String shipped, required Directory cacheDir, Http? http, String sha = quickJsSha256, String url = quickJsUrl}) async {
-  if (_verified(File(shipped), sha)) return shipped;
-  final copy = File('${cacheDir.path}/qjs-$sha.exe');
-  if (_verified(copy, sha)) return copy.path;
-  try {
-    final bytes = await (http ?? IoHttp()).get(Uri.parse(url));
-    if (sha256.convert(bytes).toString() != sha) return null;
-    cacheDir.createSync(recursive: true);
-    copy.writeAsBytesSync(bytes, flush: true);
-    return copy.path;
-  } on Object {
-    return null;
+/// Finds a verified qjs.exe. Privacy rule: [locate] never touches the network;
+/// only [fetch] does, and the engine calls it only from update() (a user
+/// action). Without a verified copy yt-dlp runs with no JS runtime: degraded,
+/// still text.
+final class QuickJs {
+  QuickJs({required this.shipped, required this.cacheDir, this.sha = quickJsSha256, this.url = quickJsUrl});
+
+  /// qjs.exe shipped next to the bundled yt-dlp.exe.
+  final String shipped;
+
+  /// Where [fetch] keeps a downloaded copy.
+  final Directory cacheDir;
+  final String sha;
+  final String url;
+
+  String? _path;
+  String? _problem = 'not checked';
+
+  File get _copy => File('${cacheDir.path}/qjs-$sha.exe');
+
+  /// Verified path, or null when running without a JS runtime.
+  String? get path => _path;
+
+  /// Why [path] is null, for diagnostics.
+  String? get problem => _problem;
+
+  /// `--js-runtimes` value for yt-dlp, or null.
+  String? get jsRuntimeArg => _path == null ? null : 'quickjs:$_path';
+
+  /// Checks the shipped file, then a fetched copy. No network.
+  String? locate() {
+    for (final f in [File(shipped), _copy]) {
+      if (_verified(f, sha)) {
+        _problem = null;
+        return _path = f.path;
+      }
+    }
+    _problem = File(shipped).existsSync() ? 'qjs.exe hash does not match $quickJsTag' : 'qjs.exe missing';
+    return _path = null;
+  }
+
+  /// Downloads and verifies the pinned build when [locate] finds none.
+  /// Returns null on success, else the reason.
+  Future<String?> fetch(Http http) async {
+    if (locate() != null) return null;
+    try {
+      final bytes = await http.get(Uri.parse(url));
+      if (sha256.convert(bytes).toString() != sha) return _problem = 'downloaded qjs.exe hash mismatch';
+      cacheDir.createSync(recursive: true);
+      _copy.writeAsBytesSync(bytes, flush: true);
+    } on Object catch (e) {
+      return _problem = 'qjs.exe download failed: $e';
+    }
+    return locate() == null ? _problem : null;
   }
 }

@@ -31,7 +31,7 @@ Progress stages arrive as `info`, `comments` (counts), `description`, `transcrip
 ## App requirements
 
 - Android: `minSdk 24`, and `packaging { jniLibs { useLegacyPackaging = true } }` in the app module. Python and QuickJS run from `nativeLibraryDir`, so native libs must be extracted.
-- Windows: ship `yt-dlp_win.zip` unpacked in the app folder with `qjs.exe` (QuickJS-ng, pinned in `lib/src/quickjs.dart`) beside `yt-dlp.exe`. Call `createEngine(bundledYtDlp: ..., dataDir: <app support folder>)`. `qjs.exe` is checked against the pinned hash on start and re-fetched from the pinned URL if missing or changed. Every call then gets `--js-runtimes quickjs:<path>`.
+- Windows: ship `yt-dlp_win.zip` unpacked in the app folder with `qjs.exe` (QuickJS-ng, pinned in `lib/src/quickjs.dart`) beside `yt-dlp.exe`. Call `createEngine(bundledYtDlp: ..., dataDir: <app support folder>)`. `qjs.exe` is checked against the pinned hash on start, with no network (privacy rule). If it is missing or changed, the engine runs without a JS runtime (`YtDlpEngine.jsRuntimeOk` false) until the user runs update(), which fetches and verifies the pinned build. With a verified copy, every call gets `--js-runtimes quickjs:<path>`.
 - Licences: `licenses/` (package asset) holds the texts for the About screen; see `licenses/README.md`. youtubedl-android is GPL-3.0.
 
 ## Known risk

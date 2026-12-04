@@ -11,18 +11,22 @@ final class ArgsConfig {
   /// yt-dlp cache (solved player JS). Speeds up YouTube calls.
   final String cacheDir;
 
-  /// `--js-runtimes` value, e.g. `quickjs:C:\...\qjs.exe`. Android's library
-  /// adds its own QuickJS, so Android passes null.
-  final String? jsRuntime;
+  /// `--js-runtimes` value, e.g. `quickjs:C:\...\qjs.exe`, read on every
+  /// call (the runtime can appear after an update). Null or a null result
+  /// means none: Android's library adds its own QuickJS.
+  final String? Function()? jsRuntime;
 
-  List<String> get base => [
+  List<String> get base {
+    final js = jsRuntime?.call();
+    return [
         '--ignore-config',
         '--no-progress',
         '--no-color',
         '--cache-dir',
         cacheDir,
-        if (jsRuntime != null) ...['--js-runtimes', jsRuntime!],
+        if (js != null) ...['--js-runtimes', js],
       ];
+  }
 }
 
 /// Output template inside a per-call temp folder: info lands at

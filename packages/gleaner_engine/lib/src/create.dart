@@ -15,8 +15,9 @@ import 'updater.dart';
 /// Android: needs nothing; folders come from the plugin.
 /// Windows: [dataDir] (app support folder) and [bundledYtDlp] (the yt-dlp.exe
 /// shipped with the app) are required. qjs.exe is expected next to
-/// [bundledYtDlp]; it is checked against the pinned hash (quickjs.dart) and
-/// fetched from the pinned URL if missing or changed.
+/// [bundledYtDlp] and checked against the pinned hash; it is never fetched at
+/// start (privacy rule). If missing, the engine runs without a JS runtime
+/// until the user runs update(), which fetches the pinned build.
 Future<YtDlpEngine> createEngine({String? dataDir, String? bundledYtDlp}) async {
   if (Platform.isAndroid) {
     final paths = await androidInit();
@@ -29,10 +30,10 @@ Future<YtDlpEngine> createEngine({String? dataDir, String? bundledYtDlp}) async 
     throw ArgumentError('dataDir and bundledYtDlp are required on desktop');
   }
   final store = EngineStore(Directory('$dataDir/engine'));
-  final quickJs = await ensureQuickJs(
+  final quickJs = QuickJs(
     shipped: '${File(bundledYtDlp).parent.path}/$quickJsFileName',
     cacheDir: Directory('$dataDir/engine/quickjs'),
-  );
+  )..locate();
   String exe() {
     final active = store.read().active;
     return active == bundled ? bundledYtDlp : WindowsTarget.exeIn(store.versionDir(active));
@@ -40,19 +41,29 @@ Future<YtDlpEngine> createEngine({String? dataDir, String? bundledYtDlp}) async 
 
   return _build(
     DesktopRunner(exe),
-    ArgsConfig(cacheDir: '$dataDir/engine/cache', jsRuntime: quickJs == null ? null : 'quickjs:$quickJs'),
+    ArgsConfig(cacheDir: '$dataDir/engine/cache', jsRuntime: () => quickJs.jsRuntimeArg),
     store,
     const WindowsTarget(),
     Directory('${Directory.systemTemp.path}/gleaner_reaps'),
+    quickJs: quickJs,
   );
 }
 
-YtDlpEngine _build(YtDlpRunner runner, ArgsConfig config, EngineStore store, InstallTarget target, Directory work) {
+YtDlpEngine _build(YtDlpRunner runner, ArgsConfig config, EngineStore store, InstallTarget target, Directory work, {QuickJs? quickJs}) {
+  final http = IoHttp();
   final updater = Updater(
-    http: IoHttp(),
+    http: http,
     store: store,
     target: target,
     smokeTest: (version) => smokeTest(runner, config, version),
   );
-  return YtDlpEngine(runner: runner, config: config, store: store, updater: updater, workDir: work);
+  return YtDlpEngine(
+    runner: runner,
+    config: config,
+    store: store,
+    updater: updater,
+    workDir: work,
+    quickJs: quickJs,
+    http: http,
+  );
 }

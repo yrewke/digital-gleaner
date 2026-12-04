@@ -12,6 +12,7 @@ import 'errors.dart';
 import 'parse.dart';
 import 'plan.dart';
 import 'progress.dart';
+import 'quickjs.dart';
 import 'registry.dart';
 import 'runner.dart';
 import 'updater.dart';
@@ -58,6 +59,8 @@ final class YtDlpEngine implements GleanerEngine {
     required this.updater,
     required this.workDir,
     List<OptionEntry>? registry,
+    this.quickJs,
+    this.http,
     DateTime Function()? clock,
   })  : registry = registry ?? optionRegistry,
         archive = ReapArchive(File('${store.root.path}/reaped.txt')),
@@ -71,6 +74,12 @@ final class YtDlpEngine implements GleanerEngine {
   /// Parent of the per-reap temp folders.
   final Directory workDir;
   final List<OptionEntry> registry;
+
+  /// Windows JS runtime; null on Android (the library bundles QuickJS).
+  final QuickJs? quickJs;
+
+  /// Network for update() only. Null skips the QuickJS fetch.
+  final Http? http;
   final ReapArchive archive;
   final DateTime Function() _clock;
 
@@ -295,11 +304,29 @@ final class YtDlpEngine implements GleanerEngine {
     );
   }
 
+  /// False when the Windows build runs without a verified qjs.exe. YouTube
+  /// then works degraded. Until EngineStatus gets a field (proposed
+  /// `jsRuntimeOk`), diagnostics read this and [jsRuntimeProblem].
+  bool get jsRuntimeOk => quickJs == null || quickJs!.path != null;
+  String? get jsRuntimeProblem => quickJs?.problem;
+
+  /// User action: fetch a missing qjs.exe (pinned, verified) first, so the
+  /// smoke test runs with a JS runtime, then update yt-dlp.
   @override
   Stream<UpdateEvent> update() async* {
+    String? jsProblem;
+    final q = quickJs, h = http;
+    if (q != null && h != null && q.path == null) {
+      yield const UpdateProgress(UpdateStage.downloading);
+      jsProblem = await q.fetch(h);
+    }
     await for (final e in updater.update()) {
-      if (e is UpdateFinished) _versionFor = null;
-      yield e;
+      if (e is UpdateFinished) {
+        _versionFor = null;
+        yield jsProblem == null ? e : UpdateFinished(e.outcome, e.version, [e.detail, 'JS runtime: $jsProblem'].nonNulls.join('; '));
+      } else {
+        yield e;
+      }
     }
   }
 
