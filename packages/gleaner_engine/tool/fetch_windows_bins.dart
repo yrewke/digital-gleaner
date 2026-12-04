@@ -1,0 +1,74 @@
+// Fetches the pinned Windows binaries for bundling into the Windows build:
+// the onedir yt-dlp_win.zip (unpacked) and QuickJS-ng as qjs.exe.
+//
+//   dart run tool/fetch_windows_bins.dart <out-dir>
+//
+// Result: <out-dir>/yt-dlp.exe, <out-dir>/_internal/..., <out-dir>/qjs.exe.
+// Every download is checked against the SHA-256 in lib/src/pins.dart; any
+// mismatch stops with exit code 1 and writes nothing to <out-dir>.
+// Unpacking uses tar.exe, which ships with Windows 10+ and GitHub runners.
+
+import 'dart:io';
+
+import 'package:crypto/crypto.dart';
+import 'package:gleaner_engine/src/pins.dart';
+import 'package:gleaner_engine/src/updater.dart' show IoHttp;
+
+Future<void> main(List<String> args) async {
+  if (args.length != 1) {
+    stderr.writeln('usage: dart run tool/fetch_windows_bins.dart <out-dir>');
+    exit(64);
+  }
+  final out = Directory(args.single);
+  final http = IoHttp();
+
+  Future<List<int>> fetch(String url, String sha) async {
+    stdout.writeln('GET $url');
+    final bytes = await http.get(Uri.parse(url));
+    final got = sha256.convert(bytes).toString();
+    if (got != sha) {
+      stderr.writeln('SHA-256 mismatch for $url\n  want $sha\n  got  $got');
+      exit(1);
+    }
+    return bytes;
+  }
+
+  final zip = await fetch(ytDlpWinZipUrl, ytDlpWinZipSha256);
+  final qjs = await fetch(quickJsUrl, quickJsSha256);
+
+  // Unpack into a fresh temp folder, then move into place, so a failure
+  // never leaves a half-filled <out-dir>.
+  final tmp = Directory.systemTemp.createTempSync('gleaner_bins_');
+  try {
+    final zipFile = File('${tmp.path}/yt-dlp_win.zip')..writeAsBytesSync(zip);
+    final unpacked = Directory('${tmp.path}/out')..createSync();
+    final r = await Process.run('tar', ['-xf', zipFile.path, '-C', unpacked.path]);
+    if (r.exitCode != 0 || !File('${unpacked.path}/yt-dlp.exe').existsSync()) {
+      stderr.writeln('unpack failed: ${r.stderr}');
+      exit(1);
+    }
+    File('${unpacked.path}/qjs.exe').writeAsBytesSync(qjs);
+    if (out.existsSync()) out.deleteSync(recursive: true);
+    out.parent.createSync(recursive: true);
+    try {
+      unpacked.renameSync(out.path);
+    } on FileSystemException {
+      await _copyTree(unpacked, out); // rename fails across drives
+    }
+  } finally {
+    if (tmp.existsSync()) tmp.deleteSync(recursive: true);
+  }
+  stdout.writeln('yt-dlp $ytDlpTag and QuickJS-ng $quickJsTag ready in ${out.path}');
+}
+
+Future<void> _copyTree(Directory from, Directory to) async {
+  for (final e in from.listSync(recursive: true)) {
+    final rel = e.path.substring(from.path.length);
+    if (e is Directory) {
+      Directory('${to.path}$rel').createSync(recursive: true);
+    } else if (e is File) {
+      File('${to.path}$rel').parent.createSync(recursive: true);
+      e.copySync('${to.path}$rel');
+    }
+  }
+}

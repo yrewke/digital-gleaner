@@ -1,16 +1,14 @@
 // QuickJS for Windows: yt-dlp's JS runtime for YouTube challenges (Android's
-// library bundles its own). Pinned build: change these three constants to
-// move to a new release; the hash comes from the release's asset digest.
+// library bundles its own). The pinned build lives in pins.dart.
 
 import 'dart:io';
 
 import 'package:crypto/crypto.dart';
 
+import 'pins.dart';
 import 'updater.dart';
 
-const quickJsTag = 'v0.18.0';
-const quickJsUrl = 'https://github.com/quickjs-ng/quickjs/releases/download/$quickJsTag/qjs-windows-x86_64.exe';
-const quickJsSha256 = 'ff03398d74ea6e6bd3a8e58058f7003225abcac229d7d57775b7aaae812a49c7';
+export 'pins.dart' show quickJsSha256, quickJsTag, quickJsUrl;
 
 /// File name the app ships next to the bundled yt-dlp.exe.
 const quickJsFileName = 'qjs.exe';
