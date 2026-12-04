@@ -17,7 +17,7 @@ final _rules = <(RegExp, ErrorCode)>[
 ];
 
 final _platform = RegExp(r'ERROR: \[([A-Za-z]+)');
-final _retryAfter = RegExp(r'[Rr]etry.after[^0-9]{0,5}(\d+)');
+final _retryAfter = RegExp(r'retry.after[^0-9]{0,5}(\d+)', caseSensitive: false);
 
 /// Maps a failed run. [stderr] is kept whole in `detail` for diagnostics.
 GleanerError mapFailure(int exitCode, String stderr) {

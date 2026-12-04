@@ -20,7 +20,7 @@ class FakeRunner implements YtDlpRunner {
   int kills = 0;
 
   /// Override per test: return null to use the default behaviour.
-  FutureOr<RunResult>? Function(List<String> args)? override;
+  FutureOr<RunResult>? Function(List<String> args)? answerFor;
   bool hang = false;
   bool failStart = false;
 
@@ -43,7 +43,7 @@ class FakeRunner implements YtDlpRunner {
   }
 
   Future<RunResult> _answer(List<String> args, StreamController<String> lines) async {
-    final o = override?.call(args);
+    final o = answerFor?.call(args);
     if (o != null) return o;
     if (args.contains('--version')) return const RunResult(0, '2026.11.23\n', '');
     if (args.contains('-J')) {
@@ -160,7 +160,7 @@ void main() {
   });
 
   test('reap failure arrives as a GleanerError stream error', () async {
-    runner.override = (args) => args.contains('--write-info-json') ? const RunResult(1, '', 'ERROR: [youtube] x: Video unavailable') : null;
+    runner.answerFor = (args) => args.contains('--write-info-json') ? const RunResult(1, '', 'ERROR: [youtube] x: Video unavailable') : null;
     await expectLater(
       engine.reap(const ReapRequest(zoo)),
       emitsThrough(emitsError(isA<GleanerError>().having((e) => e.code, 'code', ErrorCode.unavailable))),
@@ -169,7 +169,7 @@ void main() {
   });
 
   test('rate limit on the subtitle run fails the reap so the queue backs off', () async {
-    runner.override = (args) =>
+    runner.answerFor = (args) =>
         args.contains('--load-info-json') ? const RunResult(1, '', 'ERROR: Unable to download video subtitles: HTTP Error 429: Too Many Requests') : null;
     await expectLater(
       engine.reap(const ReapRequest(zoo)),
@@ -224,7 +224,7 @@ void main() {
     const c = ArgsConfig(cacheDir: '/cache');
     expect(await smokeTest(runner, c, '2026.11.23'), isNull);
     expect(await smokeTest(runner, c, '2026.12.01'), contains('expected "2026.12.01"'));
-    runner.override = (args) => args.contains('-J') ? RunResult(0, jsonEncode({'id': 'x'}), '') : null;
+    runner.answerFor = (args) => args.contains('-J') ? RunResult(0, jsonEncode({'id': 'x'}), '') : null;
     expect(await smokeTest(runner, c, '2026.11.23'), 'info JSON has no title');
   });
 }
