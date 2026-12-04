@@ -16,8 +16,8 @@ Owner of this file: the manager. Status values: `planned`, `ready`, `running`, `
 | 008 | Screens: result, export sheet | Codex | 006 | done (reviewed; 036a95d) |
 | 009 | Screens: settings, about and diagnostics, advanced options | Codex | 006 | done (reviewed; f50248f) |
 | E-1 | `gleaner_engine`: Dart arg builder, parsers, error map, desktop runner, Android bridge, updater | Engine engineer | P0-B, 003 | review (9a5b115; compiles after 003) |
-| 010 | CI: bundle yt-dlp onedir and QuickJS into the Windows build | Codex | E-1 fetch script | running |
-| 011 | App: hold queue in background, keep screen awake while reaping, queue notice | Codex | 007, 009 | ready |
+| 010 | CI: bundle yt-dlp onedir and QuickJS into the Windows build | Codex | E-1 fetch script | done (reviewed; 35921c1) |
+| 011 | App: hold queue in background, keep screen awake while reaping, queue notice | Codex | 007, 009 | running |
 | 012 | Export sheet builds bytes in a background isolate | Codex | 008 | ready |
 | T-1 | Contract tests for core models and pack format | Manager | 003 | done (written; first run with Ahmed) |
 
@@ -74,3 +74,6 @@ Owner of this file: the manager. Status values: `planned`, `ready`, `running`, `
 - 2026-12-04: Codex finished task 009: done. Report: team/reports/009.md
 - 2026-12-04: Codex started task 010.
 - 2026-12-04: Manager reviewed 009 (f50248f): advanced screen renders only from `engine.options` (no hard-coded ids), per-option consent for `sendsDataTo`, settings with update stages, About with GPL text and licences. Accepted. Owner name corrected to "Ahmed Modwi" in NOTICE, task 009 and strings (ca0198c, f543769).
+- 2026-12-04: Codex finished task 010: done. Report: team/reports/010.md
+- 2026-12-04: Codex started task 011.
+- 2026-12-04: Manager reviewed 010 (35921c1): Windows CI analyzes and tests all packages, caches engine binaries by pins hash, fetches, bundles via CMake, verifies yt-dlp.exe, _internal and qjs.exe. Accepted. CI has not run yet (no push).
