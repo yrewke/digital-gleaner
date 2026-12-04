@@ -1,0 +1,205 @@
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+
+import 'basket.dart';
+import 'components/g_bar.dart';
+import 'components/g_button.dart';
+import 'components/g_chip.dart';
+import 'components/g_icon_button.dart';
+import 'components/g_input_field.dart';
+import 'components/g_option_row.dart';
+import 'components/g_section_label.dart';
+import 'components/g_segmented.dart';
+import 'components/g_sheet.dart';
+import 'components/g_stages.dart';
+import 'components/g_status_row.dart';
+import 'components/g_tabs.dart';
+import 'components/g_thumb.dart';
+import 'components/g_toggle.dart';
+import 'icon.dart';
+import 'theme.dart';
+import 'tokens.dart';
+
+class BrandGallery extends StatefulWidget {
+  const BrandGallery({super.key});
+
+  @override
+  State<BrandGallery> createState() => _BrandGalleryState();
+}
+
+class _BrandGalleryState extends State<BrandGallery> {
+  // An embedded PNG keeps the thumbnail example independent of the network.
+  static final _thumbnail = MemoryImage(
+    base64Decode(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGN49/GLCgAInAL4vUxN5QAAAABJRU5ErkJggg==',
+    ),
+  );
+
+  Brightness? _brightness;
+  TextDirection? _direction;
+  var _preset = 1;
+  var _tab = 0;
+  var _toggle = true;
+
+  @override
+  Widget build(BuildContext context) {
+    final brightness = _brightness ?? Theme.of(context).brightness;
+    final direction = _direction ?? Directionality.of(context);
+    final arabic = direction == TextDirection.rtl;
+    String local(String en, String ar) => arabic ? ar : en;
+    final theme = GleanerTheme.build(brightness: brightness);
+    final settings = local('Settings', 'الإعدادات');
+    final chapters = local('Chapters', 'الفصول');
+
+    return Directionality(
+      textDirection: direction,
+      child: Theme(
+        data: theme,
+        child: Material(
+          color: theme.scaffoldBackgroundColor,
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 640),
+              child: ListView(
+                padding: const EdgeInsets.all(GTokens.space16),
+                children: [
+                  Text(
+                    local('Brand gallery', 'معرض الهوية'),
+                    style: theme.textTheme.displayMedium?.copyWith(
+                      fontSize: arabic ? 24 : 32,
+                    ),
+                  ),
+                  GSegmented(
+                    labels: [local('Dark', 'داكن'), local('Light', 'فاتح')],
+                    selectedIndex: brightness == Brightness.dark ? 0 : 1,
+                    onChanged: (index) => setState(() {
+                      _brightness = index == 0
+                          ? Brightness.dark
+                          : Brightness.light;
+                    }),
+                  ),
+                  const SizedBox(height: GTokens.space8),
+                  GSegmented(
+                    labels: const ['English', 'العربية'],
+                    selectedIndex: arabic ? 1 : 0,
+                    onChanged: (index) => setState(() {
+                      _direction = index == 1
+                          ? TextDirection.rtl
+                          : TextDirection.ltr;
+                    }),
+                  ),
+                  GSectionLabel(local('Actions', 'الإجراءات')),
+                  Wrap(
+                    spacing: GTokens.space8,
+                    runSpacing: GTokens.space8,
+                    children: [
+                      GButton(
+                        label: local('Reap', 'احصد'),
+                        icon: 'download',
+                        onPressed: _previewAction,
+                      ),
+                      GButton(
+                        label: local('Again', 'أعد المحاولة'),
+                        ghost: true,
+                        onPressed: _previewAction,
+                      ),
+                      GIconButton(
+                        icon: 'settings-2',
+                        tooltip: settings,
+                        onPressed: _previewAction,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: GTokens.space8),
+                  GInputField(
+                    hint: local('Paste a video link', 'ألصق رابط الفيديو'),
+                    leadingIcon: 'link',
+                    trailing: GIconButton(
+                      icon: 'search',
+                      tooltip: local('Search', 'بحث'),
+                      onPressed: _previewAction,
+                    ),
+                  ),
+                  GSectionLabel(local('Comments', 'التعليقات')),
+                  Wrap(
+                    spacing: GTokens.space8,
+                    runSpacing: GTokens.space8,
+                    children: [
+                      for (final (index, label) in [
+                        local('None', 'بلا تعليقات'),
+                        local('Standard', 'عادي'),
+                      ].indexed)
+                        GChip(
+                          label: label,
+                          pressed: index == _preset,
+                          onPressed: () => setState(() => _preset = index),
+                          icon: index == 1 ? 'comment-text' : null,
+                        ),
+                    ],
+                  ),
+                  GOptionRow(
+                    icon: 'book-open',
+                    label: chapters,
+                    hint: local('Include chapters', 'أضف الفصول'),
+                    trailing: GToggle(
+                      label: chapters,
+                      value: _toggle,
+                      onChanged: (value) => setState(() => _toggle = value),
+                    ),
+                  ),
+                  GTabs(
+                    labels: [
+                      local('Overview', 'نظرة عامة'),
+                      local('Transcript', 'النص المفرّغ'),
+                      local('Comments', 'التعليقات'),
+                    ],
+                    selectedIndex: _tab,
+                    onChanged: (index) => setState(() => _tab = index),
+                  ),
+                  GSectionLabel(local('Progress', 'التقدّم')),
+                  GStatusRow(
+                    leading: const PixelBasketLoop(),
+                    title: local('Reaping', 'جارٍ الحصاد'),
+                    subtitle: local('2 of 6 videos', '2 من 6 فيديوهات'),
+                    trailing: const GIcon('chevron-right', size: 16),
+                  ),
+                  const SizedBox(height: GTokens.space8),
+                  const GBar(fraction: .4),
+                  const GStages(stages: [GStage.on, GStage.run, GStage.off]),
+                  const SizedBox(height: GTokens.space8),
+                  const Wrap(
+                    spacing: GTokens.space8,
+                    children: [
+                      PixelBasket(level: 0),
+                      PixelBasketProgress(fraction: .5),
+                      PixelBasket(level: 3),
+                    ],
+                  ),
+                  const SizedBox(height: GTokens.space8),
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: GThumb(image: _thumbnail, duration: '12:04'),
+                  ),
+                  const SizedBox(height: GTokens.space8),
+                  GSheet(
+                    children: [
+                      GButton(
+                        label: local('Export text', 'صدّر النص'),
+                        icon: 'upload',
+                        wide: true,
+                        onPressed: _previewAction,
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  static void _previewAction() {}
+}

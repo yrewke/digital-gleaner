@@ -1,0 +1,53 @@
+import 'package:flutter/material.dart';
+
+import '../icon.dart';
+import '../tokens.dart';
+
+class GOptionRow extends StatelessWidget {
+  const GOptionRow({
+    super.key,
+    this.icon,
+    required this.label,
+    this.hint,
+    this.trailing,
+  });
+
+  final String? icon;
+  final String label;
+  final String? hint;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = GTokens.of(context);
+    final type = Theme.of(context).textTheme;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: colors.a3)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: GTokens.space12),
+        child: Row(
+          spacing: GTokens.space12,
+          children: [
+            if (icon != null) GIcon(icon!),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(GTokens.westernDigits(label), style: type.bodyMedium),
+                  if (hint != null)
+                    Text(
+                      GTokens.westernDigits(hint!),
+                      style: type.bodySmall?.copyWith(color: colors.a1),
+                    ),
+                ],
+              ),
+            ),
+            if (trailing != null) trailing!,
+          ],
+        ),
+      ),
+    );
+  }
+}
