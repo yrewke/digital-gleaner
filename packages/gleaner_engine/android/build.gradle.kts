@@ -52,3 +52,10 @@ kotlin {
         jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
     }
 }
+
+dependencies {
+    // Library only: no ffmpeg or aria2c modules (text only). Bundles Python,
+    // yt-dlp and QuickJS. The app must set jniLibs.useLegacyPackaging = true
+    // (extractNativeLibs) because Python and QuickJS run from nativeLibraryDir.
+    implementation("io.github.junkfood02.youtubedl-android:library:0.18.1")
+}

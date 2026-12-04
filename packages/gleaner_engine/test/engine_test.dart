@@ -1,0 +1,229 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:gleaner_core/gleaner_core.dart';
+import 'package:gleaner_engine/src/args.dart';
+import 'package:gleaner_engine/src/engine.dart';
+import 'package:gleaner_engine/src/runner.dart';
+import 'package:gleaner_engine/src/updater.dart';
+
+import 'helpers.dart';
+
+const zoo = 'https://www.youtube.com/watch?v=jNQXAC9IVRw';
+const channel = 'https://www.youtube.com/@jawed';
+
+/// Plays yt-dlp: answers by argument shape and writes the files yt-dlp would.
+class FakeRunner implements YtDlpRunner {
+  final calls = <List<String>>[];
+  int kills = 0;
+
+  /// Override per test: return null to use the default behaviour.
+  FutureOr<RunResult>? Function(List<String> args)? override;
+  bool hang = false;
+  bool failStart = false;
+
+  @override
+  Future<RunHandle> start(List<String> args) async {
+    if (failStart) throw const RunnerStartException('yt-dlp not found');
+    calls.add(args);
+    final lines = StreamController<String>.broadcast();
+    final done = Completer<RunResult>();
+    final h = _Handle(lines.stream, done.future, () {
+      kills++;
+      if (!done.isCompleted) done.complete(const RunResult(1, '', 'killed'));
+    });
+    Future(() async {
+      if (hang) return;
+      final r = await _answer(args, lines);
+      if (!done.isCompleted) done.complete(r);
+    });
+    return h;
+  }
+
+  Future<RunResult> _answer(List<String> args, StreamController<String> lines) async {
+    final o = override?.call(args);
+    if (o != null) return o;
+    if (args.contains('--version')) return const RunResult(0, '2026.11.23\n', '');
+    if (args.contains('-J')) {
+      final name = args.last.contains('@') ? 'channel_flat.json' : 'youtube_info.json';
+      return RunResult(0, fixtureText(name), '');
+    }
+    final dir = args[args.indexOf('-o') + 1].replaceAll('/r.%(ext)s', '');
+    if (args.contains('--write-info-json')) {
+      lines.add('[youtube] Downloading comment API JSON page 1 (20/~10642675)');
+      lines.add('[youtube] Extracted 5 comments');
+      File('$dir/r.info.json').writeAsStringSync(fixtureText('youtube_info.json'));
+    } else if (args.contains('--load-info-json')) {
+      final keys = args[args.indexOf('--sub-langs') + 1].split(',').map((k) => k.substring(1, k.length - 1));
+      for (final k in keys) {
+        File('$dir/r.$k.vtt').writeAsStringSync(fixtureText('auto_en_orig.vtt'));
+      }
+    }
+    return const RunResult(0, '', '');
+  }
+}
+
+class _Handle implements RunHandle {
+  _Handle(this.lines, this.result, this._kill);
+  @override
+  final Stream<String> lines;
+  @override
+  final Future<RunResult> result;
+  final void Function() _kill;
+  @override
+  Future<void> kill() async => _kill();
+}
+
+void main() {
+  late Directory root;
+  late FakeRunner runner;
+  late YtDlpEngine engine;
+
+  setUp(() {
+    root = Directory.systemTemp.createTempSync('gleaner_engine_');
+    runner = FakeRunner();
+    final store = EngineStore(Directory('${root.path}/data'));
+    engine = YtDlpEngine(
+      runner: runner,
+      config: const ArgsConfig(cacheDir: '/cache'),
+      store: store,
+      updater: Updater(http: _NoHttp(), store: store, target: _NoTarget(), smokeTest: (_) async => null),
+      workDir: Directory('${root.path}/work'),
+      clock: () => DateTime.utc(2026, 12, 4, 10),
+    );
+  });
+  tearDown(() => root.deleteSync(recursive: true));
+
+  test('probe: a video link gives a VideoProbe', () async {
+    final p = await engine.probe(zoo);
+    expect((p as VideoProbe).video.title, 'Me at the zoo');
+    expect(runner.calls.single, containsAll(['-J', '--flat-playlist', zoo]));
+  });
+
+  test('probe: text without a link is unsupported, no process started', () async {
+    await expectLater(engine.probe('hello there'), throwsA(isA<GleanerError>().having((e) => e.code, 'code', ErrorCode.unsupportedLink)));
+    expect(runner.calls, isEmpty);
+  });
+
+  test('probe: a channel gives the first page; reaped videos are skipped', () async {
+    engine.archive.add('youtube aaaaaaaaaaa');
+    final p = await engine.probe(channel) as CollectionProbe;
+    expect(p.page.kind, CollectionKind.channel);
+    expect(p.page.entries.map((e) => e.id), ['bbbbbbbbbbb', 'jNQXAC9IVRw']);
+  });
+
+  test('list passes the tab and limit', () async {
+    final page = await engine.list(const ListRequest(channel, tab: CollectionTab.shorts, limit: 2, skipReaped: false));
+    expect(runner.calls.single, containsAllInOrder(['--playlist-end', '3', '$channel/shorts']));
+    expect(page.hasMore, isTrue);
+  });
+
+  test('reap: two runs, progress in order, full Reap, archive, temp folder removed', () async {
+    final events = await engine.reap(const ReapRequest(zoo)).toList();
+    final stages = events.whereType<ReapProgress>().map((e) => e.stage).toList();
+    expect(stages.first, ReapStage.info);
+    expect(stages, containsAllInOrder([ReapStage.comments, ReapStage.description, ReapStage.transcript, ReapStage.done]));
+    final reap = (events.last as ReapDone).reap;
+    expect(reap.video.id, 'jNQXAC9IVRw');
+    expect(reap.engineVersion, '2026.11.23');
+    expect(reap.reapedAt, DateTime.utc(2026, 12, 4, 10));
+    expect(reap.description, isNotEmpty);
+    expect(reap.chapters, hasLength(3));
+    expect(reap.transcripts.single.lang, 'en');
+    expect(reap.transcripts.single.kind, TranscriptKind.manual);
+    expect(reap.transcripts.single.name, 'English');
+    expect(reap.transcripts.single.cues, isNotEmpty);
+    expect(reap.comments, hasLength(3));
+    expect(reap.comments.first.replies, hasLength(2));
+    expect(reap.warnings, isEmpty);
+    expect(engine.archive.read(), contains('youtube jNQXAC9IVRw'));
+    expect(Directory('${root.path}/work').listSync(), isEmpty);
+
+    final extract = runner.calls.firstWhere((a) => a.contains('--write-info-json'));
+    expect(extract, isNot(contains('--write-subs')));
+    final subs = runner.calls.firstWhere((a) => a.contains('--load-info-json'));
+    expect(subs[subs.indexOf('--sub-langs') + 1], r'^en$');
+  });
+
+  test('reap with comments off and original only: no comment flags, chapters off', () async {
+    final events = await engine
+        .reap(const ReapRequest(zoo, ReapSettings(preset: CommentPreset.none, transcriptLangs: ['orig'], advanced: {'chapters': false})))
+        .toList();
+    final reap = (events.last as ReapDone).reap;
+    expect(reap.comments, isEmpty);
+    expect(reap.chapters, isEmpty);
+    expect(events.whereType<ReapProgress>().map((e) => e.stage), isNot(contains(ReapStage.comments)));
+    expect(runner.calls.expand((a) => a), isNot(contains('--write-comments')));
+  });
+
+  test('reap failure arrives as a GleanerError stream error', () async {
+    runner.override = (args) => args.contains('--write-info-json') ? const RunResult(1, '', 'ERROR: [youtube] x: Video unavailable') : null;
+    await expectLater(
+      engine.reap(const ReapRequest(zoo)),
+      emitsThrough(emitsError(isA<GleanerError>().having((e) => e.code, 'code', ErrorCode.unavailable))),
+    );
+    expect(engine.archive.read(), isEmpty);
+  });
+
+  test('rate limit on the subtitle run fails the reap so the queue backs off', () async {
+    runner.override = (args) =>
+        args.contains('--load-info-json') ? const RunResult(1, '', 'ERROR: Unable to download video subtitles: HTTP Error 429: Too Many Requests') : null;
+    await expectLater(
+      engine.reap(const ReapRequest(zoo)),
+      emitsThrough(emitsError(isA<GleanerError>().having((e) => e.code, 'code', ErrorCode.rateLimited))),
+    );
+  });
+
+  test('cancel kills the process and removes the temp folder', () async {
+    runner.hang = true;
+    final sub = engine.reap(const ReapRequest(zoo)).listen((_) {});
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(Directory('${root.path}/work').listSync(), hasLength(1));
+    await sub.cancel();
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(runner.kills, 1);
+    expect(Directory('${root.path}/work').listSync(), isEmpty);
+  });
+
+  test('missing yt-dlp is engineBroken', () async {
+    runner.failStart = true;
+    await expectLater(engine.probe(zoo), throwsA(isA<GleanerError>().having((e) => e.code, 'code', ErrorCode.engineBroken)));
+    final s = await engine.status();
+    expect((s.ready, s.version), (false, 'unknown'));
+  });
+
+  test('status: bundled version read from yt-dlp once', () async {
+    final s = await engine.status();
+    expect((s.version, s.ready, s.previousVersion), ('2026.11.23', true, null));
+    await engine.status();
+    expect(runner.calls.where((a) => a.contains('--version')), hasLength(1));
+  });
+
+  test('options are the registry specs', () {
+    expect(engine.options.map((o) => o.id), ['chapters', 'translate_to', 'live_chat', 'sponsorblock']);
+  });
+
+  test('smoke test: version must match and the info call must parse', () async {
+    const c = ArgsConfig(cacheDir: '/cache');
+    expect(await smokeTest(runner, c, '2026.11.23'), isNull);
+    expect(await smokeTest(runner, c, '2026.12.01'), contains('expected "2026.12.01"'));
+    runner.override = (args) => args.contains('-J') ? RunResult(0, jsonEncode({'id': 'x'}), '') : null;
+    expect(await smokeTest(runner, c, '2026.11.23'), 'info JSON has no title');
+  });
+}
+
+class _NoHttp implements Http {
+  @override
+  Future<List<int>> get(Uri url, {void Function(double)? onProgress}) => throw UnimplementedError();
+}
+
+class _NoTarget implements InstallTarget {
+  @override
+  String get assetName => 'yt-dlp';
+  @override
+  Future<void> install(List<int> bytes, Directory dir) async {}
+  @override
+  Future<void> activate(Directory? dir) async {}
+}

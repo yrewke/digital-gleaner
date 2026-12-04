@@ -1,0 +1,16 @@
+{
+  "_type": "playlist",
+  "id": "UC4QobU6STFB0P71PMvOGN5A",
+  "title": "jawed - Videos",
+  "channel": "jawed",
+  "channel_id": "UC4QobU6STFB0P71PMvOGN5A",
+  "webpage_url": "https://www.youtube.com/@jawed/videos",
+  "original_url": "https://www.youtube.com/@jawed",
+  "extractor_key": "YoutubeTab",
+  "extractor": "youtube:tab",
+  "entries": [
+    {"_type": "url", "ie_key": "Youtube", "id": "aaaaaaaaaaa", "url": "https://www.youtube.com/watch?v=aaaaaaaaaaa", "title": "Newest", "duration": 600, "view_count": 10, "thumbnails": [{"url": "https://i.ytimg.com/vi/aaaaaaaaaaa/a.jpg"}, {"url": "https://i.ytimg.com/vi/aaaaaaaaaaa/b.jpg"}]},
+    {"_type": "url", "ie_key": "Youtube", "id": "bbbbbbbbbbb", "url": "https://www.youtube.com/watch?v=bbbbbbbbbbb", "title": "Short one", "duration": 30, "view_count": 20},
+    {"_type": "url", "ie_key": "Youtube", "id": "jNQXAC9IVRw", "url": "https://www.youtube.com/watch?v=jNQXAC9IVRw", "title": "Me at the zoo", "duration": 19, "view_count": 300000000, "timestamp": 1114300800}
+  ]
+}

@@ -1,0 +1,4 @@
+{"replayChatItemAction": {"actions": [{"addChatItemAction": {"item": {"liveChatTextMessageRenderer": {"message": {"runs": [{"text": "hello "}, {"emoji": {"shortcuts": [":wave:"]}}]}, "authorName": {"simpleText": "Viewer A"}, "timestampUsec": "1700000000000000"}}}}], "videoOffsetTimeMsec": "12500"}}
+{"replayChatItemAction": {"actions": [{"addChatItemAction": {"item": {"liveChatPaidMessageRenderer": {"purchaseAmountText": {"simpleText": "$5"}}}}}], "videoOffsetTimeMsec": "13000"}}
+not json at all
+{"replayChatItemAction": {"actions": [{"addChatItemAction": {"item": {"liveChatTextMessageRenderer": {"message": {"runs": [{"text": "second"}]}, "authorName": {"simpleText": "Viewer B"}}}}}], "videoOffsetTimeMsec": "20000"}}

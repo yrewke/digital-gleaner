@@ -8,8 +8,11 @@ environment:
   flutter: '>=3.50.0'
 
 dependencies:
+  crypto: ^3.0.6
   flutter:
     sdk: flutter
+  gleaner_core:
+    path: ../gleaner_core
 
 dev_dependencies:
   flutter_lints: ^6.0.0
