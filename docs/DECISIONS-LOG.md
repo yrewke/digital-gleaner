@@ -182,3 +182,9 @@ Columns: date, decision, why, alternatives, who decided, Ahmed review (Needs Ahm
 - **Alternatives:** batch with `--sleep-interval`.
 - **Later:** fold the subtitle run into run 1 when the probe already knows the track keys (about 5-8 s saved per single reap). Skip the JS retry when progress lines show about 0 comments (D-029 cost).
 - **Who:** engine engineer, accepted by manager. **Ahmed:** FYI (narrows D-028).
+
+### D-032 · 2026-12-04 · JS retry only when no-JS info says text exists but is missing
+- **Decision:** narrows D-029. A reap retries with JS only when (a) a requested track is listed in `subtitles` or `automatic_captions` but no cues arrived, or (b) `comment_count` is above 0 but no comments arrived. An unlisted track, comments off, or zero comments finish on the no-JS run.
+- **Why:** removes the D-029 double run for videos without captions or with comments off. Checked 2026-12-04 on aircAruvnKk and kJQP7kiw5Fk: `subtitles`, `automatic_captions` and `comment_count` are the same with and without `player_skip=js`, so the no-JS listing can be trusted.
+- **Risk:** if YouTube ever hides a track from the no-JS listing only, that track is reported as missing (`noTranscript` warning) instead of retried. Phone A10 compares captions.
+- **Who:** proposed by the main session, checked and done by manager. **Ahmed:** no review needed.

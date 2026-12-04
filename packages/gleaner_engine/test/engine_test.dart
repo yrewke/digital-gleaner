@@ -159,7 +159,7 @@ void main() {
     expect(subs[subs.indexOf('--sub-langs') + 1], r'^en$');
   });
 
-  for (final missing in ['captions', 'comments', 'invalid JSON', 'failed exit']) {
+  for (final missing in ['comments', 'invalid JSON', 'failed exit']) {
     test('reap retries once when the first extraction has $missing', () async {
       runner.answerFor = (args) {
         if (!args.contains('--write-info-json')) return null;
@@ -169,7 +169,6 @@ void main() {
           return null;
         }
         final info = jsonDecode(fixtureText('youtube_info.json')) as Map;
-        if (missing == 'captions') info..remove('subtitles')..remove('automatic_captions');
         if (missing == 'comments') info['comments'] = [];
         output.writeAsStringSync(missing == 'invalid JSON' ? '{' : jsonEncode(info));
         return missing == 'failed exit' ? const RunResult(1, '', 'extraction failed') : const RunResult(0, '', '');
@@ -180,6 +179,23 @@ void main() {
       expect(reap.comments, isNotEmpty);
       expect(runner.calls.where((a) => a.contains('--write-info-json')), hasLength(2));
       expect(runner.calls.firstWhere((a) => a.contains('--load-info-json')), isNot(contains('--no-js-runtimes')));
+    });
+  }
+
+  for (final missing in ['captions', 'comments']) {
+    test('reap does not retry when no-JS info lists no $missing', () async {
+      runner.answerFor = (args) {
+        if (!args.contains('--write-info-json')) return null;
+        final output = File(args[args.indexOf('-o') + 1].replaceAll('r.%(ext)s', 'r.info.json'));
+        final info = jsonDecode(fixtureText('youtube_info.json')) as Map;
+        if (missing == 'captions') info..remove('subtitles')..remove('automatic_captions');
+        if (missing == 'comments') info..['comments'] = []..['comment_count'] = 0;
+        output.writeAsStringSync(jsonEncode(info));
+        return const RunResult(0, '', '');
+      };
+      final reap = ((await engine.reap(const ReapRequest(zoo)).toList()).last as ReapDone).reap;
+      expect(missing == 'captions' ? reap.transcripts : reap.comments, isEmpty);
+      expect(runner.calls.where((a) => a.contains('--write-info-json')), hasLength(1));
     });
   }
 

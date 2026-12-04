@@ -245,11 +245,12 @@ final class YtDlpEngine implements GleanerEngine {
         }
 
         final plan = planTracks(info, s, registry);
-        final wantsCaptions = s.transcriptLangs.isNotEmpty ||
-            (optionValue(registry, s.advanced, 'translate_to') as String).isNotEmpty;
-        if (noJs && ((wantsCaptions && plan.transcripts.isEmpty) ||
-            (!limits.isNone && flatComments(info).isEmpty))) {
-          throw const GleanerError(ErrorCode.unknown, detail: 'YouTube text missing from JS-free extraction');
+        // Retry with JS only when the no-JS info says text exists but it did
+        // not arrive. Track lists match between both paths (checked
+        // 2026-12-04), so an unlisted track or zero comments needs no retry.
+        final commentCount = info['comment_count'];
+        if (noJs && !limits.isNone && flatComments(info).isEmpty && commentCount is num && commentCount > 0) {
+          throw const GleanerError(ErrorCode.unknown, detail: 'YouTube comments missing from JS-free extraction');
         }
         out.add(const ReapProgress(ReapStage.description));
         warnings.addAll(plan.warnings);
@@ -284,7 +285,7 @@ final class YtDlpEngine implements GleanerEngine {
             }
           }
         }
-        if (noJs && wantsCaptions && !transcripts.any((t) => t.cues.isNotEmpty)) {
+        if (noJs && plan.transcripts.isNotEmpty && !transcripts.any((t) => t.cues.isNotEmpty)) {
           throw const GleanerError(ErrorCode.unknown, detail: 'YouTube captions empty after JS-free extraction');
         }
       }
