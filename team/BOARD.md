@@ -12,8 +12,8 @@ Owner of this file: the manager. Status values: `planned`, `ready`, `running`, `
 | 004 | Core: foreground queue, settings, history | Codex | 003 | done (reviewed; 5b1f2b6) |
 | 005 | UI strings, service scope, app shell, share intent | Codex | 002, 004 | done (reviewed; 7dd9415) |
 | 006 | Screens: home, share sheet, video page, preset sheet | Codex | 005 | done (reviewed; 0e448ac) |
-| 007 | Screens: collection page, queue | Codex | 006 | running |
-| 008 | Screens: result, export sheet | Codex | 006 | ready |
+| 007 | Screens: collection page, queue | Codex | 006 | done (reviewed; 70771cb) |
+| 008 | Screens: result, export sheet | Codex | 006 | running |
 | 009 | Screens: settings, about and diagnostics, advanced options | Codex | 006 | ready |
 | E-1 | `gleaner_engine`: Dart arg builder, parsers, error map, desktop runner, Android bridge, updater | Engine engineer | P0-B, 003 | review (9a5b115; compiles after 003) |
 | 010 | CI: bundle yt-dlp onedir and QuickJS into the Windows build | Codex | E-1 fetch script | ready |
@@ -66,3 +66,4 @@ Owner of this file: the manager. Status values: `planned`, `ready`, `running`, `
 - 2026-12-04: Codex finished task 007: done. Report: team/reports/007.md
 - 2026-12-04: Codex started task 008.
 - 2026-12-04: Ahmed decided D-016: Digital Gleaner is GPL-3.0 (separate app from Digital Shadow, local protocol only). Manager added `LICENSE`, `NOTICE`, README section; task 009 About screen shows the licence; D-021 logged (no per-file headers, "or later" wording for Ahmed's review).
+- 2026-12-04: Manager reviewed 007 (70771cb). Accepted with two follow-ups moved into task 011: the "latest 50" chip off must not list a whole channel (cap 500), and done items restored without a `Reap` must not open an empty result.

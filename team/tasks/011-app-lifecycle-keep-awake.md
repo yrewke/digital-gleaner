@@ -17,7 +17,8 @@ Follow "Tonight's mode" in `TEAM.md`: write code and tests, but do not run `flut
 2. Keep awake: add `wakelock_plus` (latest; BSD-3-Clause licence, check it in its pubspec and write it in your report). Enable the wakelock only while the app is resumed AND the queue has a running item (`QueueSnapshot.runningIndex != null`) or waiting items that are not held; disable it otherwise and on dispose. No permission prompt is involved; do not request any permission.
 3. Wire `QueueLifecycle` in `app/lib/main.dart` around the app content.
 4. Strings in `packages/gleaner_ui/lib/src/strings.dart`, both `ar` and `en`: `queue.keepOpen` = Arabic "يعمل الحصاد والتطبيق مفتوح. إن غادرت التطبيق يتوقف بعد الفيديو الحالي ويكمل عند عودتك." / English "Reaping runs while the app is open. If you leave, it stops after the current video and continues when you come back." Show it as a small note (`.status` style secondary text) at the top of the queue screen (`packages/gleaner_ui/lib/src/screens/queue_screen.dart`) and under the progress on the video page while a reap is queued or running.
-5. Collection page: make sure every `ListRequest` the UI builds has a non-null `limit` (default 50, "load more" adds 50). Big channels must never be listed whole.
+5. Collection page (`collection_screen.dart`): today the "latest 50" chip sets `_limit = null`, which lists a whole channel at once. Change it: chip on = 50; chip off = 500; "load more" adds the current page size. Every `ListRequest` must have a non-null `limit`.
+6. Queue screen: after a restart, done items have no `Reap` in memory (only the status is persisted). For such an item, tapping opens the result from `ReapHistory` if the history entry has a saved path, otherwise the item shows the done state without a tap action (no crash, no empty result screen).
 
 ## Tests
 
