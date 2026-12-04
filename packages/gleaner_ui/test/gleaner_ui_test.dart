@@ -1,10 +1,20 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gleaner_ui/gleaner_ui.dart';
 import 'package:yaml/yaml.dart';
+
+class _PackageTestBundle extends CachingAssetBundle {
+  // Flutter bundles this package's assets without a namespace when it is the test root.
+  @override
+  Future<ByteData> load(String key) =>
+      rootBundle.load(key.replaceFirst('packages/gleaner_ui/', ''));
+}
+
+final _assets = _PackageTestBundle();
 
 Widget _host(
   Widget child, {
@@ -14,7 +24,10 @@ Widget _host(
   theme: GleanerTheme.build(brightness: brightness),
   home: Directionality(
     textDirection: direction,
-    child: Scaffold(body: child),
+    child: DefaultAssetBundle(
+      bundle: _assets,
+      child: Scaffold(body: child),
+    ),
   ),
 );
 
