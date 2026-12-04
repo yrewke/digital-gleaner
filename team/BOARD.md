@@ -95,3 +95,5 @@ Owner of this file: the manager. Status values: `planned`, `ready`, `running`, `
 - 2026-12-04: Engine engineer reviewed 013: no blockers; its finding 1 (no retry after network or unsupported link) was already fixed in f2dafbe. Logged D-031 (no batching in V1). Engine backlog, not urgent: fold the subtitle run into run 1 when the probe knows the track keys; skip the JS retry on about 0 comments; hash-check bundled deno.exe at start; `fetch_windows_bins` finds `deno.txt` through `Platform.script` (breaks from a snapshot).
 - 2026-12-04: D-032: JS retry only when the no-JS info lists text that did not arrive. Engine 102/102.
 - 2026-12-04: Engine backlog closed (f83b745, 4320a8b, c0a1729), reviewed. D-033: keep two runs per reap (fold measured slower); D-032 comment check fixed. Engine 103/103.
+- 2026-12-04: Codex started task 014.
+- 2026-12-04: Manager queued task 014 (brand UI elements: stepped buttons with key hints, cursor selection, corner ticks, stepped toggle, tabs with counts, typewriter, count-up banner, type-to-confirm, badges, no-binary test). Next in order: 015 Windows release zip, 016 accessibility and RTL, 017 user README.
