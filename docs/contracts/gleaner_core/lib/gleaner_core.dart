@@ -1,8 +1,0 @@
-/// Digital Gleaner core: models, option registry shape, pack format.
-/// Pure Dart. Shared by gleaner_engine, gleaner_ui and Digital Shadow.
-library;
-
-export 'src/models.dart';
-export 'src/options.dart';
-export 'src/pack.dart';
-export 'src/engine.dart';

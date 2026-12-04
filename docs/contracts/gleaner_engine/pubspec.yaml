@@ -1,8 +1,0 @@
-name: gleaner_engine
-description: Contract draft for the Digital Gleaner engine interface.
-publish_to: none
-environment:
-  sdk: ^3.8.0
-dependencies:
-  gleaner_core:
-    path: ../gleaner_core

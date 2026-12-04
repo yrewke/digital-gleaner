@@ -1,7 +1,7 @@
 # Digital Gleaner contracts
 
 Status: draft v1, 2026-12-03, owner of this file: the manager. P0-A.
-Dart drafts: `docs/contracts/`. Task 003 copies them into `packages/gleaner_core/lib/`; the drafts are then deleted.
+Source of truth for the Dart contract: `packages/gleaner_core/lib/src/` (`models.dart`, `options.dart`, `pack.dart`, `engine.dart`). Manager contract tests: `packages/gleaner_core/test/contract_test.dart`.
 
 Change rule: any change to a public type here needs the manager's review and an update to this file in the same commit.
 

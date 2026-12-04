@@ -4,12 +4,12 @@ Owner of this file: the manager. Status values: `planned`, `ready`, `running`, `
 
 | ID | Task | Owner | Depends on | Status |
 |---|---|---|---|---|
-| P0-A | Contracts: `docs/CONTRACTS.md`, Dart interfaces for core and engine, data model, option registry shape | Manager | none | review (draft v1 in `docs/`; moves to `packages/` after 001) |
+| P0-A | Contracts: `docs/CONTRACTS.md`, Dart interfaces for core and engine, data model, option registry shape | Manager | none | done (in `packages/gleaner_core`) |
 | P0-B | Engine spike: yt-dlp from Flutter on the Android phone and on Windows (YouTube info, transcript, comments) | Engine engineer | none | review (Windows passed; Android written, runs on the phone with Ahmed) |
 | 001 | Repo skeleton: three packages and the app shell, analysis options, CI for Android and Windows | Codex | none | done (reviewed; landed inside f17dfdc) |
 | 002 | Brand kit in `gleaner_ui`: tokens, fonts, pixel basket and progress animation, base components | Codex | 001 | done (reviewed; 48840b3, 912bf6d) |
-| 003 | Core: contracts into package, VTT parser, comment tree, exporters, fake engine | Codex | 001, P0-A | running |
-| 004 | Core: foreground queue, settings, history | Codex | 003 | ready |
+| 003 | Core: contracts into package, VTT parser, comment tree, exporters, fake engine | Codex | 001, P0-A | done (reviewed; 617dc35) |
+| 004 | Core: foreground queue, settings, history | Codex | 003 | running |
 | 005 | UI strings, service scope, app shell, share intent | Codex | 002, 004 | ready |
 | 006 | Screens: home, share sheet, video page, preset sheet | Codex | 005 | ready |
 | 007 | Screens: collection page, queue | Codex | 006 | ready |
@@ -17,7 +17,7 @@ Owner of this file: the manager. Status values: `planned`, `ready`, `running`, `
 | 009 | Screens: settings, about and diagnostics, advanced options | Codex | 006 | ready |
 | E-1 | `gleaner_engine`: Dart arg builder, parsers, error map, desktop runner, Android bridge, updater | Engine engineer | P0-B, 003 | review (9a5b115; compiles after 003) |
 | 010 | CI: bundle yt-dlp onedir and QuickJS into the Windows build | Codex | E-1 fetch script | ready |
-| T-1 | Contract tests for core models and pack format (written, run on 2026-12-04) | Manager | 003 | planned |
+| T-1 | Contract tests for core models and pack format | Manager | 003 | done (written; first run with Ahmed) |
 
 ## Log
 
@@ -48,3 +48,6 @@ Owner of this file: the manager. Status values: `planned`, `ready`, `running`, `
 - 2026-12-04: Licence finding (engine engineer, 57861ce): youtubedl-android is GPL-3.0, so the Android APK very likely must ship under GPL-3.0; yt-dlp binaries bundle GPL/LGPL/MPL parts. Raised to Ahmed. Licence texts in `packages/gleaner_engine/licenses/`; task 009 reads them.
 - 2026-12-04: Engine fetch tool committed (2f6d956), pins in `lib/src/pins.dart`. Contract addition: `GleanerEngine.quickSummary(url)` (offline id + thumbnail while the slow probe runs). Task 006 and 010 updated. Manager patches `packages/gleaner_core` after 003 lands.
 - 2026-12-04: Engine: QuickJS privacy fix (1871331, no fetch at start, only in update()) and quickSummary (28420c9, YouTube and TikTok URL shapes, tests). Contract: EngineStatus.jsRuntimeOk / jsRuntimeProblem added (f491e36).
+- 2026-12-04: Codex finished task 003: done. Report: team/reports/003.md
+- 2026-12-04: Codex started task 004.
+- 2026-12-04: Manager reviewed 003 (617dc35): contract copied unchanged, VTT rolling-duplicate logic, comment tree, exporters, fake engine with quickSummary. Accepted. Contract question answered with `VideoSummary.commentCount` (252d53d). Drafts in `docs/contracts/` removed; `packages/gleaner_core` is the source of truth.
