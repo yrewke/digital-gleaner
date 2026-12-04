@@ -197,7 +197,7 @@ One reap: `<title> [<id>].<ext>`, with characters invalid on Windows or Android 
 | `cancelled` | user cancelled | none |
 | `unknown` | anything else | fail item, keep `detail` |
 
-Progress: `ReapProgress(stage, done?, total?)`. Stages in order: `info`, `description`, `transcript`, `comments`, `liveChat`, `extras`, `done`. Stages the request does not need are skipped. `done`/`total` are counts inside a stage when known (comments so far). The last event of a good reap is `ReapDone(reap)`.
+Progress: `ReapProgress(stage, done?, total?)`. `info` comes first and `done` last; the order between them is not fixed (the engine today emits `info`, `comments`, `description`, `transcript`, `liveChat`, `extras`, `done`, because comments come with the extraction run and transcripts from a second run). The UI shows a stage as finished when a later stage starts, never by position. Stages the request does not need are skipped. `done`/`total` are counts inside a stage when known (comments so far). The last event of a good reap is `ReapDone(reap)`.
 
 ## 7. Foreground queue (core, task 003 or later)
 

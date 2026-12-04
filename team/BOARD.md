@@ -15,7 +15,7 @@ Owner of this file: the manager. Status values: `planned`, `ready`, `running`, `
 | 007 | Screens: collection page, queue | Codex | 006 | ready |
 | 008 | Screens: result, export sheet | Codex | 006 | ready |
 | 009 | Screens: settings, about and diagnostics, advanced options | Codex | 006 | ready |
-| E-1 | `gleaner_engine`: Dart arg builder, parsers, error map, desktop runner, Android bridge, updater | Engine engineer | P0-B, 003 | running |
+| E-1 | `gleaner_engine`: Dart arg builder, parsers, error map, desktop runner, Android bridge, updater | Engine engineer | P0-B, 003 | review (9a5b115; compiles after 003) |
 | T-1 | Contract tests for core models and pack format (written, run on 2026-12-04) | Manager | 003 | planned |
 
 ## Log
@@ -38,3 +38,5 @@ Owner of this file: the manager. Status values: `planned`, `ready`, `running`, `
 - 2026-12-04: Manager contract tests written (`docs/contracts/gleaner_core/test/contract_test.dart`, task 003 copies them).
 - 2026-12-04: Owner decisions on CONTRACTS.md section 9: CSV types `chapter` and `live_chat` approved (only when those options are on); transcript languages default to original plus English, with one settings switch "Original language only"; an English original is fetched once. Contract, contract test and tasks 003, 004, 009 updated.
 - 2026-12-04: Owner approved QuickJS (`qjs.exe`, MIT) next to yt-dlp on Windows as the YouTube JS runtime. Recorded in CONTRACTS.md; About screen licence list (task 009) includes it.
+- 2026-12-04: Codex 002 brand kit committed (48840b3); review pending report.
+- 2026-12-04: Engine engineer committed `gleaner_engine` (9a5b115): YtDlpEngine, exact-track planner, parsers, error map, registry, archive, one updater, Kotlin runner, fixtures and tests. Contract section 6 relaxed: `info` first, `done` last, order between free. Manager set `app/android` minSdk 24 and legacy jniLibs packaging for youtubedl-android.
