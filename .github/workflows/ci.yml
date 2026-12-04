@@ -61,7 +61,7 @@ jobs:
         uses: actions/cache@v5
         with:
           path: app/windows/engine/
-          key: windows-x64-engine-${{ hashFiles('packages/gleaner_engine/lib/src/pins.dart') }}
+          key: windows-x64-engine-${{ hashFiles('packages/gleaner_engine/lib/src/pins.dart', 'packages/gleaner_engine/licenses/deno.txt') }}
       - name: Fetch Windows engine binaries
         if: steps.windows-engine-cache.outputs.cache-hit != 'true'
         working-directory: packages/gleaner_engine
@@ -77,7 +77,7 @@ jobs:
         shell: pwsh
         working-directory: app/build/windows/x64/runner/Debug
         run: |
-          foreach ($file in 'engine/yt-dlp.exe', 'engine/qjs.exe') {
+          foreach ($file in 'engine/yt-dlp.exe', 'engine/deno.exe', 'engine/deno-LICENSE.txt', 'engine/qjs.exe') {
             if (-not (Test-Path -LiteralPath $file -PathType Leaf)) {
               throw "Missing bundled engine file: $file"
             }

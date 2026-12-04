@@ -1,9 +1,8 @@
 // Fetches the pinned Windows binaries for bundling into the Windows build:
-// the onedir yt-dlp_win.zip (unpacked) and QuickJS-ng as qjs.exe.
+// the onedir yt-dlp_win.zip (unpacked), deno.exe and qjs.exe.
 //
 //   dart run tool/fetch_windows_bins.dart <out-dir>
 //
-// Result: <out-dir>/yt-dlp.exe, <out-dir>/_internal/..., <out-dir>/qjs.exe.
 // Every download is checked against the SHA-256 in lib/src/pins.dart; any
 // mismatch stops with exit code 1 and writes nothing to <out-dir>.
 // Unpacking uses tar.exe, which ships with Windows 10+ and GitHub runners.
@@ -35,18 +34,21 @@ Future<void> main(List<String> args) async {
 
   final zip = await fetch(ytDlpWinZipUrl, ytDlpWinZipSha256);
   final qjs = await fetch(quickJsUrl, quickJsSha256);
+  final deno = await fetch(denoWinZipUrl, denoWinZipSha256);
 
   // Unpack into a fresh temp folder, then move into place, so a failure
   // never leaves a half-filled <out-dir>.
   final tmp = Directory.systemTemp.createTempSync('gleaner_bins_');
   try {
-    final zipFile = File('${tmp.path}/yt-dlp_win.zip')..writeAsBytesSync(zip);
     final unpacked = Directory('${tmp.path}/out')..createSync();
-    final r = await Process.run('tar', ['-xf', zipFile.path, '-C', unpacked.path]);
-    if (r.exitCode != 0 || !File('${unpacked.path}/yt-dlp.exe').existsSync()) {
-      stderr.writeln('unpack failed: ${r.stderr}');
-      exit(1);
+    for (final (name, bytes, exe) in [('yt-dlp_win.zip', zip, 'yt-dlp.exe'), ('deno.zip', deno, 'deno.exe')]) {
+      final zipFile = File('${tmp.path}/$name')..writeAsBytesSync(bytes);
+      final r = await Process.run('tar', ['-xf', zipFile.path, '-C', unpacked.path]);
+      if (r.exitCode != 0 || !File('${unpacked.path}/$exe').existsSync()) {
+        throw StateError('Unpack failed for $name: ${r.stderr}');
+      }
     }
+    File.fromUri(Platform.script.resolve('../licenses/deno.txt')).copySync('${unpacked.path}/deno-LICENSE.txt');
     File('${unpacked.path}/qjs.exe').writeAsBytesSync(qjs);
     if (out.existsSync()) out.deleteSync(recursive: true);
     out.parent.createSync(recursive: true);
@@ -58,7 +60,7 @@ Future<void> main(List<String> args) async {
   } finally {
     if (tmp.existsSync()) tmp.deleteSync(recursive: true);
   }
-  stdout.writeln('yt-dlp $ytDlpTag and QuickJS-ng $quickJsTag ready in ${out.path}');
+  stdout.writeln('yt-dlp $ytDlpTag, Deno $denoTag and QuickJS-ng $quickJsTag ready in ${out.path}');
 }
 
 Future<void> _copyTree(Directory from, Directory to) async {

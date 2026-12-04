@@ -14,10 +14,7 @@ import 'updater.dart';
 ///
 /// Android: needs nothing; folders come from the plugin.
 /// Windows: [dataDir] (app support folder) and [bundledYtDlp] (the yt-dlp.exe
-/// shipped with the app) are required. qjs.exe is expected next to
-/// [bundledYtDlp] and checked against the pinned hash; it is never fetched at
-/// start (privacy rule). If missing, the engine runs without a JS runtime
-/// until the user runs update(), which fetches the pinned build.
+/// shipped with the app) are required. Deno is preferred over QuickJS.
 Future<YtDlpEngine> createEngine({String? dataDir, String? bundledYtDlp}) async {
   final engine = await _create(dataDir, bundledYtDlp);
   await engine.recover();
@@ -36,8 +33,10 @@ Future<YtDlpEngine> _create(String? dataDir, String? bundledYtDlp) async {
     throw ArgumentError('dataDir and bundledYtDlp are required on desktop');
   }
   final store = EngineStore(Directory('$dataDir/engine'));
+  final engineDir = File(bundledYtDlp).absolute.parent.path;
+  final denoPath = await _findDeno(engineDir);
   final quickJs = QuickJs(
-    shipped: '${File(bundledYtDlp).parent.path}/$quickJsFileName',
+    shipped: '$engineDir/$quickJsFileName',
     cacheDir: Directory('$dataDir/engine/quickjs'),
   )..locate();
   String exe() {
@@ -47,12 +46,32 @@ Future<YtDlpEngine> _create(String? dataDir, String? bundledYtDlp) async {
 
   return _build(
     DesktopRunner(exe),
-    ArgsConfig(cacheDir: '$dataDir/engine/cache', jsRuntime: () => quickJs.jsRuntimeArg),
+    ArgsConfig(cacheDir: '$dataDir/engine/cache', denoPath: denoPath, jsRuntime: () => quickJs.jsRuntimeArg),
     store,
     const WindowsTarget(),
     Directory('${Directory.systemTemp.path}/gleaner_reaps'),
     quickJs: quickJs,
   );
+}
+
+Future<String?> _findDeno(String engineDir) async {
+  if (!Platform.isWindows) return null;
+  final paths = (Platform.environment['PATH'] ?? '').split(';');
+  for (final dir in [engineDir, ...paths.where((path) => path.isNotEmpty)]) {
+    final deno = File('$dir/deno.exe').absolute;
+    if (!deno.existsSync()) continue;
+    try {
+      final result = await Process.run(deno.path, ['--version']);
+      final version = RegExp(r'^deno (\d+)\.(\d+)\.').firstMatch(result.stdout as String);
+      if (result.exitCode != 0 || version == null) continue;
+      final major = int.parse(version[1]!);
+      final minor = int.parse(version[2]!);
+      if (major > 2 || (major == 2 && minor >= 3)) return deno.path;
+    } on ProcessException {
+      // Try the next installation if this executable cannot start.
+    }
+  }
+  return null;
 }
 
 YtDlpEngine _build(YtDlpRunner runner, ArgsConfig config, EngineStore store, InstallTarget target, Directory work, {QuickJs? quickJs}) {
