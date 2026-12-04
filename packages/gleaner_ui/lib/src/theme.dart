@@ -1,17 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:gleaner_core/gleaner_core.dart';
 
 import 'tokens.dart';
-
-enum FontMode { mixed, plain, pixel }
 
 class GleanerTheme {
   static const latin = 'DSLatin';
   static const arabicPixel = 'DSArabicPixel';
 
   static ThemeData build({
-    required Brightness brightness,
+    required ThemeChoice theme,
     FontMode fontMode = FontMode.mixed,
   }) {
+    final brightness = theme == ThemeChoice.dark
+        ? Brightness.dark
+        : Brightness.light;
     final colors = GTokens(brightness);
 
     TextStyle style(double size) {

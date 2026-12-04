@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gleaner_core/gleaner_core.dart';
 import 'package:gleaner_ui/gleaner_ui.dart';
 import 'package:yaml/yaml.dart';
 
@@ -21,7 +22,9 @@ Widget _host(
   Brightness brightness = Brightness.dark,
   TextDirection direction = TextDirection.ltr,
 }) => MaterialApp(
-  theme: GleanerTheme.build(brightness: brightness),
+  theme: GleanerTheme.build(
+    theme: brightness == Brightness.dark ? ThemeChoice.dark : ThemeChoice.light,
+  ),
   home: Directionality(
     textDirection: direction,
     child: DefaultAssetBundle(
@@ -58,10 +61,7 @@ void main() {
     test('${mode.name} uses the expected heading and body fonts', () {
       const pixel = 'packages/gleaner_ui/DSLatin';
       const fallback = ['packages/gleaner_ui/DSArabicPixel'];
-      final theme = GleanerTheme.build(
-        brightness: Brightness.dark,
-        fontMode: mode,
-      );
+      final theme = GleanerTheme.build(theme: ThemeChoice.dark, fontMode: mode);
       final heading = theme.textTheme.displayMedium!;
       final body = theme.textTheme.bodyMedium!;
       expect(heading.fontSize, 32);

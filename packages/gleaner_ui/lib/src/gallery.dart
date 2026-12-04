@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:gleaner_core/gleaner_core.dart';
 
 import 'basket.dart';
 import 'components/g_bar.dart';
@@ -48,7 +49,11 @@ class _BrandGalleryState extends State<BrandGallery> {
     final direction = _direction ?? Directionality.of(context);
     final arabic = direction == TextDirection.rtl;
     String local(String en, String ar) => arabic ? ar : en;
-    final theme = GleanerTheme.build(brightness: brightness);
+    final theme = GleanerTheme.build(
+      theme: brightness == Brightness.dark
+          ? ThemeChoice.dark
+          : ThemeChoice.light,
+    );
     final settings = local('Settings', 'الإعدادات');
     final chapters = local('Chapters', 'الفصول');
 

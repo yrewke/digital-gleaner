@@ -15,5 +15,7 @@ export 'src/components/g_thumb.dart';
 export 'src/components/g_toggle.dart';
 export 'src/gallery.dart';
 export 'src/icon.dart';
+export 'src/scope.dart';
+export 'src/strings.dart';
 export 'src/theme.dart';
 export 'src/tokens.dart';

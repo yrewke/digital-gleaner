@@ -10,12 +10,18 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  flutter_localizations:
+    sdk: flutter
   gleaner_core:
     path: ../packages/gleaner_core
   gleaner_engine:
     path: ../packages/gleaner_engine
   gleaner_ui:
     path: ../packages/gleaner_ui
+  path: ^1.9.1
+  path_provider: ^2.1.6
+  receive_sharing_intent: ^1.9.0
+  shared_preferences: ^2.5.6
 
 dev_dependencies:
   flutter_lints: ^6.0.0

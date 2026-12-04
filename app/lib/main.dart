@@ -1,14 +1,60 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:gleaner_ui/gleaner_ui.dart';
 
-void main() => runApp(const DigitalGleanerApp());
+import 'prefs_store.dart';
+import 'routes.dart';
+import 'services.dart';
+import 'share_intake.dart';
 
-class DigitalGleanerApp extends StatelessWidget {
-  const DigitalGleanerApp({super.key});
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final services = await createServices(PrefsStore());
+  runApp(DigitalGleanerApp(services: services));
+}
+
+class DigitalGleanerApp extends StatefulWidget {
+  const DigitalGleanerApp({super.key, required this.services});
+
+  final GleanerServices services;
 
   @override
-  Widget build(BuildContext context) => const MaterialApp(
-    title: 'Digital Gleaner',
-    home: Scaffold(body: GleanerPlaceholder()),
-  );
+  State<DigitalGleanerApp> createState() => _DigitalGleanerAppState();
+}
+
+class _DigitalGleanerAppState extends State<DigitalGleanerApp> {
+  final _navigator = GlobalKey<NavigatorState>();
+
+  @override
+  Widget build(BuildContext context) {
+    final services = widget.services;
+    return GleanerScope(
+      services: services,
+      child: StreamBuilder(
+        stream: services.settings.changes,
+        builder: (context, _) {
+          final settings = services.settings.current;
+          return MaterialApp(
+            navigatorKey: _navigator,
+            onGenerateTitle: (context) => GStrings.of(context).t('name'),
+            debugShowCheckedModeBanner: false,
+            theme: GleanerTheme.build(
+              theme: settings.theme,
+              fontMode: settings.fontMode,
+            ),
+            locale: Locale(settings.locale),
+            supportedLocales: const [Locale('ar'), Locale('en')],
+            localizationsDelegates: GlobalMaterialLocalizations.delegates,
+            routes: gleanerRoutes,
+            builder: Platform.isAndroid
+                ? (context, child) =>
+                      ShareIntake(navigator: _navigator, child: child!)
+                : null,
+          );
+        },
+      ),
+    );
+  }
 }
