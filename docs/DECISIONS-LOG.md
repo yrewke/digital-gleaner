@@ -188,3 +188,11 @@ Columns: date, decision, why, alternatives, who decided, Ahmed review (Needs Ahm
 - **Why:** removes the D-029 double run for videos without captions or with comments off. Checked 2026-12-04 on aircAruvnKk and kJQP7kiw5Fk: `subtitles`, `automatic_captions` and `comment_count` are the same with and without `player_skip=js`, so the no-JS listing can be trusted.
 - **Risk:** if YouTube ever hides a track from the no-JS listing only, that track is reported as missing (`noTranscript` warning) instead of retried. Phone A10 compares captions.
 - **Who:** proposed by the main session, checked and done by manager. **Ahmed:** no review needed.
+
+### D-033 · 2026-12-04 · Keep two yt-dlp runs per reap; D-032 comment check fixed
+- **Decision:** the reap keeps run 1 (extraction) and run 2 (subtitles). The subtitle run is not folded into run 1.
+- **Why:** built and measured by the engine engineer on aircAruvnKk. One run with subtitles took 24.6-25.5 s, two runs took 15-27 s. In the app-path test the fold was slower in all 3 rounds (27-29 s against 15-22 s). Nothing was committed.
+- **Alternatives:** fold when the probe already knows the track keys (dropped: no measured gain).
+- **D-032 fix (c0a1729):** yt-dlp overwrites `comment_count` with the fetched count, so the comment retry could never fire. The platform total from the progress line `(x/~N)` now decides; `comment_count` is the fallback.
+- **Also done (engine backlog):** bundled `deno.exe` hash-checked at start against `denoExeSha256`, stamped by size and mtime so the 98 MB hash runs only when the file changes (f83b745); fetch tool finds `deno.txt` from the package folder and checks the unzipped `deno.exe` (4320a8b).
+- **Who:** engine engineer, reviewed by manager. **Ahmed:** no review needed.
