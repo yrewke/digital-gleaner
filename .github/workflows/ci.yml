@@ -1,0 +1,55 @@
+name: Flutter CI
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+env:
+  FLUTTER_SUPPRESS_ANALYTICS: 'true'
+
+jobs:
+  android:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.50.0'
+      - name: Analyze and test all projects
+        shell: bash
+        run: |
+          for project in packages/gleaner_core packages/gleaner_engine packages/gleaner_ui app; do
+            (
+              cd "$project"
+              flutter pub get
+              flutter analyze --no-pub
+              flutter test --no-pub
+            )
+          done
+      - name: Build Android ARM64 debug APK
+        working-directory: app
+        run: flutter build apk --debug --target-platform android-arm64 --split-per-abi
+      - uses: actions/upload-artifact@v7
+        with:
+          name: digital-gleaner-android-arm64-debug
+          path: app/build/app/outputs/flutter-apk/app-arm64-v8a-debug.apk
+          if-no-files-found: error
+
+  windows:
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v6
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.50.0'
+      - name: Build Windows debug app
+        working-directory: app
+        run: flutter build windows --debug
+      - uses: actions/upload-artifact@v7
+        with:
+          name: digital-gleaner-windows-debug
+          path: app/build/windows/x64/runner/Debug/
+          if-no-files-found: error

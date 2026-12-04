@@ -1,0 +1,5 @@
+# Downloaded yt-dlp binaries and run output stay local (verified by SHA2-256SUMS, see REPORT.md).
+windows/bin/
+windows/out/
+windows/out-app/
+windows/cache/

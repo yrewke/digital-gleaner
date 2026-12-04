@@ -1,0 +1,23 @@
+name: digital_gleaner
+description: Digital Gleaner for Android and Windows.
+publish_to: none
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.14.0
+  flutter: '>=3.50.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  gleaner_core:
+    path: ../packages/gleaner_core
+  gleaner_engine:
+    path: ../packages/gleaner_engine
+  gleaner_ui:
+    path: ../packages/gleaner_ui
+
+dev_dependencies:
+  flutter_lints: ^6.0.0
+  flutter_test:
+    sdk: flutter
