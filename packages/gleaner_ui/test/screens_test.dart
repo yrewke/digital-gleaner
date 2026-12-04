@@ -33,12 +33,48 @@ class _ProgressEngine extends FakeGleanerEngine {
   Stream<ReapEvent> reap(ReapRequest request) => events.stream;
 }
 
+class _CollectionEngine extends FakeGleanerEngine {
+  final requests = <ListRequest>[];
+
+  @override
+  Future<CollectionPage> list(ListRequest request) async {
+    requests.add(request);
+    final page = await super.list(request);
+    return CollectionPage(
+      url: page.url,
+      kind: page.kind,
+      title: page.title,
+      tab: page.tab,
+      availableTabs: page.availableTabs,
+      entries: page.entries,
+      hasMore: request.limit == 50,
+    );
+  }
+}
+
+class _GatedQueueEngine extends FakeGleanerEngine {
+  _GatedQueueEngine() : super(step: Duration.zero);
+
+  final gates = <Completer<void>>[];
+
+  @override
+  Stream<ReapEvent> reap(ReapRequest request) async* {
+    final gate = Completer<void>();
+    gates.add(gate);
+    yield const ReapProgress(ReapStage.transcript);
+    await gate.future;
+    yield* super.reap(request);
+  }
+}
+
 Future<GleanerServices> _mount(
   WidgetTester tester,
   GStrings strings, {
   required FakeGleanerEngine engine,
   Widget home = const HomeScreen(),
   Map<String, WidgetBuilder> routes = const {},
+  DateTime Function()? now,
+  Future<void> Function(Duration)? wait,
 }) async {
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = const Size(360, 760);
@@ -48,7 +84,7 @@ Future<GleanerServices> _mount(
   final services = GleanerServices(
     engine: engine,
     settings: SettingsController(store),
-    queue: ReapQueue(engine: engine, store: store),
+    queue: ReapQueue(engine: engine, store: store, now: now, wait: wait),
     history: ReapHistory(store),
     exportSink: _UnusedExportSink(),
   );
@@ -133,6 +169,236 @@ void main() {
           ),
         );
         expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('collection filters, loads more, and queues two videos', (
+        tester,
+      ) async {
+        final engine = _CollectionEngine();
+        final probe = await engine.probe(_collectionUrl) as CollectionProbe;
+        final services = await _mount(
+          tester,
+          strings,
+          engine: engine,
+          home: CollectionScreen(page: probe.page),
+          routes: {'/queue': (_) => const QueueScreen()},
+        );
+        await services.queue.pause();
+        expect(engine.requests.single.tab, CollectionTab.videos);
+        expect(engine.requests.single.skipReaped, isTrue);
+        expect(engine.requests.single.limit, 50);
+
+        await tester.tap(find.text(strings.t('sinceDate')));
+        await tester.pumpAndSettle();
+        expect(find.byType(CalendarDatePicker), findsOneWidget);
+        await tester.tap(find.text(strings.t('apply')));
+        await tester.pumpAndSettle();
+        final since = engine.requests.last.since!;
+        expect(since.isUtc, isTrue);
+        await tester.tap(
+          find.text(
+            strings.withValue(
+              'sinceValue',
+              since.toIso8601String().split('T').first,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(strings.t('clearDate')));
+        await tester.pumpAndSettle();
+        expect(engine.requests.last.since, isNull);
+
+        await tester.tap(find.text(strings.t('minDuration')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(strings.withValue('minutes', 5)));
+        await tester.pumpAndSettle();
+        expect(engine.requests.last.minDuration, const Duration(minutes: 5));
+        await tester.tap(find.text(strings.withValue('minDurationValue', 5)));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(strings.t('all')));
+        await tester.pumpAndSettle();
+        expect(engine.requests.last.minDuration, isNull);
+
+        await tester.tap(find.text(strings.t('chShorts')));
+        await tester.pumpAndSettle();
+        expect(engine.requests.last.tab, CollectionTab.shorts);
+
+        await tester.tap(find.text(strings.t('skip')));
+        await tester.pumpAndSettle();
+        expect(engine.requests.last.skipReaped, isFalse);
+        final more = find.text(strings.t('loadMore'));
+        await tester.ensureVisible(more);
+        await tester.tap(more);
+        await tester.pumpAndSettle();
+        expect(engine.requests.last.limit, 100);
+        expect(engine.requests.last.tab, CollectionTab.shorts);
+        expect(engine.requests.last.skipReaped, isFalse);
+
+        final videos = (await engine.list(engine.requests.last)).entries;
+        for (final video in videos.take(2)) {
+          final title = find.text(video.title);
+          await tester.ensureVisible(title);
+          await tester.tap(title);
+          await tester.pumpAndSettle();
+        }
+        await tester.tap(find.text(strings.withValue('reapVideos', 2)));
+        await tester.pumpAndSettle();
+        expect(find.byType(QueueScreen), findsOneWidget);
+        expect(
+          services.queue.current.items.map((item) => item.video.id),
+          videos.take(2).map((video) => video.id),
+        );
+        for (final item in services.queue.current.items) {
+          expect(
+            item.settings.preset,
+            services.settings.current.defaultReap.preset,
+          );
+          expect(
+            item.settings.transcriptLangs,
+            services.settings.current.defaultReap.transcriptLangs,
+          );
+        }
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('queue keeps order, opens a result, and clears ready', (
+        tester,
+      ) async {
+        final engine = _GatedQueueEngine();
+        final videos = (await engine.list(const ListRequest(_collectionUrl)))
+            .entries
+            .take(3)
+            .toList();
+        var now = DateTime.utc(2026, 12, 4);
+        final pace = Completer<void>();
+        Object? result;
+        final services = await _mount(
+          tester,
+          strings,
+          engine: engine,
+          home: const QueueScreen(),
+          now: () => now,
+          wait: (_) => pace.future,
+          routes: {
+            '/result': (context) {
+              result = ModalRoute.settingsOf(context)?.arguments;
+              return const SizedBox.shrink();
+            },
+          },
+        );
+        final queue = services.queue;
+        final queued = strings.t('queued');
+        await queue.addAll(videos, services.settings.current.defaultReap);
+        await tester.pump();
+        expect(find.text(queued), findsNWidgets(2));
+        expect(find.byType(GStages), findsOneWidget);
+        engine.gates.first.complete();
+        await tester.pump();
+        now = now.add(const Duration(seconds: 11));
+        pace.complete();
+        await tester.pump();
+        expect(find.text(strings.t('done')), findsOneWidget);
+        expect(find.text(strings.t('st2')), findsOneWidget);
+        expect(find.text(queued), findsOneWidget);
+        expect(queue.current.items.map((item) => item.status), [
+          QueueStatus.done,
+          QueueStatus.running,
+          QueueStatus.waiting,
+        ]);
+        final titlePositions = videos
+            .map((video) => tester.getTopLeft(find.text(video.title)).dy)
+            .toList();
+        expect(titlePositions, orderedEquals([...titlePositions]..sort()));
+
+        await tester.tap(find.text(videos.first.title));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(result, same(queue.current.items.first.reap));
+        Navigator.of(
+          tester.element(find.byType(QueueScreen, skipOffstage: false)),
+        ).pop();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+        await tester.tap(find.byTooltip(strings.t('pauseQueue')));
+        await tester.pump();
+        expect(queue.current.isPaused, isTrue);
+        engine.gates.last.complete();
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(strings.t('clearDone')));
+        await tester.pumpAndSettle();
+        expect(find.text(strings.t('done')), findsNothing);
+        expect(queue.current.items.single.video.id, videos.last.id);
+        expect(queue.current.items.single.status, QueueStatus.waiting);
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('queue retry re-queues a failed item', (tester) async {
+        final engine = FakeGleanerEngine(
+          nextError: const GleanerError(ErrorCode.unavailable),
+        );
+        final services = await _mount(
+          tester,
+          strings,
+          engine: engine,
+          home: const QueueScreen(),
+        );
+        final queue = services.queue;
+        await queue.add(
+          sampleReap().video,
+          services.settings.current.defaultReap,
+        );
+        await tester.pumpAndSettle();
+        expect(queue.current.items.single.status, QueueStatus.failed);
+        expect(find.text(strings.error(ErrorCode.unavailable)), findsOneWidget);
+        await tester.tap(find.byTooltip(strings.t('pauseQueue')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(strings.t('retry')));
+        await tester.pumpAndSettle();
+        expect(queue.current.items.single.status, QueueStatus.waiting);
+        expect(find.text(strings.t('queued')), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('queue shows when rate-limited reaping will resume', (
+        tester,
+      ) async {
+        const delay = Duration(minutes: 2);
+        final engine = FakeGleanerEngine(
+          nextError: const GleanerError(
+            ErrorCode.rateLimited,
+            retryAfter: delay,
+          ),
+        );
+        final now = DateTime.utc(2026, 12, 4);
+        final backoff = Completer<void>();
+        final services = await _mount(
+          tester,
+          strings,
+          engine: engine,
+          home: const QueueScreen(),
+          now: () => now,
+          wait: (_) => backoff.future,
+        );
+        final queue = services.queue;
+        final video = sampleReap().video;
+        await queue.add(video, services.settings.current.defaultReap);
+        await tester.pumpAndSettle();
+        expect(queue.current.items.single.status, QueueStatus.paused);
+        final context = tester.element(find.byType(QueueScreen));
+        final localizations = MaterialLocalizations.of(context);
+        final resumes = now.add(delay).toLocal();
+        final date = localizations.formatCompactDate(resumes);
+        final time = localizations.formatTimeOfDay(
+          TimeOfDay.fromDateTime(resumes),
+        );
+        expect(
+          find.text(strings.withValue('queueResumesAt', '$date $time')),
+          findsOneWidget,
+        );
+        expect(tester.takeException(), isNull);
+        await queue.pause();
+        backoff.complete();
+        await tester.pump();
       });
 
       testWidgets('home shows an unavailable error inline', (tester) async {

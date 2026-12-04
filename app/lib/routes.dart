@@ -13,8 +13,16 @@ final gleanerRoutes = <String, WidgetBuilder>{
     String url when _hasServices(context) => _ShareRoute(url),
     _ => const _PlaceholderScreen('s3'),
   },
-  '/collection': (_) => const _PlaceholderScreen('col'),
-  '/queue': (_) => const _PlaceholderScreen('fq'),
+  '/collection': (context) =>
+      switch (ModalRoute.settingsOf(context)?.arguments) {
+        CollectionPage page when _hasServices(context) => CollectionScreen(
+          page: page,
+        ),
+        _ => const _PlaceholderScreen('col'),
+      },
+  '/queue': (context) => _hasServices(context)
+      ? const QueueScreen()
+      : const _PlaceholderScreen('fq'),
   '/result': (_) => const _PlaceholderScreen('s4'),
   '/settings': (_) => const _PlaceholderScreen('settings'),
   '/about': (_) => const _PlaceholderScreen('about'),

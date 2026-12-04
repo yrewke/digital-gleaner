@@ -135,7 +135,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   Row(
                     spacing: GTokens.space12,
                     children: [
-                      const PixelBasket(),
+                      const PixelBasket(level: 0),
                       Expanded(
                         child: Text(
                           strings.t('name'),

@@ -1,6 +1,8 @@
 import 'package:flutter/widgets.dart';
 import 'package:gleaner_core/gleaner_core.dart';
 
+import 'tokens.dart';
+
 class GStrings {
   const GStrings(this.locale);
 
@@ -12,6 +14,9 @@ class GStrings {
   String t(String key) => (locale.languageCode == 'ar' ? ar : en)[key] ?? key;
 
   String formatNumber(num value) => value.toString();
+
+  String withValue(String key, Object value) =>
+      t(key).replaceFirst('{value}', GTokens.westernDigits(value.toString()));
 
   String commentPreset(CommentPreset preset) => t(switch (preset) {
     CommentPreset.none => 'none_p',
@@ -35,6 +40,26 @@ class GStrings {
   }
 
   static const ar = <String, String>{
+    'collection.channel': 'قناة',
+    'collection.playlist': 'قائمة تشغيل',
+    'collection.search': 'نتائج البحث',
+    'latestLimit': 'آخر {value}',
+    'sinceDate': 'منذ تاريخ',
+    'sinceValue': 'منذ {value}',
+    'clearDate': 'امسح التاريخ',
+    'minDuration': 'أطول من',
+    'minDurationValue': 'أطول من {value} د',
+    'minutes': '{value} د',
+    'selectedVideos': '{value} محدد',
+    'reapVideos': 'احصد {value} فيديو',
+    'listingVideos': 'جارٍ عرض الفيديوهات',
+    'loadMore': 'اعرض المزيد',
+    'noVideos': 'لا توجد فيديوهات مطابقة.',
+    'pauseQueue': 'أوقف الطابور مؤقتًا',
+    'resumeQueue': 'استأنف الطابور',
+    'queuePaused': 'الطابور متوقف مؤقتًا',
+    'queueResumesAt': 'بلغ حد الطلبات · يُستأنف في {value}',
+    'emptyQueue': 'الطابور فارغ.',
     'back': 'رجوع',
     'searchLink': 'افتح الرابط',
     'probing': 'جارٍ فحص الرابط',
@@ -246,6 +271,26 @@ class GStrings {
   };
 
   static const en = <String, String>{
+    'collection.channel': 'Channel',
+    'collection.playlist': 'Playlist',
+    'collection.search': 'Search results',
+    'latestLimit': 'Latest {value}',
+    'sinceDate': 'Since date',
+    'sinceValue': 'Since {value}',
+    'clearDate': 'Clear date',
+    'minDuration': 'Longer than',
+    'minDurationValue': 'Over {value} min',
+    'minutes': '{value} min',
+    'selectedVideos': '{value} selected',
+    'reapVideos': 'Reap {value} videos',
+    'listingVideos': 'Listing videos',
+    'loadMore': 'Load more',
+    'noVideos': 'No matching videos.',
+    'pauseQueue': 'Pause queue',
+    'resumeQueue': 'Resume queue',
+    'queuePaused': 'Queue paused',
+    'queueResumesAt': 'Rate limited · Resumes at {value}',
+    'emptyQueue': 'Queue is empty.',
     'back': 'Back',
     'searchLink': 'Open link',
     'probing': 'Checking link',
