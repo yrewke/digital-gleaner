@@ -45,9 +45,46 @@ jobs:
         with:
           channel: stable
           flutter-version: '3.50.0'
+      - name: Analyze and test all projects
+        shell: bash
+        run: |
+          for project in packages/gleaner_core packages/gleaner_engine packages/gleaner_ui app; do
+            (
+              cd "$project"
+              flutter pub get
+              flutter analyze --no-pub
+              flutter test --no-pub
+            )
+          done
+      - name: Cache Windows engine binaries
+        id: windows-engine-cache
+        uses: actions/cache@v5
+        with:
+          path: app/windows/engine/
+          key: windows-x64-engine-${{ hashFiles('packages/gleaner_engine/lib/src/pins.dart') }}
+      - name: Fetch Windows engine binaries
+        if: steps.windows-engine-cache.outputs.cache-hit != 'true'
+        working-directory: packages/gleaner_engine
+        shell: pwsh
+        run: |
+          flutter pub get
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dart run tool/fetch_windows_bins.dart ../../app/windows/engine
       - name: Build Windows debug app
         working-directory: app
         run: flutter build windows --debug
+      - name: Verify bundled Windows engine binaries
+        shell: pwsh
+        working-directory: app/build/windows/x64/runner/Debug
+        run: |
+          foreach ($file in 'engine/yt-dlp.exe', 'engine/qjs.exe') {
+            if (-not (Test-Path -LiteralPath $file -PathType Leaf)) {
+              throw "Missing bundled engine file: $file"
+            }
+          }
+          if (-not (Test-Path -LiteralPath 'engine/_internal' -PathType Container)) {
+            throw 'Missing bundled engine directory: engine/_internal'
+          }
       - uses: actions/upload-artifact@v7
         with:
           name: digital-gleaner-windows-debug
