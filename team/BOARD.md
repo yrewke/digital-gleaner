@@ -88,3 +88,7 @@ Owner of this file: the manager. Status values: `planned`, `ready`, `running`, `
 - 2026-12-04: Windows smoke reap through the real app passed (1c50601): probe 14 s, reap 31 s, "Me at the zoo", `en` transcript, 100 comments, JSON/MD/CSV match the contract. Hang fixed first (D-026). CI green on 1c50601 (run 47350901424); phone APK is its `app-arm64-v8a-debug.apk` artifact.
 - 2026-12-04: Ahmed: speed before size (D-028). Engine engineer has the speed task. Phone run adds A10 (no-JS path). Phone run waits on the ADB pairing code.
 - 2026-12-04: Queued after the phone run: brand check of the Gleaner brand kit and screens against the Digital Shadow skill `library/DECISIONS.md` ("UI elements"; "No binary digits in UI elements": no 0/1 strings, bit lines or bit effects in the UI). Write a Codex task for each gap.
+- 2026-12-04: Engine engineer hit its usage limit (resets 21:00 Dubai) mid speed task. Main session queued Codex task 013 to finish the no-JS-first path from its uncommitted diff and bundle Deno on Windows.
+- 2026-12-04: Codex started task 013.
+- 2026-12-04: Codex finished task 013: done. Report: team/reports/013.md
+- 2026-12-04: Manager reviewed 013 (607db9a, 4b962d8): no-JS-first YouTube path with one JS retry, bundled Deno v2.9.8 on Windows. Accepted with fixes: no JS retry after network or unsupported-link errors; restored the privacy note in `create.dart`; removed the duplicate A10 row. Engine 101/101. Logged D-029, D-030.

@@ -163,3 +163,15 @@ Columns: date, decision, why, alternatives, who decided, Ahmed review (Needs Ahm
 - **Why:** one YouTube call takes 43-57 s with QuickJS (D-027), and Android has QuickJS only.
 - **Follow-up:** the engine engineer reports each choice; the manager logs it here. The phone run measures the no-JS path (TEST-PLAN A10).
 - **Who:** Ahmed, through the main session. **Ahmed:** decided.
+
+### D-029 · 2026-12-04 · YouTube text: no-JS first, one JS retry
+- **Decision:** YouTube probes and reaps first run with `--extractor-args youtube:player_skip=js` and `--no-js-runtimes`. One retry with the JS path follows when the no-JS run fails, or when requested captions or comments are missing or empty. No retry after rate limit, cancel, network error or unsupported link (a JS run cannot fix them). All YouTube extractor args go in one `--extractor-args` value, because a second `youtube:` value replaces the first.
+- **Why:** measured 2026-12-04, Light reap, 3 videos x 2 runs, median: no JS 21 s, Deno 30 s, Node 33 s, QuickJS 64 s. Gleaner never downloads media, and only media formats need the JS player.
+- **Cost:** a video with no captions in the requested language, or with comments off, pays the no-JS run plus the JS run. Private and removed videos also retry once, in case the no-JS error is wrong.
+- **Check:** phone run A10 (QuickJS is Android's only runtime, so the no-JS gain is largest there).
+- **Who:** engine engineer (design and measurements), Codex task 013 (607db9a), manager review (retry list narrowed). **Ahmed:** decided speed first (D-028).
+
+### D-030 · 2026-12-04 · Windows bundles Deno v2.9.8 as the JS runtime
+- **Decision:** CI fetches the pinned Deno v2.9.8 x64 zip (SHA-256 in `pins.dart`) and ships `engine/deno.exe` with its MIT licence. Runtime order: bundled Deno, then Deno 2.3+ on PATH, then the bundled QuickJS. Replaces D-027 (deno only when the user has it).
+- **Why:** chosen by measurement: Deno 30 s against Node 33 s and QuickJS 64 s per Light reap. Bun was not measured. The Windows download grows by the Deno binary; Ahmed put speed before size (D-028).
+- **Who:** engine engineer (measurements), Codex task 013 (4b962d8), manager review. **Ahmed:** FYI.

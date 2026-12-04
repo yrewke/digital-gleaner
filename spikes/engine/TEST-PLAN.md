@@ -57,7 +57,6 @@ Build: take the CI artifact `app-arm64-v8a-debug.apk` (preferred), or in `app/` 
 | A8 | Background: start a long reap, switch to another app for 5 minutes, come back | Note only: did HiOS kill it? V1 queue is foreground-only, so a kill here is expected and must not corrupt anything (repeat the A5 checks). |
 | A9 | Error mapping: reap a private video and a non-existent video id | Shown as unavailable, not as unknown. Copy the stderr from logcat into the notes if wording differs from `test/fixtures/stderr_samples.json`. |
 | A10 | No-JS timing (needs task 013 in the APK: YouTube tries `player_skip=js` first, JS retry only when the result fails or is short). Reap with Light: `jNQXAC9IVRw`, `aircAruvnKk`, `kJQP7kiw5Fk`, twice each, stopwatch from Reap to done. | All three finish with title, description, chapters (aircAruvnKk: 12), `en` transcript and 100 comments. Compare with phase 1 check 3 (QuickJS path) and the laptop medians (Light reap total: no JS 21 s, deno 30 s, QuickJS 64 s). If a reap takes about twice its sibling's time, the JS retry probably ran: note which video. |
-| A10 | Speed (D-028): if the engine speed task has landed, repeat A2 on the no-JS path (`--extractor-args youtube:player_skip=js`, or the engine's own switch for it) | Same title, description, `en` transcript and comments as A2. Record probe time and time to done next to the A2 times. Note any missing field or new warning. If captions are missing on the no-JS path, record it: that decides whether the phone keeps the JS path. |
 
 ## Windows
 

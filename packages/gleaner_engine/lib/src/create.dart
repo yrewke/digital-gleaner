@@ -14,7 +14,10 @@ import 'updater.dart';
 ///
 /// Android: needs nothing; folders come from the plugin.
 /// Windows: [dataDir] (app support folder) and [bundledYtDlp] (the yt-dlp.exe
-/// shipped with the app) are required. Deno is preferred over QuickJS.
+/// shipped with the app) are required. JS runtime order: bundled deno.exe,
+/// then a deno 2.3+ on PATH, then qjs.exe next to [bundledYtDlp] (checked
+/// against the pinned hash). Nothing is fetched at start (privacy rule); a
+/// missing qjs.exe is fetched only when the user runs update().
 Future<YtDlpEngine> createEngine({String? dataDir, String? bundledYtDlp}) async {
   final engine = await _create(dataDir, bundledYtDlp);
   await engine.recover();

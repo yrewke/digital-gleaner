@@ -22,8 +22,13 @@ import 'updater.dart';
 /// Known public video used by the smoke test ("Me at the zoo").
 const smokeVideo = 'https://www.youtube.com/watch?v=jNQXAC9IVRw';
 
-bool _canRetryWithJs(GleanerError error) =>
-    error.code != ErrorCode.rateLimited && error.code != ErrorCode.cancelled;
+// A JS retry cannot fix these; retrying only doubles the wait.
+bool _canRetryWithJs(GleanerError error) => !const {
+      ErrorCode.rateLimited,
+      ErrorCode.cancelled,
+      ErrorCode.network,
+      ErrorCode.unsupportedLink,
+    }.contains(error.code);
 
 /// Reaped ids, one `platform id` per line, for [ListRequest.skipReaped].
 final class ReapArchive {
