@@ -1,6 +1,8 @@
 # Engine spike test plan (P0-B)
 
-Owner: engine engineer. Status 2026-12-04: Windows shell run done (results in `REPORT.md`). Spike app code written; app not yet built or run on either platform (tonight's mode: no builds, no phone).
+Owner: engine engineer. Status 2026-12-04: Windows shell run done (results in `REPORT.md`). gleaner_engine unit tests pass (94). Spike app and real app not yet run on the phone.
+
+Order on the phone: phase 1 (spike app, proves yt-dlp runs), then phase 2 (real app, proves the engine under phone conditions). One build at a time on the laptop.
 
 ## What the spike must prove
 
@@ -36,6 +38,24 @@ Things to watch:
 - `init` time on first start (unzips Python, about 30 MB).
 - Whether the bundled yt-dlp 2025.11.12 still passes check 3 before the update (tells us how fast a stale build breaks).
 - If YouTube fails with "Sign in to confirm you're not a bot" or format/PO token warnings: note the exact `-v` lines. Text calls do not need media formats, so missing formats are not a failure.
+- Press "Run all" a second time without closing the app. Compare check 3 times between run 1 and run 2: the difference is the `--cache-dir` gain (warm player JS cache).
+- In the logcat, look for any `ffmpeg` warning (the library passes `--ffmpeg-location` to a file that may not exist). Text-only calls should not need it; note any warning.
+
+## Android phase 2: real app (`app/`, package `com.irewak.digital_gleaner`)
+
+Build: in `app/`, `flutter build apk --debug --target-platform android-arm64`, then `adb install -r build/app/outputs/flutter-apk/app-debug.apk`. Logs: `adb logcat -s flutter`.
+
+| # | Step | Pass when |
+|---|---|---|
+| A1 | First start, then Settings or diagnostics: engine status | `ready: true`, version `2025.11.12` (bundled), `jsRuntimeOk: true`. Note first-start time (Python unpack). |
+| A2 | Paste `https://www.youtube.com/watch?v=jNQXAC9IVRw`, reap with defaults | Title, description, `en` transcript, comments, chapters arrive; progress shows comment counts. |
+| A3 | Paste a TikTok video link, reap | Title and description arrive; no transcript is not an error. |
+| A4 | Cancel: start a reap of a video with 5k+ comments, press cancel after the comment counter starts | Reap ends within 5 s. Record the seconds. `adb shell run-as com.irewak.digital_gleaner ls cache/reaps` shows no `reap-*` folder. |
+| A5 | Kill mid-reap: start the same reap, then `adb shell am force-stop com.irewak.digital_gleaner`. Reopen the app. | After reopen, `ls cache/reaps` (as in A4) is empty. `adb shell ps -A \| grep -i python` shows no python process left. The video is not marked reaped; reaping again works. |
+| A6 | Update: run the engine update from the app | Moves to the latest stable, smoke test passes, status shows the new version and `previousVersion: bundled`. A2 again works. |
+| A7 | Kill mid-update: roll back (diagnostics), start update, `am force-stop` during "installing". Reopen. | `adb shell run-as com.irewak.digital_gleaner ls files/gleaner_engine` shows no `pending` file. Status shows the version from before the update; A2 works. (Timing is hard; try twice, note if never hit.) |
+| A8 | Background: start a long reap, switch to another app for 5 minutes, come back | Note only: did HiOS kill it? V1 queue is foreground-only, so a kill here is expected and must not corrupt anything (repeat the A5 checks). |
+| A9 | Error mapping: reap a private video and a non-existent video id | Shown as unavailable, not as unknown. Copy the stderr from logcat into the notes if wording differs from `test/fixtures/stderr_samples.json`. |
 
 ## Windows
 
