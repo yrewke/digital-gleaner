@@ -97,3 +97,4 @@ Owner of this file: the manager. Status values: `planned`, `ready`, `running`, `
 - 2026-12-04: Engine backlog closed (f83b745, 4320a8b, c0a1729), reviewed. D-033: keep two runs per reap (fold measured slower); D-032 comment check fixed. Engine 103/103.
 - 2026-12-04: Codex started task 014.
 - 2026-12-04: Manager queued task 014 (brand UI elements: stepped buttons with key hints, cursor selection, corner ticks, stepped toggle, tabs with counts, typewriter, count-up banner, type-to-confirm, badges, no-binary test). Next in order: 015 Windows release zip, 016 accessibility and RTL, 017 user README.
+- 2026-12-04: Owner rule: spend Codex quota, save Claude's. Queued 015-025 back to back; Codex reviews in batches (018, 025); manager reviews and pushes per batch. Runner set to reasoning effort high (takes effect on the next runner start).
