@@ -48,6 +48,13 @@ Rules every adapter keeps:
 - Text only: the engine never requests video, audio or image downloads and never runs FFmpeg. Thumbnails are URLs.
 - Network only to the source platform, plus `sendsDataTo` hosts of options the user turned on.
 
+Engine decisions from the P0-B spike (`spikes/engine/REPORT.md`, 2026-12-04):
+- Dart owns argument building, JSON parsing, error mapping and progress parsing (pure, testable). Kotlin and the Windows runner only start the process and stream stdout/stderr lines.
+- One Dart updater for both platforms (not the youtubedl-android updater): download, `SHA2-256SUMS` check, install into `versions/<tag>`, smoke test, keep the previous version, roll back on failure.
+- Windows uses the onedir `yt-dlp_win.zip` build (faster start). Android uses youtubedl-android 0.18.1 with bundled QuickJS.
+- `transcriptLangs` map to exact language codes only (`orig` = the video's original track, e.g. `en-orig`). Never wildcards like `en.*`: they pull translated tracks and trigger HTTP 429.
+- Calls are slow on weak hardware (14 to 60 s per call on the dev laptop). The UI must show progress from the first second and never block on `probe`.
+
 ## 3. Requests
 
 `ReapSettings` is the user's choice for one video. The video page, share sheet and queue all use it, and settings store a default one.

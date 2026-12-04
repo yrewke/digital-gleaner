@@ -34,3 +34,5 @@ Follow "Tonight's mode" in `TEAM.md`: write code and tests, but do not run `flut
 ## Report
 
 Short report: files, design differences, anything left undone.
+
+Write the report in English (TEAM.md rule 8), not Arabic.

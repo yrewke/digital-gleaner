@@ -5,9 +5,9 @@ Owner of this file: the manager. Status values: `planned`, `ready`, `running`, `
 | ID | Task | Owner | Depends on | Status |
 |---|---|---|---|---|
 | P0-A | Contracts: `docs/CONTRACTS.md`, Dart interfaces for core and engine, data model, option registry shape | Manager | none | review (draft v1 in `docs/`; moves to `packages/` after 001) |
-| P0-B | Engine spike: yt-dlp from Flutter on the Android phone and on Windows (YouTube info, transcript, comments) | Engine engineer | none | planned |
-| 001 | Repo skeleton: three packages and the app shell, analysis options, CI for Android and Windows | Codex | none | running |
-| 002 | Brand kit in `gleaner_ui`: tokens, fonts, pixel basket and progress animation, base components | Codex | 001 | ready (queued after 001) |
+| P0-B | Engine spike: yt-dlp from Flutter on the Android phone and on Windows (YouTube info, transcript, comments) | Engine engineer | none | review (Windows passed; Android written, runs on the phone with Ahmed) |
+| 001 | Repo skeleton: three packages and the app shell, analysis options, CI for Android and Windows | Codex | none | done (reviewed; landed inside f17dfdc) |
+| 002 | Brand kit in `gleaner_ui`: tokens, fonts, pixel basket and progress animation, base components | Codex | 001 | running |
 | 003 | Core: contracts into package, VTT parser, comment tree, exporters, fake engine | Codex | 001, P0-A | ready |
 | 004 | Core: foreground queue, settings, history | Codex | 003 | ready |
 | 005 | UI strings, service scope, app shell, share intent | Codex | 002, 004 | ready |
@@ -15,6 +15,7 @@ Owner of this file: the manager. Status values: `planned`, `ready`, `running`, `
 | 007 | Screens: collection page, queue | Codex | 006 | ready |
 | 008 | Screens: result, export sheet | Codex | 006 | ready |
 | 009 | Screens: settings, about and diagnostics, advanced options | Codex | 006 | ready |
+| E-1 | `gleaner_engine`: Dart arg builder, parsers, error map, desktop runner, Android bridge, updater | Engine engineer | P0-B, 003 | running |
 | T-1 | Contract tests for core models and pack format (written, run on 2026-12-04) | Manager | 003 | planned |
 
 ## Log
@@ -25,3 +26,13 @@ Owner of this file: the manager. Status values: `planned`, `ready`, `running`, `
 - 2026-12-03: Task 002 (brand kit) written as ready; runner takes it after 001. Tonight's mode: write code, no test or build runs.
 - 2026-12-03: Engine interface moved into `gleaner_core` (pure Dart) so queue, UI and tests use `FakeGleanerEngine`; adapters stay in `gleaner_engine`. Contract sent to the engine engineer.
 - 2026-12-03: Tasks 003 to 009 queued back to back (owner order: keep the runner busy tonight). Manager reviews each report as it lands and patches later tasks if needed.
+- 2026-12-03: Codex finished task 001: failed. Report: team/reports/001.md
+- 2026-12-03: Laptop shut down for the night. Runner stopped; task 001 reset to ready (partial files may exist; Codex should check and continue). Resume: bash team/codex-queue.sh from the repo root with Flutter on PATH.
+- 2026-12-03: Codex started task 001.
+- 2026-12-04: Resumed after restart. Task 001 reset to ready with a note about partial work. Runner restarted with stdin closed.
+- 2026-12-04: Codex started task 001.
+- 2026-12-04: Codex finished task 001: done. Report: team/reports/001.md
+- 2026-12-04: Codex started task 002.
+- 2026-12-04: Laptop restart. Runner fixed by the main session (stdin from /dev/null); 001 rerun and done. Manager reviewed 001: skeleton, CI and README fine; files landed inside the engine spike commit f17dfdc; report was in Arabic (later tasks now require English).
+- 2026-12-04: P0-B: Windows passed (yt-dlp 2026.11.23, SHA checked, YouTube info, VTT, 100 comments, TikTok). Android spike app written, not yet run (tonight's mode). Engine engineer agreed the interface and starts `packages/gleaner_engine`.
+- 2026-12-04: Manager contract tests written (`docs/contracts/gleaner_core/test/contract_test.dart`, task 003 copies them).
