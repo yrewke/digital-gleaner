@@ -9,8 +9,8 @@ Owner of this file: the manager. Status values: `planned`, `ready`, `running`, `
 | 001 | Repo skeleton: three packages and the app shell, analysis options, CI for Android and Windows | Codex | none | done (reviewed; landed inside f17dfdc) |
 | 002 | Brand kit in `gleaner_ui`: tokens, fonts, pixel basket and progress animation, base components | Codex | 001 | done (reviewed; 48840b3, 912bf6d) |
 | 003 | Core: contracts into package, VTT parser, comment tree, exporters, fake engine | Codex | 001, P0-A | done (reviewed; 617dc35) |
-| 004 | Core: foreground queue, settings, history | Codex | 003 | running |
-| 005 | UI strings, service scope, app shell, share intent | Codex | 002, 004 | ready |
+| 004 | Core: foreground queue, settings, history | Codex | 003 | done (reviewed; 5b1f2b6) |
+| 005 | UI strings, service scope, app shell, share intent | Codex | 002, 004 | running |
 | 006 | Screens: home, share sheet, video page, preset sheet | Codex | 005 | ready |
 | 007 | Screens: collection page, queue | Codex | 006 | ready |
 | 008 | Screens: result, export sheet | Codex | 006 | ready |
@@ -52,3 +52,6 @@ Owner of this file: the manager. Status values: `planned`, `ready`, `running`, `
 - 2026-12-04: Codex started task 004.
 - 2026-12-04: Manager reviewed 003 (617dc35): contract copied unchanged, VTT rolling-duplicate logic, comment tree, exporters, fake engine with quickSummary. Accepted. Contract question answered with `VideoSummary.commentCount` (252d53d). Drafts in `docs/contracts/` removed; `packages/gleaner_core` is the source of truth.
 - 2026-12-04: Engine maps `commentCount` (dffd8c8, 61ac795). yt-dlp quirk: with --write-comments, `comment_count` becomes the fetched count, so the reap takes the total from comment page lines ("X/~Y") and falls back to `comment_count`. Engine signatures match core; ready for the first test run.
+- 2026-12-04: Codex finished task 004: done. Report: team/reports/004.md
+- 2026-12-04: Codex started task 005.
+- 2026-12-04: Manager reviewed 004 (5b1f2b6): queue backoff 1, 2, 4 ... 60 min, network retries 3, 5 to 10 s spacing, engineBroken pauses all, restore turns running into waiting; settings with `originalLanguageOnly`, `FontMode`, `ThemeChoice`; history. Accepted.
