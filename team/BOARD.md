@@ -18,9 +18,9 @@ Owner of this file: the manager. Status values: `planned`, `ready`, `running`, `
 | E-1 | `gleaner_engine`: Dart arg builder, parsers, error map, desktop runner, Android bridge, updater | Engine engineer | P0-B, 003 | review (9a5b115; compiles after 003) |
 | 010 | CI: bundle yt-dlp onedir and QuickJS into the Windows build | Codex | E-1 fetch script | done (reviewed; 35921c1) |
 | 011 | App: hold queue in background, keep screen awake while reaping, queue notice | Codex | 007, 009 | done (reviewed; a0af9dc) |
-| 012 | Export sheet builds bytes in a background isolate | Codex | 008 | running |
-| T-1 | Contract tests for core models and pack format | Manager | 003 | done (written; first run with Ahmed) |
-| T-2 | App flow integration test: paste, reap, result, export, lifecycle hold | Manager | 011 | done (written; first run with Ahmed) |
+| 012 | Export sheet builds bytes in a background isolate | Codex | 008 | done (reviewed; 5c0fd71) |
+| T-1 | Contract tests for core models and pack format | Manager | 003 | done (passes, 48/48 core) |
+| T-2 | App flow integration test: paste, reap, result, export, lifecycle hold | Manager | 011 | done (passes; 992fbb6) |
 
 ## Log
 
@@ -82,3 +82,6 @@ Owner of this file: the manager. Status values: `planned`, `ready`, `running`, `
 - 2026-12-04: Codex started task 012.
 - 2026-12-04: Manager reviewed 011 (a0af9dc): lifecycle hold, wakelock_plus 1.8.2 (BSD-3-Clause), notices, collection page 50/500 limits, restored done items open from history. Accepted. Manager added a wakelock test hook to `DigitalGleanerApp` and wrote `app/test/flow_test.dart` (T-2).
 - 2026-12-04: Codex finished task 012: done. Report: team/reports/012.md
+- 2026-12-04: Testing mode (owner order). Codex 012 reviewed and accepted (5c0fd71).
+- 2026-12-04: core: analyze 6 infos, tests 48/48. engine: 2 analyze errors and 1 test failure fixed (1759268), tests 94/94. ui: 6 test failures, all test timing, fixed (ab83ac2), tests 54/54. app: 3 test problems, all test-side, fixed (992fbb6), tests 5/5. No product code changed. Infos left: deprecated `material.dart` import (Flutter 3.47 moved Material to `material_ui`), not urgent.
+- 2026-12-04: Windows bins fetched (yt-dlp 2026.11.23, QuickJS-ng v0.18.0, SHA checked). Windows debug build running.
