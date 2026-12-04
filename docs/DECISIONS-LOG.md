@@ -86,11 +86,12 @@ Columns: date, decision, why, alternatives, who decided, Ahmed review (Needs Ahm
 - **Why:** youtubedl-android runs Python and QuickJS as extracted native files.
 - **Who:** manager. **Ahmed:** FYI.
 
-### D-016 · 2026-12-04 · youtubedl-android is GPL-3.0 · **Needs Ahmed**
+### D-016 · 2026-12-04 · youtubedl-android is GPL-3.0 · **Closed: Ahmed chose GPL-3.0**
 - **Fact:** the Android engine depends on youtubedl-android 0.18.1, licensed GPL-3.0. Linked into the APK, it very likely makes the Android app GPL-3.0. yt-dlp binaries also bundle GPL-2.0+, LGPL and MPL-2.0 parts (texts shipped in `packages/gleaner_engine/licenses/`).
 - **Conflict to know:** a non-commercial licence adds a restriction that GPL-3.0 does not allow. So a non-commercial licence for the Android app is very likely incompatible with youtubedl-android. Options: (A) GPL-3.0 for the Android build, (B) replace youtubedl-android with our own Python + yt-dlp bundle (large job, and yt-dlp's bundled GPL parts still need care), (C) legal advice.
 - **Team action meanwhile:** code stays licence-neutral (no licence file added); no new GPL dependency without a log entry here.
-- **Who:** engine engineer found it; Ahmed decides.
+- **Who:** engine engineer found it; Ahmed decided.
+- **Resolution (Ahmed, 2026-12-04):** Digital Gleaner is licensed GPL-3.0-or-later. Gleaner stays a separate app from Digital Shadow and talks to it only through the local protocol, so Digital Shadow's licence remains a free choice. Copyleft dependencies are allowed for Gleaner; each one is still logged here. Done: `LICENSE` (canonical GPL-3.0 text) and `NOTICE` at the repo root; README licence section; About screen shows the licence (task 009). No per-file headers: the root `LICENSE` and `NOTICE` cover the repository, and they keep files short (standard practice for GPL projects that use a notice file).
 
 ### D-017 · 2026-12-04 · Team autonomy while Ahmed is away
 - **Decision:** manager and engine engineer decide technical and design questions within TEAM.md and GLEANER.md; each decision is logged here. Licence and scope stay with Ahmed.
@@ -115,3 +116,9 @@ Columns: date, decision, why, alternatives, who decided, Ahmed review (Needs Ahm
 - **Alternatives:** foreground service with a notification (rejected: V1 rule "no foreground service or notification", and later-version scope); HiOS battery-exemption prompt (rejected: upfront permission prompt); cancel the active reap on leave (rejected: wastes work already done).
 - **Who:** manager (engine risk found by the engine engineer). **Ahmed:** Review.
 - **Built in:** `ReapQueue.setHeld` (manager, core) and Codex task 011 (app).
+
+### D-021 · 2026-12-04 · Licence notices without per-file headers
+- **Decision:** repository licence is stated by root `LICENSE` + `NOTICE` and the README; source files carry no headers. "GPL-3.0-or-later" wording, as the GPL's own "How to apply" text suggests.
+- **Why:** headers in hundreds of generated and hand-written files add noise; the notice file plus LICENSE is a common and sufficient practice.
+- **Alternatives:** SPDX header (`// SPDX-License-Identifier: GPL-3.0-or-later`) in every Dart file (easy to add later with one script if Ahmed prefers); "GPL-3.0-only" (rejected: "or later" keeps compatibility with future GPL versions; Ahmed may change it).
+- **Who:** manager. **Ahmed:** Review ("or later" vs "only").

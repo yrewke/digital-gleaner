@@ -63,3 +63,6 @@ Owner of this file: the manager. Status values: `planned`, `ready`, `running`, `
 - 2026-12-04: Codex started task 007.
 - 2026-12-04: D-020: long reaps on the phone. Manager added `ReapQueue.setHeld` (transient hold, test in queue_test.dart); Codex task 011 wires app lifecycle and wakelock.
 - 2026-12-04: Manager reviewed 006 (0e448ac): home uses quickSummary then probe, video page reaps through the queue, share sheet probes, preset sheet; widget tests RTL/LTR. Accepted.
+- 2026-12-04: Codex finished task 007: done. Report: team/reports/007.md
+- 2026-12-04: Codex started task 008.
+- 2026-12-04: Ahmed decided D-016: Digital Gleaner is GPL-3.0 (separate app from Digital Shadow, local protocol only). Manager added `LICENSE`, `NOTICE`, README section; task 009 About screen shows the licence; D-021 logged (no per-file headers, "or later" wording for Ahmed's review).

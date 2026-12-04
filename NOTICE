@@ -1,0 +1,24 @@
+Digital Gleaner (الحاصد الرقمي)
+Copyright (C) 2026 Ahmed Mudawi. Built under IREWAK.
+
+This program is free software: you can redistribute it and/or modify it
+under the terms of the GNU General Public License as published by the Free
+Software Foundation, either version 3 of the License, or (at your option)
+any later version.
+
+This program is distributed in the hope that it will be useful, but WITHOUT
+ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
+FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for
+more details. You should have received a copy of the GNU General Public
+License along with this program (the LICENSE file). If not, see
+<https://www.gnu.org/licenses/>.
+
+Third-party components keep their own licences:
+- Engine (yt-dlp, its bundled parts, youtubedl-android, Python, QuickJS-ng):
+  packages/gleaner_engine/licenses/
+- Fonts: packages/gleaner_ui/assets/fonts/licenses/
+- Dart and Flutter packages: listed in each pubspec.yaml; their licences are
+  shown in the app's About screen through Flutter's licence registry.
+
+Digital Gleaner is a separate program from Digital Shadow. The two talk only
+through a local network protocol.

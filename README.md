@@ -31,3 +31,7 @@ foreach ($project in 'packages/gleaner_core', 'packages/gleaner_engine', 'packag
 ```
 
 The tests run without a phone or emulator.
+
+## Licence
+
+Digital Gleaner is free software under the GNU General Public License, version 3 or (at your option) any later version. See `LICENSE` and `NOTICE`. Third-party licences: `packages/gleaner_engine/licenses/` and `packages/gleaner_ui/assets/fonts/licenses/`.
