@@ -87,3 +87,4 @@ Owner of this file: the manager. Status values: `planned`, `ready`, `running`, `
 - 2026-12-04: Windows bins fetched (yt-dlp 2026.11.23, QuickJS-ng v0.18.0, SHA checked). Windows debug build running.
 - 2026-12-04: Windows smoke reap through the real app passed (1c50601): probe 14 s, reap 31 s, "Me at the zoo", `en` transcript, 100 comments, JSON/MD/CSV match the contract. Hang fixed first (D-026). CI green on 1c50601 (run 47350901424); phone APK is its `app-arm64-v8a-debug.apk` artifact.
 - 2026-12-04: Ahmed: speed before size (D-028). Engine engineer has the speed task. Phone run adds A10 (no-JS path). Phone run waits on the ADB pairing code.
+- 2026-12-04: Queued after the phone run: brand check of the Gleaner brand kit and screens against the Digital Shadow skill `library/DECISIONS.md` ("UI elements"; "No binary digits in UI elements": no 0/1 strings, bit lines or bit effects in the UI). Write a Codex task for each gap.
