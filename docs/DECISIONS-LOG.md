@@ -1,0 +1,97 @@
+# Decisions log
+
+Owner of this file: the manager. Every technical or design decision the team makes while Ahmed is away goes here, newest last. Ahmed reviews the whole log at the end.
+
+Two areas stay with Ahmed and are never decided by the team: the licence, and anything that changes the product scope (text only, no video). Entries that touch them are marked **Needs Ahmed**.
+
+Columns: date, decision, why, alternatives, who decided, Ahmed review (Needs Ahmed = must decide; Review = please look; FYI = no action).
+
+## Entries
+
+### D-001 · 2026-12-03 · Engine interface lives in `gleaner_core`
+- **Decision:** `GleanerEngine` and `OptionEntry` are defined in pure-Dart `gleaner_core`; `gleaner_engine` holds only adapters, the registry entries and the updater.
+- **Why:** the queue, UI and tests run against `FakeGleanerEngine` without Flutter or yt-dlp; Digital Shadow can depend on core alone.
+- **Alternatives:** interface inside `gleaner_engine` (forces every consumer to pull the plugin).
+- **Who:** manager. **Ahmed:** FYI.
+
+### D-002 · 2026-12-03 · Advanced options: specs in core, flags in engine
+- **Decision:** `OptionSpec` (no flags) in core; `OptionEntry(spec, toArgs)` list in the engine. UI renders from `engine.options`.
+- **Why:** TEAM.md rules 2 and 3: a yt-dlp change touches only the engine; a new option is one entry.
+- **Alternatives:** flags in the spec (leaks yt-dlp into UI types).
+- **Who:** manager. **Ahmed:** FYI.
+
+### D-003 · 2026-12-03 · One error type, one progress stream
+- **Decision:** only `GleanerError(code, …)` leaves the engine; reap progress is `ReapProgress` events ending in `ReapDone`. `detail` holds raw yt-dlp text for diagnostics only.
+- **Why:** UI maps a small enum to text; yt-dlp wording can change freely.
+- **Alternatives:** exception hierarchy per case (more types, same information).
+- **Who:** manager. **Ahmed:** FYI.
+
+### D-004 · 2026-12-03 · Pack formats
+- **Decision:** JSON with `_note_for_ai` first, keys never dropped, times in seconds; CSV per owner columns, UTF-8 BOM, every field quoted, CRLF; Markdown layout in CONTRACTS.md 5.3; file names `<title> [<id>].<ext>` or `gleaner-pack-<date>-<time>.<ext>`.
+- **Why:** GLEANER.md rules plus predictable parsing by code and AI.
+- **Alternatives:** times as `hh:mm:ss` strings in JSON/CSV (harder to compute with).
+- **Who:** manager. **Ahmed:** Review.
+
+### D-005 · 2026-12-03 · Queue and pacing live in core
+- **Decision:** `ReapQueue` in core: one at a time, 5 to 10 s between videos, rate-limit backoff 1, 2, 4 … 60 min, 3 network retries, `engineBroken` pauses all, state persisted.
+- **Why:** GLEANER.md rate-limit rules, testable with fake clock and engine.
+- **Alternatives:** pacing inside the engine (harder to test, mixes concerns).
+- **Who:** manager (spec), Codex (code). **Ahmed:** FYI.
+
+### D-006 · 2026-12-04 · CSV extra types and transcript languages
+- **Decision:** CSV `chapter` and `live_chat` rows when those options are on; transcripts default to original + English, switch "Original language only".
+- **Who:** Ahmed (decided). **Ahmed:** done.
+
+### D-007 · 2026-12-04 · One Dart updater for both platforms
+- **Decision:** not the youtubedl-android updater. Download, `SHA2-256SUMS` check, install into `versions/<tag>`, smoke test, keep previous, roll back on failure.
+- **Why:** the library updater has no hash check, deletes the old version first, and has no smoke test or rollback (TEAM.md rule 2 requires rollback).
+- **Alternatives:** library updater on Android plus our own on Windows.
+- **Who:** engine engineer, approved by manager. **Ahmed:** FYI.
+
+### D-008 · 2026-12-04 · Windows uses the onedir `yt-dlp_win.zip` build
+- **Why:** starts in 4 to 7 s versus 9 s for the onefile exe on the dev laptop.
+- **Alternatives:** onefile `yt-dlp.exe` (simpler file, slower start).
+- **Who:** engine engineer, approved by manager. **Ahmed:** FYI.
+
+### D-009 · 2026-12-04 · QuickJS as YouTube JS runtime on Windows
+- **Decision:** ship pinned QuickJS-ng `qjs.exe` (MIT) beside yt-dlp; pass `--js-runtimes quickjs:<path>`.
+- **Who:** Ahmed (approved). **Ahmed:** done.
+
+### D-010 · 2026-12-04 · No network at app start
+- **Decision:** a missing or changed `qjs.exe` makes the engine run degraded and report `jsRuntimeOk = false`; it is fetched only inside `update()`, which the user starts.
+- **Why:** GLEANER.md privacy: nothing leaves without a user action; network only to the source platform.
+- **Alternatives:** silent fetch at start (faster recovery, breaks the privacy rule).
+- **Who:** manager. **Ahmed:** FYI.
+
+### D-011 · 2026-12-04 · Exact transcript tracks only
+- **Decision:** never `--sub-langs` wildcards; `orig` = original track, `en` = manual English or the single auto-translation; English original fetched once; missing English = warning, not failure.
+- **Why:** `en.*` pulled every translated track and caused HTTP 429 in the spike.
+- **Who:** engine engineer, approved by manager. **Ahmed:** FYI.
+
+### D-012 · 2026-12-04 · Reap stage order is free between `info` and `done`
+- **Why:** yt-dlp fetches comments during extraction, before transcripts. UI marks a stage done when a later one starts.
+- **Who:** engine engineer, approved by manager. **Ahmed:** FYI.
+
+### D-013 · 2026-12-04 · `quickSummary(url)` added to the engine
+- **Decision:** offline id + thumbnail URL from the link, shown while the 14 to 31 s probe runs.
+- **Why:** a single-video probe cannot be made faster with `--flat-playlist`.
+- **Who:** manager, built by engine engineer. **Ahmed:** FYI.
+
+### D-014 · 2026-12-04 · Platform comment total
+- **Decision:** `VideoSummary.commentCount` holds the platform total, read from yt-dlp comment page lines because `--write-comments` overwrites `comment_count` with the fetched count. Markdown shows "reaped of total".
+- **Who:** manager and engine engineer. **Ahmed:** FYI.
+
+### D-015 · 2026-12-04 · Android build settings
+- **Decision:** `app/android` minSdk 24 and `jniLibs.useLegacyPackaging = true`.
+- **Why:** youtubedl-android runs Python and QuickJS as extracted native files.
+- **Who:** manager. **Ahmed:** FYI.
+
+### D-016 · 2026-12-04 · youtubedl-android is GPL-3.0 · **Needs Ahmed**
+- **Fact:** the Android engine depends on youtubedl-android 0.18.1, licensed GPL-3.0. Linked into the APK, it very likely makes the Android app GPL-3.0. yt-dlp binaries also bundle GPL-2.0+, LGPL and MPL-2.0 parts (texts shipped in `packages/gleaner_engine/licenses/`).
+- **Conflict to know:** a non-commercial licence adds a restriction that GPL-3.0 does not allow. So a non-commercial licence for the Android app is very likely incompatible with youtubedl-android. Options: (A) GPL-3.0 for the Android build, (B) replace youtubedl-android with our own Python + yt-dlp bundle (large job, and yt-dlp's bundled GPL parts still need care), (C) legal advice.
+- **Team action meanwhile:** code stays licence-neutral (no licence file added); no new GPL dependency without a log entry here.
+- **Who:** engine engineer found it; Ahmed decides.
+
+### D-017 · 2026-12-04 · Team autonomy while Ahmed is away
+- **Decision:** manager and engine engineer decide technical and design questions within TEAM.md and GLEANER.md; each decision is logged here. Licence and scope stay with Ahmed.
+- **Who:** Ahmed (instruction via the main session). **Ahmed:** done.
