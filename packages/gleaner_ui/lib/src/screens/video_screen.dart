@@ -334,6 +334,13 @@ class _VideoReapPanelState extends State<VideoReapPanel> {
         ),
         GStages(stages: states.values.toList()),
         GBar(fraction: fraction),
+        if (item.status == QueueStatus.waiting ||
+            item.status == QueueStatus.running)
+          Text(
+            strings.t('queue.keepOpen'),
+            style: Theme.of(context).textTheme.bodySmall
+                ?.copyWith(color: GTokens.of(context).a1),
+          ),
       ],
     );
   }

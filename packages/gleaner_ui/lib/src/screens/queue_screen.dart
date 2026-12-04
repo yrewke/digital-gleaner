@@ -43,9 +43,24 @@ class _QueueScreenState extends State<QueueScreen> {
     }
   }
 
+  Object? _resultFor(QueueItem item, ReapHistory history) {
+    if (item.status != QueueStatus.done) return null;
+    if (item.reap case final reap?) return reap;
+    final video = item.video;
+    return history.entries
+        .where(
+          (entry) =>
+              entry.videoSummary.id == video.id &&
+              entry.videoSummary.platform == video.platform &&
+              entry.savedPaths.isNotEmpty,
+        )
+        .firstOrNull;
+  }
+
   @override
   Widget build(BuildContext context) {
-    final queue = GleanerScope.of(context).queue;
+    final services = GleanerScope.of(context);
+    final queue = services.queue;
     final strings = GStrings.of(context);
     return Scaffold(
       body: SafeArea(
@@ -117,6 +132,11 @@ class _QueueScreenState extends State<QueueScreen> {
                         subtitle:
                             '${strings.formatNumber(pending)} ${strings.t('fqN')}',
                       ),
+                      Text(
+                        strings.t('queue.keepOpen'),
+                        style: Theme.of(context).textTheme.bodySmall
+                            ?.copyWith(color: GTokens.of(context).a1),
+                      ),
                       if (error != null)
                         Semantics(
                           liveRegion: true,
@@ -135,6 +155,7 @@ class _QueueScreenState extends State<QueueScreen> {
                                   return _QueueRow(
                                     key: ValueKey(item.id),
                                     item: item,
+                                    result: _resultFor(item, services.history),
                                     resumesAt:
                                         state.pausedUntil[item
                                                 .error
@@ -186,11 +207,13 @@ class _QueueRow extends StatelessWidget {
     required this.item,
     required this.resumesAt,
     required this.onRetry,
+    required this.result,
   });
 
   final QueueItem item;
   final DateTime? resumesAt;
   final VoidCallback? onRetry;
+  final Object? result;
 
   @override
   Widget build(BuildContext context) {
@@ -198,7 +221,6 @@ class _QueueRow extends StatelessWidget {
     final type = Theme.of(context).textTheme;
     final muted = type.bodySmall?.copyWith(color: GTokens.of(context).a1);
     final video = item.video;
-    final result = item.reap;
     final status = item.status;
     final progress = item.progress;
     final error = item.error?.code;
@@ -234,11 +256,11 @@ class _QueueRow extends StatelessWidget {
             : strings.error(error),
     };
     return InkWell(
-      onTap: status == QueueStatus.done && result != null
-          ? () =>
+      onTap: result == null
+          ? null
+          : () =>
                 Navigator.of(context)
-                    .pushNamed<void>('/result', arguments: result)
-          : null,
+                    .pushNamed<void>('/result', arguments: result),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: GTokens.space8),
         child: Row(

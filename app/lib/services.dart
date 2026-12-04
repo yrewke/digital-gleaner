@@ -25,7 +25,8 @@ Future<GleanerServices> createServices(
   final queue = ReapQueue(engine: observedEngine, store: store);
   await settings.load();
   await history.load();
-  await queue.load();
+  // Wait for the lifecycle observer before dispatching restored work.
+  await queue.setHeld(true);
   return GleanerServices(
     engine: engine ?? observedEngine,
     settings: settings,

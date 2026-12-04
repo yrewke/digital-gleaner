@@ -19,6 +19,7 @@ void main() {
     final keys = [
       ...optionAliases.keys,
       'opt.translate_to.hint',
+      'queue.keepOpen',
       for (final code in ErrorCode.values) 'err.${code.name}',
       for (final code in WarningCode.values) 'warn.${code.name}',
     ];

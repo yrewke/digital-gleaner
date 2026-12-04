@@ -24,12 +24,15 @@ class CollectionScreen extends StatefulWidget {
 }
 
 class _CollectionScreenState extends State<CollectionScreen> {
-  static const _pageSize = 50;
+  static const _latestPageSize = 50;
+  static const _fullPageSize = 500;
   late var _page = widget.page;
   late var _tab = widget.page.tab;
   final _selected = <String>{};
   GleanerEngine? _engine;
-  int? _limit = _pageSize;
+  var _latestOnly = true;
+  var _limit = _latestPageSize;
+  int get _pageSize => _latestOnly ? _latestPageSize : _fullPageSize;
   DateTime? _since;
   Duration? _minDuration;
   var _skipReaped = true;
@@ -53,7 +56,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
     final request = ++_request;
     setState(() {
       if (reset) {
-        if (_limit != null) _limit = _pageSize;
+        _limit = _pageSize;
         _selected.clear();
         _showEntries = false;
         _addError = null;
@@ -234,13 +237,13 @@ class _CollectionScreenState extends State<CollectionScreen> {
                       GChip(
                         label: strings.withValue(
                           'latestLimit',
-                          _limit ?? _pageSize,
+                          _latestPageSize,
                         ),
-                        pressed: _limit != null,
+                        pressed: _latestOnly,
                         onPressed: _adding
                             ? null
                             : () {
-                                _limit = _limit == null ? _pageSize : null;
+                                _latestOnly = !_latestOnly;
                                 _list(reset: true);
                               },
                       ),
@@ -323,14 +326,14 @@ class _CollectionScreenState extends State<CollectionScreen> {
                               ),
                             );
                           }
-                          if (_page.hasMore && _limit != null) {
+                          if (_page.hasMore) {
                             return GButton(
                               ghost: true,
                               label: strings.t('loadMore'),
                               onPressed: _adding
                                   ? null
                                   : () {
-                                      _limit = _limit! + _pageSize;
+                                      _limit += _pageSize;
                                       _list();
                                     },
                             );

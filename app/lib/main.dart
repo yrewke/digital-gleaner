@@ -5,6 +5,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:gleaner_ui/gleaner_ui.dart';
 
 import 'prefs_store.dart';
+import 'queue_lifecycle.dart';
 import 'routes.dart';
 import 'services.dart';
 import 'share_intake.dart';
@@ -32,28 +33,30 @@ class _DigitalGleanerAppState extends State<DigitalGleanerApp> {
     final services = widget.services;
     return GleanerScope(
       services: services,
-      child: StreamBuilder(
-        stream: services.settings.changes,
-        builder: (context, _) {
-          final settings = services.settings.current;
-          return MaterialApp(
-            navigatorKey: _navigator,
-            onGenerateTitle: (context) => GStrings.of(context).t('name'),
-            debugShowCheckedModeBanner: false,
-            theme: GleanerTheme.build(
-              theme: settings.theme,
-              fontMode: settings.fontMode,
-            ),
-            locale: Locale(settings.locale),
-            supportedLocales: const [Locale('ar'), Locale('en')],
-            localizationsDelegates: GlobalMaterialLocalizations.delegates,
-            routes: gleanerRoutes,
-            builder: Platform.isAndroid
-                ? (context, child) =>
-                      ShareIntake(navigator: _navigator, child: child!)
-                : null,
-          );
-        },
+      child: QueueLifecycle(
+        child: StreamBuilder(
+          stream: services.settings.changes,
+          builder: (context, _) {
+            final settings = services.settings.current;
+            return MaterialApp(
+              navigatorKey: _navigator,
+              onGenerateTitle: (context) => GStrings.of(context).t('name'),
+              debugShowCheckedModeBanner: false,
+              theme: GleanerTheme.build(
+                theme: settings.theme,
+                fontMode: settings.fontMode,
+              ),
+              locale: Locale(settings.locale),
+              supportedLocales: const [Locale('ar'), Locale('en')],
+              localizationsDelegates: GlobalMaterialLocalizations.delegates,
+              routes: gleanerRoutes,
+              builder: Platform.isAndroid
+                  ? (context, child) =>
+                        ShareIntake(navigator: _navigator, child: child!)
+                  : null,
+            );
+          },
+        ),
       ),
     );
   }
