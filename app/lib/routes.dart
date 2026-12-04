@@ -37,9 +37,27 @@ final gleanerRoutes = <String, WidgetBuilder>{
     HistoryEntry entry => ResultScreen.history(entry),
     _ => const _PlaceholderScreen('s4'),
   },
-  '/settings': (_) => const _PlaceholderScreen('settings'),
-  '/about': (_) => const _PlaceholderScreen('about'),
-  '/advanced': (_) => const _PlaceholderScreen('adv'),
+  '/settings': (context) => _hasServices(context)
+      ? const SettingsScreen()
+      : const _PlaceholderScreen('settings'),
+  '/about': (context) => _hasServices(context)
+      ? const AboutScreen(appVersion: _appVersion)
+      : const _PlaceholderScreen('about'),
+  '/advanced': (context) {
+    if (!_hasServices(context)) return const _PlaceholderScreen('adv');
+    final arguments = ModalRoute.settingsOf(context)?.arguments;
+    if (arguments case (
+      platform: final String platform,
+      advanced: final Map<String, Object> advanced,
+    )) {
+      return AdvancedScreen(platform: platform, initialValues: advanced);
+    }
+    return AdvancedScreen(
+      initialValues: arguments is Map<String, Object>
+          ? arguments
+          : GleanerScope.of(context).settings.current.defaultReap.advanced,
+    );
+  },
 };
 
 bool _hasServices(BuildContext context) =>

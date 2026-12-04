@@ -16,6 +16,8 @@ class GInputField extends StatelessWidget {
     this.label,
     this.keyboardType,
     this.inputFormatters,
+    this.enabled = true,
+    this.error,
   });
 
   final String hint;
@@ -27,11 +29,14 @@ class GInputField extends StatelessWidget {
   final String? label;
   final TextInputType? keyboardType;
   final List<TextInputFormatter>? inputFormatters;
+  final bool enabled;
+  final String? error;
 
   @override
   Widget build(BuildContext context) {
     final colors = GTokens.of(context);
     return TextField(
+      enabled: enabled,
       controller: controller,
       onSubmitted: onSubmitted,
       textDirection: textDirection,
@@ -39,6 +44,7 @@ class GInputField extends StatelessWidget {
       inputFormatters: inputFormatters,
       style: Theme.of(context).textTheme.bodyMedium,
       decoration: InputDecoration(
+        errorText: error,
         labelText: label == null ? null : GTokens.westernDigits(label!),
         hintText: GTokens.westernDigits(hint),
         hintTextDirection: Directionality.of(context),

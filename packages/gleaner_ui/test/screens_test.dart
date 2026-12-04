@@ -48,6 +48,59 @@ class _ProgressEngine extends FakeGleanerEngine {
   Stream<ReapEvent> reap(ReapRequest request) => events.stream;
 }
 
+class _OptionsEngine extends FakeGleanerEngine {
+  @override
+  List<OptionSpec> get options => [
+    ...super.options,
+    const OptionSpec(
+      id: 'choice',
+      type: OptionType.choice,
+      section: OptionSection.network,
+      labelKey: 'settings.theme',
+      defaultValue: 'dark',
+      choices: [
+        OptionChoice('dark', 'settings.theme.dark'),
+        OptionChoice('light', 'settings.theme.light'),
+      ],
+    ),
+    const OptionSpec(
+      id: 'number',
+      type: OptionType.number,
+      section: OptionSection.network,
+      labelKey: 'minDuration',
+      defaultValue: 5,
+      min: 1,
+      max: 10,
+    ),
+    const OptionSpec(
+      id: 'text',
+      type: OptionType.text,
+      section: OptionSection.network,
+      labelKey: 'collection.search',
+      defaultValue: '',
+    ),
+  ];
+}
+
+class _UpdateEngine extends FakeGleanerEngine {
+  @override
+  Future<EngineStatus> status() async => const EngineStatus(
+    version: '2026.11.23',
+    ready: true,
+    jsRuntimeOk: false,
+    jsRuntimeProblem: 'qjs.exe missing',
+  );
+
+  @override
+  Stream<UpdateEvent> update() async* {
+    for (final stage in UpdateStage.values) {
+      yield UpdateProgress(stage, 0.5);
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+    }
+    yield const UpdateFinished(UpdateOutcome.rolledBack, '2026.11.23');
+  }
+}
+
 class _CollectionEngine extends FakeGleanerEngine {
   final requests = <ListRequest>[];
 
@@ -135,6 +188,232 @@ void main() {
   for (final locale in [const Locale('ar'), const Locale('en')]) {
     final strings = GStrings(locale);
     group(locale.languageCode, () {
+      testWidgets('advanced applies typed registry values after validation', (
+        tester,
+      ) async {
+        Map<String, Object>? applied;
+        await _mount(
+          tester,
+          strings,
+          engine: _OptionsEngine(),
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: GButton(
+                label: strings.t('adv'),
+                onPressed: () async {
+                  applied = await Navigator.of(context)
+                      .pushNamed<Map<String, Object>>('/advanced');
+                },
+              ),
+            ),
+          ),
+          routes: {
+            '/advanced': (_) => const AdvancedScreen(platform: 'youtube'),
+          },
+        );
+        await tester.tap(find.text(strings.t('adv')));
+        await tester.pumpAndSettle();
+
+        await tester.tap(
+          find.byWidgetPredicate(
+            (widget) =>
+                widget is GToggle &&
+                widget.label == strings.t('opt.chapters.label'),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(strings.t('opt.translate_to.label')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('English'));
+        await tester.pumpAndSettle();
+        final choice = find.text(strings.t('settings.theme.light'));
+        await tester.ensureVisible(choice);
+        await tester.tap(choice);
+        await tester.pumpAndSettle();
+        expect(
+          find
+              .ancestor(of: choice, matching: find.byType(GOptionRow))
+              .evaluate()
+              .single
+              .widget,
+          isA<GOptionRow>().having(
+            (row) => (row.trailing as GIcon).name,
+            'check icon',
+            'check',
+          ),
+        );
+
+        final number = find.byKey(const ValueKey('number'));
+        final text = find.byKey(const ValueKey('text'));
+        await tester.ensureVisible(number);
+        await tester.enterText(number, '11');
+        await tester.tap(find.text(strings.t('apply')));
+        await tester.pumpAndSettle();
+        expect(applied, isNull);
+        expect(find.text(strings.t('advanced.invalid')), findsOneWidget);
+        await tester.enterText(number, '7');
+        await tester.ensureVisible(text);
+        await tester.enterText(text, 'custom text');
+        await tester.tap(find.text(strings.t('apply')));
+        await tester.pumpAndSettle();
+        expect(applied, {
+          'chapters': false,
+          'translate_to': 'en',
+          'choice': 'light',
+          'number': 7,
+          'text': 'custom text',
+        });
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets(
+        'advanced disables other platforms and asks for consent once',
+        (tester) async {
+          final services = await _mount(
+            tester,
+            strings,
+            engine: FakeGleanerEngine(),
+            home: Builder(
+              builder: (context) => Scaffold(
+                body: Column(
+                  children: [
+                    for (final platform in ['vimeo', 'youtube'])
+                      GButton(
+                        label: platform,
+                        onPressed: () => Navigator.of(context)
+                            .pushNamed<Map<String, Object>>(
+                              '/advanced',
+                              arguments: platform,
+                            ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            routes: {
+              '/advanced': (context) => AdvancedScreen(
+                platform: ModalRoute.settingsOf(context)!.arguments! as String,
+              ),
+            },
+          );
+          Finder toggle(String id) => find.byWidgetPredicate(
+            (widget) =>
+                widget is GToggle && widget.label == strings.t('opt.$id.label'),
+          );
+          await tester.tap(find.text('vimeo'));
+          await tester.pumpAndSettle();
+          expect(tester.widget<GToggle>(toggle('live_chat')).onChanged, isNull);
+          expect(find.textContaining('youtube'), findsWidgets);
+          await tester.tap(find.byTooltip(strings.t('close')));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('youtube'));
+          await tester.pumpAndSettle();
+          final sponsor = toggle('sponsorblock');
+          await tester.tap(sponsor);
+          await tester.pumpAndSettle();
+          expect(find.byType(AlertDialog), findsOneWidget);
+          expect(
+            find.descendant(
+              of: find.byType(AlertDialog),
+              matching: find.textContaining('sponsor.ajay.app'),
+            ),
+            findsOneWidget,
+          );
+          await tester.tap(find.text(strings.t('cancel')));
+          await tester.pumpAndSettle();
+          expect(tester.widget<GToggle>(sponsor).value, isFalse);
+          expect(await services.hasOptionConsent('sponsorblock'), isFalse);
+          await tester.tap(sponsor);
+          await tester.pumpAndSettle();
+          await tester.tap(find.text(strings.t('advanced.allow')));
+          await tester.pumpAndSettle();
+          expect(await services.hasOptionConsent('sponsorblock'), isTrue);
+          await tester.tap(sponsor);
+          await tester.pumpAndSettle();
+          await tester.tap(sponsor);
+          await tester.pumpAndSettle();
+          expect(find.byType(AlertDialog), findsNothing);
+          expect(tester.widget<GToggle>(sponsor).value, isTrue);
+          expect(tester.takeException(), isNull);
+        },
+      );
+
+      testWidgets('settings saves appearance and shows engine update stages', (
+        tester,
+      ) async {
+        final services = await _mount(
+          tester,
+          strings,
+          engine: _UpdateEngine(),
+          home: const SettingsScreen(),
+        );
+        final light = find.text(strings.t('settings.theme.light'));
+        await tester.ensureVisible(light);
+        await tester.tap(light);
+        final pixel = find.text(strings.t('settings.font.pixel'));
+        await tester.ensureVisible(pixel);
+        await tester.tap(pixel);
+        await tester.pumpAndSettle();
+        expect(services.settings.current.theme, ThemeChoice.light);
+        expect(services.settings.current.fontMode, FontMode.pixel);
+        expect(find.textContaining('qjs.exe missing'), findsOneWidget);
+        final update = find.widgetWithText(
+          GButton,
+          strings.t('settings.checkUpdate'),
+        );
+        await tester.ensureVisible(update);
+        await tester.tap(update);
+        await tester.pump();
+        for (final stage in UpdateStage.values) {
+          expect(
+            find.text(strings.t('update.stage.${stage.name}')),
+            findsOneWidget,
+          );
+          await tester.pump(const Duration(milliseconds: 300));
+        }
+        await tester.pumpAndSettle();
+        expect(
+          find.text(
+            strings.withValue('update.outcome.rolledBack', '2026.11.23'),
+          ),
+          findsOneWidget,
+        );
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets(
+        'about shows credit and versions and copies the last 20 errors',
+        (tester) async {
+          final sink = _RecordingExportSink();
+          final services = await _mount(
+            tester,
+            strings,
+            engine: FakeGleanerEngine(),
+            home: const AboutScreen(appVersion: '1.2.3'),
+            exportSink: sink,
+          );
+          expect(find.text(strings.t('credit')), findsOneWidget);
+          expect(find.text('${strings.t('ver')} 1.2.3'), findsOneWidget);
+          expect(find.text('yt-dlp 2026.11.23'), findsOneWidget);
+          expect(find.text(strings.t('about.source')), findsNothing);
+          for (var i = 0; i < 22; i++) {
+            services.diagnostics.record(
+              GleanerError(ErrorCode.unknown, detail: 'Detail [$i]'),
+            );
+          }
+          await tester.pump();
+          final copy = find.widgetWithText(GButton, strings.t('export.copy'));
+          await tester.ensureVisible(copy);
+          await tester.tap(copy);
+          await tester.pumpAndSettle();
+          expect(sink.copies.single, contains('2026.11.23'));
+          expect(sink.copies.single, contains('Detail [2]'));
+          expect(sink.copies.single, contains('Detail [21]'));
+          expect(sink.copies.single, isNot(contains('Detail [1]')));
+          expect(tester.takeException(), isNull);
+        },
+      );
+
       testWidgets(
         'result shows overview, transcript languages and comment replies',
         (tester) async {

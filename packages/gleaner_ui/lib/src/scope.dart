@@ -7,19 +7,50 @@ abstract interface class ExportSink {
 }
 
 class GleanerServices {
-  const GleanerServices({
+  GleanerServices({
     required this.engine,
     required this.settings,
     required this.queue,
     required this.history,
     required this.exportSink,
-  });
+    this.licenseTexts = const {},
+    this.defaultSaveFolder,
+    this.pickSaveFolder,
+    KeyValueStore? settingsStore,
+    DiagnosticsLog? diagnostics,
+  }) : _settingsStore = settingsStore ?? MemoryStore(),
+       diagnostics = diagnostics ?? DiagnosticsLog();
 
   final GleanerEngine engine;
   final SettingsController settings;
   final ReapQueue queue;
   final ReapHistory history;
   final ExportSink exportSink;
+  final Map<String, String> licenseTexts;
+  final Future<String> Function()? defaultSaveFolder;
+  final Future<String?> Function()? pickSaveFolder;
+  final DiagnosticsLog diagnostics;
+  final KeyValueStore _settingsStore;
+
+  Future<bool> hasOptionConsent(String id) async =>
+      await _settingsStore.read('optionConsent.$id') == 'true';
+
+  Future<void> allowOption(String id) =>
+      _settingsStore.write('optionConsent.$id', 'true');
+}
+
+class DiagnosticsLog extends ChangeNotifier {
+  final _details = <String>[];
+
+  List<String> get details => List.unmodifiable(_details);
+
+  void record(GleanerError error) {
+    final detail = error.detail;
+    if (detail == null || detail.isEmpty) return;
+    if (_details.length == 20) _details.removeAt(0);
+    _details.add(detail);
+    notifyListeners();
+  }
 }
 
 class GleanerScope extends InheritedWidget {
