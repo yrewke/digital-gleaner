@@ -6,7 +6,8 @@ plugins {
 
 android {
     namespace = "com.irewak.digital_gleaner"
-    compileSdk = flutter.compileSdkVersion
+    // receive_sharing_intent needs 37 or later; targetSdk stays the Flutter default.
+    compileSdk = maxOf(37, flutter.compileSdkVersion)
     ndkVersion = flutter.ndkVersion
 
     compileOptions {

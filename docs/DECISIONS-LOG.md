@@ -139,3 +139,8 @@ Columns: date, decision, why, alternatives, who decided, Ahmed review (Needs Ahm
 - **Why:** the screens behave correctly with real frames. The fake-async tests needed a real-loop turn or an extra pump.
 - **Risk:** if a platform never reports `resumed`, the queue never starts. The Windows smoke run and the phone run check this.
 - **Who:** manager. **Ahmed:** no review needed.
+
+### D-025 · 2026-12-04 · Android compileSdk 37
+- **Decision:** `compileSdk = maxOf(37, flutter.compileSdkVersion)`. `targetSdk` and `minSdk` stay the same.
+- **Why:** the CI APK build failed in `checkDebugAarMetadata`, because `receive_sharing_intent` needs compileSdk 37 and Flutter's default is 36. compileSdk only changes which APIs the build can see; app behaviour stays the same.
+- **Who:** manager. **Ahmed:** no review needed.
