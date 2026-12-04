@@ -127,6 +127,7 @@ void main() {
     expect(stages, containsAllInOrder([ReapStage.comments, ReapStage.description, ReapStage.transcript, ReapStage.done]));
     final reap = (events.last as ReapDone).reap;
     expect(reap.video.id, 'jNQXAC9IVRw');
+    expect(reap.video.commentCount, 10642675); // from the progress line, not the fetched count
     expect(reap.engineVersion, '2026.11.23');
     expect(reap.reapedAt, DateTime.utc(2026, 12, 4, 10));
     expect(reap.description, isNotEmpty);

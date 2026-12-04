@@ -22,3 +22,6 @@ ReapProgress? commentProgress(String line, {int? wanted}) {
   }
   return null;
 }
+
+/// The platform's full comment count from a page line (`~Y`), or null.
+int? platformCommentTotal(String line) => int.tryParse(_page.firstMatch(line)?[2] ?? '');

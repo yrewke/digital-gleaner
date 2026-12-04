@@ -19,7 +19,9 @@ void main() {
     expect(v.url, 'https://www.youtube.com/watch?v=jNQXAC9IVRw');
     expect(v.thumbnailUrl, startsWith('https://i.ytimg.com/'));
     expect(v.isLive, isFalse);
-    expect(v.commentCount, 10000000);
+    // With --write-comments yt-dlp stores the fetched count here.
+    expect(v.commentCount, 100);
+    expect(videoSummary(info, commentTotal: 10642675).commentCount, 10642675);
   });
 
   test('platform names are lowercase and YouTube variants collapse', () {

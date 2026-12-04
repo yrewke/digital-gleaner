@@ -34,7 +34,10 @@ String? _thumb(Json j) {
   return thumbs.isEmpty ? null : _str(_map(thumbs.last)['url']);
 }
 
-VideoSummary videoSummary(Json j, {String? platform}) {
+/// [commentTotal] overrides `comment_count`: with --write-comments yt-dlp
+/// replaces it with the number of comments fetched, so a reap passes the
+/// platform total read from yt-dlp's progress lines.
+VideoSummary videoSummary(Json j, {String? platform, int? commentTotal}) {
   final id = _str(j['id']) ?? '';
   final p = platform ?? platformOf(j);
   return VideoSummary(
@@ -48,7 +51,7 @@ VideoSummary videoSummary(Json j, {String? platform}) {
     duration: _secs(j['duration']),
     viewCount: _int(j['view_count']),
     likeCount: _int(j['like_count']),
-    commentCount: _int(j['comment_count']),
+    commentCount: commentTotal ?? _int(j['comment_count']),
     uploadDate: parseYmd(j['upload_date']) ?? _epoch(j['timestamp']),
     thumbnailUrl: _thumb(j),
     isLive: j['is_live'] == true || j['live_status'] == 'is_live',

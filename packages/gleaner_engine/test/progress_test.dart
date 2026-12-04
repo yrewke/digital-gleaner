@@ -17,4 +17,9 @@ void main() {
     expect((p.done, p.total), (100, 100));
     expect(commentProgress('[info] Writing video metadata as JSON to: r.info.json'), isNull);
   });
+
+  test('platform comment total from page lines only', () {
+    expect(platformCommentTotal('[youtube] Downloading comment API JSON page 3 (40/~10642675)'), 10642675);
+    expect(platformCommentTotal('[youtube] Extracted 100 comments'), isNull);
+  });
 }

@@ -179,8 +179,10 @@ final class YtDlpEngine implements GleanerEngine {
 
       final wanted = limits.top == null || limits.repliesPer == null ? null : limits.top! * (1 + limits.repliesPer!);
       var commentsSeen = false;
+      int? commentTotal;
       final r1 = await runStep(extractArgs(config, request, dir.path, registry), onLine: (line) {
         if (limits.isNone) return;
+        commentTotal = platformCommentTotal(line) ?? commentTotal;
         final p = commentProgress(line, wanted: wanted);
         if (p != null) {
           commentsSeen = true;
@@ -244,7 +246,7 @@ final class YtDlpEngine implements GleanerEngine {
       if (cw != null) warnings.add(cw);
       if (!limits.isNone && !commentsSeen) out.add(ReapProgress(ReapStage.comments, done: 0, total: 0));
 
-      final video = videoSummary(info);
+      final video = videoSummary(info, commentTotal: commentTotal);
       final reap = Reap(
         video: video,
         reapedAt: _clock().toUtc(),
