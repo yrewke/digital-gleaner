@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:gleaner_ui/gleaner_ui.dart';
+import 'package:wakelock_plus/wakelock_plus.dart';
 
 import 'prefs_store.dart';
 import 'queue_lifecycle.dart';
@@ -17,9 +18,16 @@ Future<void> main() async {
 }
 
 class DigitalGleanerApp extends StatefulWidget {
-  const DigitalGleanerApp({super.key, required this.services});
+  const DigitalGleanerApp({
+    super.key,
+    required this.services,
+    this.setWakelock,
+  });
 
   final GleanerServices services;
+
+  /// Test hook; null uses the platform wakelock.
+  final Future<void> Function({required bool enable})? setWakelock;
 
   @override
   State<DigitalGleanerApp> createState() => _DigitalGleanerAppState();
@@ -34,6 +42,7 @@ class _DigitalGleanerAppState extends State<DigitalGleanerApp> {
     return GleanerScope(
       services: services,
       child: QueueLifecycle(
+        setWakelock: widget.setWakelock ?? WakelockPlus.toggle,
         child: StreamBuilder(
           stream: services.settings.changes,
           builder: (context, _) {

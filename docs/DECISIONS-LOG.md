@@ -122,3 +122,8 @@ Columns: date, decision, why, alternatives, who decided, Ahmed review (Needs Ahm
 - **Why:** headers in hundreds of generated and hand-written files add noise; the notice file plus LICENSE is a common and sufficient practice.
 - **Alternatives:** SPDX header (`// SPDX-License-Identifier: GPL-3.0-or-later`) in every Dart file (easy to add later with one script if Ahmed prefers); "GPL-3.0-only" (rejected: "or later" keeps compatibility with future GPL versions; Ahmed may change it).
 - **Who:** manager. **Ahmed:** Review ("or later" vs "only").
+
+### D-022 · 2026-12-04 · New dependencies from tasks 005 and 011
+- **Decision:** accepted `receive_sharing_intent` 1.9.0 (Apache-2.0), `shared_preferences`, `path_provider` (BSD-3-Clause, Flutter team), `flutter_svg` 2.5.1 (MIT), `wakelock_plus` 1.8.2 (BSD-3-Clause). No copyleft added.
+- **Why:** share intake, settings storage, export folder, pixelarticons SVGs, keep-awake while reaping (D-020).
+- **Who:** manager. **Ahmed:** FYI.
