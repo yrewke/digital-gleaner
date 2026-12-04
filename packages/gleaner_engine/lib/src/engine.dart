@@ -305,12 +305,13 @@ final class YtDlpEngine implements GleanerEngine {
       previousVersion: s.previous,
       lastChecked: s.lastChecked,
       lastSmokeTestOk: s.lastSmokeTestOk,
+      jsRuntimeOk: jsRuntimeOk,
+      jsRuntimeProblem: jsRuntimeOk ? null : jsRuntimeProblem,
     );
   }
 
   /// False when the Windows build runs without a verified qjs.exe. YouTube
-  /// then works degraded. Until EngineStatus gets a field (proposed
-  /// `jsRuntimeOk`), diagnostics read this and [jsRuntimeProblem].
+  /// then works degraded. Reported in [status].
   bool get jsRuntimeOk => quickJs == null || quickJs!.path != null;
   String? get jsRuntimeProblem => quickJs?.problem;
 

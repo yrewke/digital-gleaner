@@ -89,11 +89,15 @@ void main() {
     expect(engine.jsRuntimeProblem, 'qjs.exe missing');
     expect(http.urls, isEmpty);
     expect(engine.config.base, isNot(contains('--js-runtimes')));
+    final before = await engine.status();
+    expect((before.jsRuntimeOk, before.jsRuntimeProblem), (false, 'qjs.exe missing'));
 
     final events = await engine.update().toList();
     expect(http.urls.first, Uri.parse('https://x/qjs.exe'));
     expect(engine.jsRuntimeOk, isTrue);
     expect(engine.config.base, contains('--js-runtimes'));
+    final after = await engine.status();
+    expect((after.jsRuntimeOk, after.jsRuntimeProblem), (true, null));
     expect((events.last as UpdateFinished).outcome, UpdateOutcome.failed); // no release in this test
   });
 
