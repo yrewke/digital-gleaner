@@ -240,6 +240,35 @@ void main() {
   );
 
   test(
+    'hold lets the active reap finish, is not persisted and release continues',
+    () async {
+      final gate = Completer<void>();
+      final engine = _Engine(gates: {1: gate});
+      final store = MemoryStore();
+      final queue = _queue(engine, _Clock(), store: store);
+      final a = _video(1);
+      final b = _video(2);
+      await queue.addAll([a, b], _settings);
+      await _until(queue, (s) => s.items.first.progress != null);
+      await queue.setHeld(true);
+      gate.complete();
+      final held = await _until(queue, (s) => _count(s, QueueStatus.done) == 1);
+      expect(held.isPaused, isFalse);
+      expect(queue.isHeld, isTrue);
+      expect(held.items.last.status, QueueStatus.waiting);
+      expect(engine.urls, [a.url]);
+
+      final saved = (await store.read('queue.v1'))!;
+      expect(saved, contains('"isPaused":false'));
+      expect(saved, isNot(contains('held')));
+
+      await queue.setHeld(false);
+      await _until(queue, (s) => _count(s, QueueStatus.done) == 2);
+      expect(engine.urls, [a.url, b.url]);
+    },
+  );
+
+  test(
     'retry clears a failed item and clearDone preserves other items',
     () async {
       const unavailable = GleanerError(ErrorCode.unavailable);

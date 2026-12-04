@@ -11,12 +11,13 @@ Owner of this file: the manager. Status values: `planned`, `ready`, `running`, `
 | 003 | Core: contracts into package, VTT parser, comment tree, exporters, fake engine | Codex | 001, P0-A | done (reviewed; 617dc35) |
 | 004 | Core: foreground queue, settings, history | Codex | 003 | done (reviewed; 5b1f2b6) |
 | 005 | UI strings, service scope, app shell, share intent | Codex | 002, 004 | done (reviewed; 7dd9415) |
-| 006 | Screens: home, share sheet, video page, preset sheet | Codex | 005 | running |
-| 007 | Screens: collection page, queue | Codex | 006 | ready |
+| 006 | Screens: home, share sheet, video page, preset sheet | Codex | 005 | done (0e448ac; review pending) |
+| 007 | Screens: collection page, queue | Codex | 006 | running |
 | 008 | Screens: result, export sheet | Codex | 006 | ready |
 | 009 | Screens: settings, about and diagnostics, advanced options | Codex | 006 | ready |
 | E-1 | `gleaner_engine`: Dart arg builder, parsers, error map, desktop runner, Android bridge, updater | Engine engineer | P0-B, 003 | review (9a5b115; compiles after 003) |
 | 010 | CI: bundle yt-dlp onedir and QuickJS into the Windows build | Codex | E-1 fetch script | ready |
+| 011 | App: hold queue in background, keep screen awake while reaping, queue notice | Codex | 007, 009 | ready |
 | T-1 | Contract tests for core models and pack format | Manager | 003 | done (written; first run with Ahmed) |
 
 ## Log
@@ -58,3 +59,6 @@ Owner of this file: the manager. Status values: `planned`, `ready`, `running`, `
 - 2026-12-04: Codex finished task 005: done. Report: team/reports/005.md
 - 2026-12-04: Codex started task 006.
 - 2026-12-04: Manager reviewed 005 (7dd9415): 177 strings per language, scope, routes, prefs store, file export sink, share intent (receive_sharing_intent 1.9.0, Apache-2.0). Accepted. Engine engineer to swap the fake engine in `app/lib/services.dart`.
+- 2026-12-04: Codex finished task 006: done. Report: team/reports/006.md
+- 2026-12-04: Codex started task 007.
+- 2026-12-04: D-020: long reaps on the phone. Manager added `ReapQueue.setHeld` (transient hold, test in queue_test.dart); Codex task 011 wires app lifecycle and wakelock.

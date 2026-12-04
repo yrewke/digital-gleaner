@@ -158,6 +158,7 @@ final class ReapQueue {
   var _nextId = 0;
   var _loaded = false;
   var _paused = false;
+  var _held = false;
   var _working = false;
   Completer<void>? _wake;
   StreamIterator<ReapEvent>? _active;
@@ -209,6 +210,16 @@ final class ReapQueue {
   Future<void> resume() => _edit(() async {
     _paused = false;
   });
+
+  /// Transient hold while the app is not in front. Unlike [pause] it is not
+  /// persisted, so a restart never leaves the queue held, and it does not
+  /// change [QueueSnapshot.isPaused]. An active reap can finish.
+  Future<void> setHeld(bool held) => _edit(() async {
+    _held = held;
+    if (held) _interruptWait();
+  });
+
+  bool get isHeld => _held;
 
   Future<void> retry(String id) => _edit(() async {
     final index = _indexOf(id);
@@ -292,7 +303,7 @@ final class ReapQueue {
           item.error?.code != ErrorCode.cancelled);
 
   void _start() {
-    if (_working || _paused || !_items.any(_eligible)) return;
+    if (_working || _paused || _held || !_items.any(_eligible)) return;
     _working = true;
     unawaited(_pump());
   }
@@ -320,7 +331,7 @@ final class ReapQueue {
   }
 
   Future<(QueueItem?, Future<void>?)> _claim() async {
-    if (_paused) return (null, null);
+    if (_paused || _held) return (null, null);
     final index = _items.indexWhere(_eligible);
     if (index < 0) return (null, null);
     final item = _items[index];

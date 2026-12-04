@@ -108,3 +108,10 @@ Columns: date, decision, why, alternatives, who decided, Ahmed review (Needs Ahm
 - **Why:** the app must open and self-repair even when yt-dlp is missing or broken; never ship the fake.
 - **Alternatives:** crash or a blocking error screen (rejected); an app-local fallback class (rejected: not testable or reusable by Digital Shadow).
 - **Who:** engine engineer, approved by manager. **Ahmed:** FYI.
+
+### D-020 · 2026-12-04 · Long reaps on the phone: hold in background, keep screen awake in front
+- **Decision:** while the app is in front and the queue has work, keep the screen awake (`wakelock_plus`, no permission). When the user leaves the app, the queue is held: the current reap may finish, no new item starts; it continues on return. The hold is not persisted (`ReapQueue.setHeld`), so a restart never leaves the queue stuck. If HiOS kills the app mid-reap, the engine's `recover()` cleans temp folders and the restored queue redoes the item (no data loss; the archive line is written only on success). A notice on the queue screen and video page says this. The collection page always sends a `limit`.
+- **Why:** GLEANER.md: V1 is a foreground queue, background reaping is a later version, and there are no upfront permission prompts. HiOS kills background apps aggressively (TEAM.md).
+- **Alternatives:** foreground service with a notification (rejected: V1 rule "no foreground service or notification", and later-version scope); HiOS battery-exemption prompt (rejected: upfront permission prompt); cancel the active reap on leave (rejected: wastes work already done).
+- **Who:** manager (engine risk found by the engine engineer). **Ahmed:** Review.
+- **Built in:** `ReapQueue.setHeld` (manager, core) and Codex task 011 (app).
