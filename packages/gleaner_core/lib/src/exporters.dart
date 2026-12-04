@@ -153,6 +153,7 @@ Map<String, Object?> _videoJson(Reap reap) {
     'duration': _seconds(video.duration),
     'views': video.viewCount,
     'likes': video.likeCount,
+    'comment_count': video.commentCount,
     'upload_date': _utc(video.uploadDate),
     'thumbnail_url': video.thumbnailUrl,
     'reaped_at': _utc(reap.reapedAt),
@@ -285,7 +286,12 @@ String _videoMarkdown(Reap reap) {
     }
   }
   if (reap.comments.isNotEmpty) {
-    output.write('\n## Comments (${_grouped(reap.comments.length)})\n');
+    final reaped =
+        reap.comments.fold<int>(0, (n, c) => n + 1 + c.replies.length);
+    final total = reap.video.commentCount;
+    final ofTotal =
+        total != null && total > reaped ? ' of ${_grouped(total)}' : '';
+    output.write('\n## Comments (${_grouped(reaped)}$ofTotal)\n');
     for (final comment in reap.comments) {
       _writeComment(output, comment, '');
       for (final reply in comment.replies) {

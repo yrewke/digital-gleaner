@@ -78,7 +78,7 @@ Comment presets (owner decision, `GLEANER.md`): `none` 0/0, `light` 100/0, `stan
 
 All in `gleaner_core/lib/src/models.dart`. Summary:
 
-- `VideoSummary`: id, url, platform (lowercase, display only), title, channel, channelId, duration, viewCount, likeCount, uploadDate, thumbnailUrl, isLive.
+- `VideoSummary`: id, url, platform (lowercase, display only), title, channel, channelId, duration, viewCount, likeCount, commentCount (platform total), uploadDate, thumbnailUrl, isLive.
 - `CollectionPage`: url, kind (channel, playlist, search), title, tab, availableTabs, entries (flat `VideoSummary`), hasMore.
 - `Reap`: video, reapedAt, engineVersion, request (`ReapSettings`), description, transcripts, chapters, comments (tree), liveChat, sponsorSegments, warnings.
 - `Transcript`: lang, kind (manual, automatic, translated), name, cues. `Cue`: start, end, plain text with VTT tags and rolling duplicates removed.
@@ -114,6 +114,7 @@ UTF-8, 2-space indent, keys in the order shown. `_note_for_ai` is always the fir
       "duration": 213.0,
       "views": 1000,
       "likes": 10,
+      "comment_count": 6412,
       "upload_date": "2009-10-25T00:00:00Z",
       "thumbnail_url": "https://...",
       "reaped_at": "2026-12-03T18:09:41Z",
@@ -178,7 +179,7 @@ For reading. Per video:
     reply text
 ```
 
-Several videos are separated by a line `---`. Times show as `m:ss` or `h:mm:ss`. Sections with nothing to show are left out. Text is escaped so user text cannot create headings or links by accident.
+The comments heading shows the reaped count (comments plus replies) and, when the platform total is known and larger, "of <total>". Several videos are separated by a line `---`. Times show as `m:ss` or `h:mm:ss`. Sections with nothing to show are left out. Text is escaped so user text cannot create headings or links by accident.
 
 ### 5.4 File names
 

@@ -97,6 +97,7 @@ void main() {
       'duration',
       'views',
       'likes',
+      'comment_count',
       'upload_date',
       'thumbnail_url',
       'reaped_at',
@@ -188,7 +189,7 @@ void main() {
     expect(md, contains(r'\[A link\](https://example.org)'));
     expect(md, contains('## Chapters\n- 0:00 Intro'));
     expect(md, contains('## Transcript (ar)'));
-    expect(md, contains('## Comments (1)'));
+    expect(md, contains('## Comments (2)'));
     expect(
       md,
       contains(

@@ -13,6 +13,7 @@ final class VideoSummary {
     this.duration,
     this.viewCount,
     this.likeCount,
+    this.commentCount,
     this.uploadDate,
     this.thumbnailUrl,
     this.isLive = false,
@@ -32,6 +33,9 @@ final class VideoSummary {
   final Duration? duration;
   final int? viewCount;
   final int? likeCount;
+
+  /// Platform's total comment count, for "1,000 of 6,412". Not the reaped count.
+  final int? commentCount;
   final DateTime? uploadDate;
 
   /// Displayed only, never saved.

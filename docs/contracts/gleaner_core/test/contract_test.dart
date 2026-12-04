@@ -99,7 +99,7 @@ void main() {
       final v = (map['videos'] as List).first as Map<String, dynamic>;
       for (final k in [
         'id', 'url', 'platform', 'title', 'channel', 'channel_id', 'duration',
-        'views', 'likes', 'upload_date', 'thumbnail_url', 'reaped_at', 'yt_dlp',
+        'views', 'likes', 'comment_count', 'upload_date', 'thumbnail_url', 'reaped_at', 'yt_dlp',
         'options', 'description', 'chapters', 'transcripts', 'comments',
         'live_chat', 'sponsor_segments', 'warnings',
       ]) {
