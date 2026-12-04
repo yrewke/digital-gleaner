@@ -1,7 +1,7 @@
 // Fetches the pinned Windows binaries for bundling into the Windows build:
 // the onedir yt-dlp_win.zip (unpacked), deno.exe and qjs.exe.
 //
-//   dart run tool/fetch_windows_bins.dart <out-dir>
+//   dart run tool/fetch_windows_bins.dart <out-dir>   (from packages/gleaner_engine)
 //
 // Every download is checked against the SHA-256 in lib/src/pins.dart; any
 // mismatch stops with exit code 1 and writes nothing to <out-dir>.
@@ -19,6 +19,11 @@ Future<void> main(List<String> args) async {
     exit(64);
   }
   final out = Directory(args.single);
+  final denoLicense = File('licenses/deno.txt'); // relative: run from the package folder
+  if (!denoLicense.existsSync()) {
+    stderr.writeln('licenses/deno.txt not found: run from packages/gleaner_engine');
+    exit(64);
+  }
   final http = IoHttp();
 
   Future<List<int>> fetch(String url, String sha) async {
@@ -48,7 +53,11 @@ Future<void> main(List<String> args) async {
         throw StateError('Unpack failed for $name: ${r.stderr}');
       }
     }
-    File.fromUri(Platform.script.resolve('../licenses/deno.txt')).copySync('${unpacked.path}/deno-LICENSE.txt');
+    final denoExe = File('${unpacked.path}/deno.exe');
+    if (sha256.convert(denoExe.readAsBytesSync()).toString() != denoExeSha256) {
+      throw StateError('deno.exe in the verified zip does not match denoExeSha256');
+    }
+    denoLicense.copySync('${unpacked.path}/deno-LICENSE.txt');
     File('${unpacked.path}/qjs.exe').writeAsBytesSync(qjs);
     if (out.existsSync()) out.deleteSync(recursive: true);
     out.parent.createSync(recursive: true);
