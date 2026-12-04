@@ -21,6 +21,27 @@ void main() {
     expect(a, containsAllInOrder(['-J', '--flat-playlist', '--skip-download', '--playlist-end', '51', url]));
   });
 
+  test('no-JS text calls disable all runtimes and keep one YouTube argument', () {
+    final windows = ArgsConfig(cacheDir: '/cache', denoPath: 'C:/engine/deno.exe', jsRuntime: () => 'quickjs:C:/engine/qjs.exe');
+    final request = ReapRequest(url);
+    final probe = probeArgs(windows, url, noJs: true);
+    final reap = extractArgs(windows, request, '/t', optionRegistry, noJs: true);
+    final subs = subtitleArgs(windows, '/t', ['en'], noJs: true);
+    for (final args in [probe, reap, subs]) {
+      expect(args, containsAll(['--no-js-runtimes', '--ignore-no-formats-error']));
+      expect(args, isNot(contains('--js-runtimes')));
+      expect(args.where((arg) => arg == '--extractor-args'), hasLength(1));
+      expect(args[args.indexOf('--extractor-args') + 1], startsWith('youtube:player_skip=js'));
+    }
+    expect(reap, contains('youtube:player_skip=js;max_comments=all,1000,all,10;comment_sort=top'));
+    final retry = extractArgs(windows, request, '/t', optionRegistry);
+    expect(retry, isNot(contains('--no-js-runtimes')));
+    expect(retry, containsAllInOrder([
+      '--js-runtimes', 'deno:C:/engine/deno.exe', '--js-runtimes', 'quickjs:C:/engine/qjs.exe',
+    ]));
+    expect(retry, contains('youtube:max_comments=all,1000,all,10;comment_sort=top'));
+  });
+
   test('list: limit + 1, null limit means no --playlist-end, channel tab suffix', () {
     final a = listArgs(c, const ListRequest('https://www.youtube.com/@jawed', tab: CollectionTab.shorts, limit: 10));
     expect(a, containsAllInOrder(['--playlist-end', '11', 'https://www.youtube.com/@jawed/shorts']));

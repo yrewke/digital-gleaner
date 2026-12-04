@@ -3,6 +3,7 @@
 
 import 'dart:async';
 import 'dart:convert';
+import 'dart:developer' as developer;
 import 'dart:io';
 
 import 'package:gleaner_core/gleaner_core.dart';
@@ -20,6 +21,9 @@ import 'updater.dart';
 
 /// Known public video used by the smoke test ("Me at the zoo").
 const smokeVideo = 'https://www.youtube.com/watch?v=jNQXAC9IVRw';
+
+bool _canRetryWithJs(GleanerError error) =>
+    error.code != ErrorCode.rateLimited && error.code != ErrorCode.cancelled;
 
 /// Reaped ids, one `platform id` per line, for [ListRequest.skipReaped].
 final class ReapArchive {
@@ -132,7 +136,14 @@ final class YtDlpEngine implements GleanerEngine {
     if (Uri.tryParse(trimmed)?.hasScheme != true && !trimmed.startsWith('ytsearch')) {
       throw GleanerError(ErrorCode.unsupportedLink, detail: trimmed);
     }
-    final j = await _json(probeArgs(config, trimmed));
+    final noJs = quick.isYouTube(trimmed);
+    Map<String, Object?> j;
+    try {
+      j = await _json(probeArgs(config, trimmed, noJs: noJs));
+    } on GleanerError catch (e) {
+      if (!noJs || !_canRetryWithJs(e)) rethrow;
+      j = await _json(probeArgs(config, trimmed));
+    }
     if (!isCollection(j)) return VideoProbe(videoSummary(j));
     final req = ListRequest(trimmed);
     final page = collectionPage(j, url: trimmed, tab: req.tab, limit: req.limit);
@@ -197,7 +208,7 @@ final class YtDlpEngine implements GleanerEngine {
       final wanted = limits.top == null || limits.repliesPer == null ? null : limits.top! * (1 + limits.repliesPer!);
       var commentsSeen = false;
       int? commentTotal;
-      final r1 = await runStep(extractArgs(config, request, dir.path, registry), onLine: (line) {
+      void onLine(String line) {
         if (limits.isNone) return;
         commentTotal = platformCommentTotal(line) ?? commentTotal;
         final p = commentProgress(line, wanted: wanted);
@@ -205,48 +216,87 @@ final class YtDlpEngine implements GleanerEngine {
           commentsSeen = true;
           out.add(p);
         }
-      });
-      final infoFile = File(infoJsonPath(dir.path));
-      if (!infoFile.existsSync()) throw mapFailure(r1.exitCode == 0 ? 1 : r1.exitCode, r1.stderr);
-      final info = (jsonDecode(infoFile.readAsStringSync()) as Map).cast<String, Object?>();
-      final warnings = <ReapWarning>[];
-      if (r1.exitCode != 0 && !limits.isNone) warnings.add(ReapWarning(WarningCode.partialComments, mapFailure(r1.exitCode, r1.stderr).detail));
-      out.add(const ReapProgress(ReapStage.description));
+      }
 
-      final plan = planTracks(info, s, registry);
-      warnings.addAll(plan.warnings);
+      final isYouTube = quick.isYouTube(request.url);
+      var noJs = isYouTube;
+      late Map<String, Object?> info;
+      final warnings = <ReapWarning>[];
       final transcripts = <Transcript>[];
       var chat = <ChatMessage>[];
-      if (plan.keys.isNotEmpty) {
-        if (plan.transcripts.isNotEmpty) out.add(ReapProgress(ReapStage.transcript, done: 0, total: plan.transcripts.length));
-        final r2 = await runStep(subtitleArgs(config, dir.path, plan.keys));
-        if (r2.exitCode != 0) {
-          final e = mapFailure(r2.exitCode, r2.stderr);
-          if (e.code == ErrorCode.rateLimited || e.code == ErrorCode.network) throw e;
+
+      Future<void> extractText() async {
+        final infoFile = File(infoJsonPath(dir.path));
+        final r1 = await runStep(extractArgs(config, request, dir.path, registry, noJs: noJs), onLine: onLine);
+        if (r1.exitCode != 0 || !infoFile.existsSync()) {
+          final error = mapFailure(r1.exitCode == 0 ? 1 : r1.exitCode, r1.stderr);
+          if (noJs || !infoFile.existsSync() || error.code == ErrorCode.rateLimited) throw error;
+          if (!limits.isNone) warnings.add(ReapWarning(WarningCode.partialComments, error.detail));
         }
-        final names = info['subtitles'] is Map ? info['subtitles'] as Map : const {};
-        for (final t in plan.transcripts) {
-          final f = File('${dir.path}/r.${t.key}.vtt');
-          if (!f.existsSync()) {
-            warnings.add(ReapWarning(WarningCode.noTranscript, t.key));
-            continue;
+        try {
+          info = (jsonDecode(infoFile.readAsStringSync()) as Map).cast<String, Object?>();
+        } on Object catch (e) {
+          throw GleanerError(ErrorCode.unknown, detail: 'bad info JSON from yt-dlp: $e');
+        }
+
+        final plan = planTracks(info, s, registry);
+        final wantsCaptions = s.transcriptLangs.isNotEmpty ||
+            (optionValue(registry, s.advanced, 'translate_to') as String).isNotEmpty;
+        if (noJs && ((wantsCaptions && plan.transcripts.isEmpty) ||
+            (!limits.isNone && flatComments(info).isEmpty))) {
+          throw const GleanerError(ErrorCode.unknown, detail: 'YouTube text missing from JS-free extraction');
+        }
+        out.add(const ReapProgress(ReapStage.description));
+        warnings.addAll(plan.warnings);
+        if (plan.keys.isNotEmpty) {
+          if (plan.transcripts.isNotEmpty) out.add(ReapProgress(ReapStage.transcript, done: 0, total: plan.transcripts.length));
+          final r2 = await runStep(subtitleArgs(config, dir.path, plan.keys, noJs: noJs));
+          if (r2.exitCode != 0) {
+            final e = mapFailure(r2.exitCode, r2.stderr);
+            if (noJs || e.code == ErrorCode.rateLimited || e.code == ErrorCode.network) throw e;
           }
-          final tracks = names[t.key];
-          final name = t.kind == TranscriptKind.manual && tracks is List && tracks.isNotEmpty && tracks.first is Map
-              ? (tracks.first as Map)['name'] as String?
-              : null;
-          transcripts.add(Transcript(lang: t.lang, kind: t.kind, name: name, cues: parseVtt(f.readAsStringSync())));
-          out.add(ReapProgress(ReapStage.transcript, done: transcripts.length, total: plan.transcripts.length));
-        }
-        if (plan.liveChatKey != null) {
-          out.add(const ReapProgress(ReapStage.liveChat));
-          final f = File('${dir.path}/r.live_chat.json');
-          if (f.existsSync()) {
-            chat = liveChat(f.readAsStringSync());
-          } else {
-            warnings.add(const ReapWarning(WarningCode.liveChatUnavailable));
+          final names = info['subtitles'] is Map ? info['subtitles'] as Map : const {};
+          for (final t in plan.transcripts) {
+            final f = File('${dir.path}/r.${t.key}.vtt');
+            if (!f.existsSync()) {
+              warnings.add(ReapWarning(WarningCode.noTranscript, t.key));
+              continue;
+            }
+            final tracks = names[t.key];
+            final name = t.kind == TranscriptKind.manual && tracks is List && tracks.isNotEmpty && tracks.first is Map
+                ? (tracks.first as Map)['name'] as String?
+                : null;
+            transcripts.add(Transcript(lang: t.lang, kind: t.kind, name: name, cues: parseVtt(f.readAsStringSync())));
+            out.add(ReapProgress(ReapStage.transcript, done: transcripts.length, total: plan.transcripts.length));
+          }
+          if (plan.liveChatKey != null) {
+            out.add(const ReapProgress(ReapStage.liveChat));
+            final f = File('${dir.path}/r.live_chat.json');
+            if (f.existsSync()) {
+              chat = liveChat(f.readAsStringSync());
+            } else {
+              warnings.add(const ReapWarning(WarningCode.liveChatUnavailable));
+            }
           }
         }
+        if (noJs && wantsCaptions && !transcripts.any((t) => t.cues.isNotEmpty)) {
+          throw const GleanerError(ErrorCode.unknown, detail: 'YouTube captions empty after JS-free extraction');
+        }
+      }
+
+      try {
+        await extractText();
+      } on GleanerError catch (e) {
+        if (!noJs || !_canRetryWithJs(e) || cancelled) rethrow;
+        noJs = false;
+        dir.deleteSync(recursive: true);
+        dir.createSync();
+        commentTotal = null;
+        commentsSeen = false;
+        warnings.clear();
+        transcripts.clear();
+        chat = [];
+        await extractText();
       }
 
       var sponsor = <SponsorSegment>[];
@@ -278,6 +328,9 @@ final class YtDlpEngine implements GleanerEngine {
         warnings: warnings,
       );
       archive.add(archiveKey(video.platform, video.id));
+      if (isYouTube) {
+        developer.log(noJs ? 'YouTube reap completed without JS' : 'YouTube reap completed after JS retry', name: 'gleaner_engine');
+      }
       out.add(const ReapProgress(ReapStage.done));
       out.add(ReapDone(reap));
     }
@@ -329,9 +382,8 @@ final class YtDlpEngine implements GleanerEngine {
     );
   }
 
-  /// False when the Windows build runs without a verified qjs.exe. YouTube
-  /// then works degraded. Reported in [status].
-  bool get jsRuntimeOk => quickJs == null || quickJs!.path != null;
+  /// Whether Android's QuickJS or a Windows runtime is available.
+  bool get jsRuntimeOk => config.denoPath != null || quickJs == null || quickJs!.path != null;
   String? get jsRuntimeProblem => quickJs?.problem;
 
   /// User action: fetch a missing qjs.exe (pinned, verified) first, so the
@@ -340,7 +392,7 @@ final class YtDlpEngine implements GleanerEngine {
   Stream<UpdateEvent> update() async* {
     String? jsProblem;
     final q = quickJs, h = http;
-    if (q != null && h != null && q.path == null) {
+    if (q != null && h != null && !jsRuntimeOk) {
       yield const UpdateProgress(UpdateStage.downloading);
       jsProblem = await q.fetch(h);
     }

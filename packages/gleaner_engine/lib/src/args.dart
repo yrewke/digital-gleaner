@@ -6,7 +6,7 @@ import 'registry.dart';
 
 /// Settings every call shares.
 final class ArgsConfig {
-  const ArgsConfig({required this.cacheDir, this.jsRuntime});
+  const ArgsConfig({required this.cacheDir, this.jsRuntime, this.denoPath});
 
   /// yt-dlp cache (solved player JS). Speeds up YouTube calls.
   final String cacheDir;
@@ -15,20 +15,23 @@ final class ArgsConfig {
   /// call (the runtime can appear after an update). Null or a null result
   /// means none: Android's library adds its own QuickJS.
   final String? Function()? jsRuntime;
+  final String? denoPath;
 
-  List<String> get base {
-    final js = jsRuntime?.call();
+  List<String> get base => forText(noJs: false);
+
+  List<String> forText({required bool noJs}) {
+    final js = noJs ? null : jsRuntime?.call();
     return [
-        '--ignore-config',
-        '--no-progress',
-        '--no-color',
-        '--cache-dir',
-        cacheDir,
-        // Adds to yt-dlp's default (deno) on purpose: deno solves YouTube's
-        // JS challenge in a few seconds, QuickJS takes 30-40 s per call
-        // (measured 2026-12-04). QuickJS is the fallback when deno is absent.
-        if (js != null) ...['--js-runtimes', js],
-      ];
+      '--ignore-config',
+      '--no-progress',
+      '--no-color',
+      '--cache-dir',
+      cacheDir,
+      // Clears both yt-dlp's default Deno and Android's prepended QuickJS.
+      if (noJs) ...['--no-js-runtimes', '--ignore-no-formats-error'],
+      if (!noJs && denoPath != null) ...['--js-runtimes', 'deno:$denoPath'],
+      if (js != null) ...['--js-runtimes', js],
+    ];
   }
 }
 
@@ -39,9 +42,24 @@ String infoJsonPath(String dir) => '$dir/r.info.json';
 
 List<String> versionArgs() => const ['--version'];
 
+/// YouTube text calls first try without the JS player: `player_skip=js`
+/// skips the JS challenge, so no runtime runs. Title, description,
+/// chapters, captions and comments still arrive; only media formats are
+/// lost, and Gleaner never downloads media. Measured 2026-12-04 (Light reap,
+/// 3 videos x 2 runs, median): no JS 21 s, deno 30 s, node 33 s, QuickJS 64 s.
+/// The engine retries with JS when the no-JS result fails or looks short.
+///
+/// Every YouTube extractor arg goes in one `--extractor-args` value: a
+/// second `youtube:` value replaces the first (checked on 2026.11.23).
+List<String> youtubeArgs(List<String> parts, {required bool noJs}) {
+  final all = [if (noJs) 'player_skip=js', ...parts];
+  return all.isEmpty ? const [] : ['--extractor-args', 'youtube:${all.join(';')}'];
+}
+
 /// Probe and the first page of a collection: one flat JSON on stdout.
-List<String> probeArgs(ArgsConfig c, String url, {int limit = 50}) => [
-      ...c.base,
+List<String> probeArgs(ArgsConfig c, String url, {int limit = 50, bool noJs = false}) => [
+      ...c.forText(noJs: noJs),
+      ...youtubeArgs(const [], noJs: noJs),
       '-J',
       '--flat-playlist',
       '--skip-download',
@@ -79,19 +97,16 @@ String maxComments(CommentLimits l) =>
 
 /// Reap run 1: extraction. Writes `r.info.json` (with comments when asked).
 /// Subtitles are left to run 2, which knows the exact track keys.
-List<String> extractArgs(ArgsConfig c, ReapRequest r, String dir, List<OptionEntry> registry) {
+List<String> extractArgs(ArgsConfig c, ReapRequest r, String dir, List<OptionEntry> registry, {bool noJs = false}) {
   final limits = r.settings.limits;
   return [
-    ...c.base,
+    ...c.forText(noJs: noJs),
     '--skip-download',
     '--no-playlist',
     '--write-info-json',
     '--no-write-playlist-metafiles',
-    if (!limits.isNone) ...[
-      '--write-comments',
-      '--extractor-args',
-      'youtube:max_comments=${maxComments(limits)};comment_sort=top',
-    ],
+    if (!limits.isNone) '--write-comments',
+    ...youtubeArgs([if (!limits.isNone) ...['max_comments=${maxComments(limits)}', 'comment_sort=top']], noJs: noJs),
     ...optionArgs(registry, r.settings.advanced),
     '-o',
     outputTemplate(dir),
@@ -101,8 +116,9 @@ List<String> extractArgs(ArgsConfig c, ReapRequest r, String dir, List<OptionEnt
 
 /// Reap run 2: download exactly [trackKeys] from the saved info JSON, with no
 /// second extraction.
-List<String> subtitleArgs(ArgsConfig c, String dir, List<String> trackKeys) => [
-      ...c.base,
+List<String> subtitleArgs(ArgsConfig c, String dir, List<String> trackKeys, {bool noJs = false}) => [
+      ...c.forText(noJs: noJs),
+      ...youtubeArgs(const [], noJs: noJs),
       '--load-info-json',
       infoJsonPath(dir),
       '--skip-download',

@@ -8,6 +8,14 @@ final _ytHost = RegExp(r'^(?:www\.|m\.|music\.)?youtube(?:-nocookie)?\.com$');
 final _ytPath = RegExp(r'^/(?:shorts|live|embed)/([^/?#]+)');
 final _tiktok = RegExp(r'^/@[^/]+/video/(\d+)');
 
+bool isYouTube(String url) {
+  if (url.startsWith('ytsearch')) return true;
+  final host = Uri.tryParse(url.trim())?.host.toLowerCase();
+  return host != null &&
+      (host == 'youtu.be' || host == 'youtube.com' || host.endsWith('.youtube.com') ||
+          host == 'youtube-nocookie.com' || host.endsWith('.youtube-nocookie.com'));
+}
+
 /// Null when [url] is not a single video this function recognises.
 VideoSummary? quickSummary(String url) {
   final u = Uri.tryParse(url.trim());

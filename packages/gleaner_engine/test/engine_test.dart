@@ -99,7 +99,14 @@ void main() {
   test('probe: a video link gives a VideoProbe', () async {
     final p = await engine.probe(zoo);
     expect((p as VideoProbe).video.title, 'Me at the zoo');
-    expect(runner.calls.single, containsAll(['-J', '--flat-playlist', zoo]));
+    expect(runner.calls.single, containsAll(['-J', '--flat-playlist', '--no-js-runtimes', zoo]));
+  });
+
+  test('probe retries once with JS after a failed no-JS run', () async {
+    runner.answerFor = (args) => args.contains('--no-js-runtimes') ? const RunResult(1, '', 'extraction failed') : null;
+    expect(await engine.probe(zoo), isA<VideoProbe>());
+    expect(runner.calls, hasLength(2));
+    expect(runner.calls.last, isNot(contains('--no-js-runtimes')));
   });
 
   test('probe: text without a link is unsupported, no process started', () async {
@@ -112,6 +119,7 @@ void main() {
     final p = await engine.probe(channel) as CollectionProbe;
     expect(p.page.kind, CollectionKind.channel);
     expect(p.page.entries.map((e) => e.id), ['bbbbbbbbbbb', 'jNQXAC9IVRw']);
+    expect(runner.calls.single, contains('--no-js-runtimes'));
   });
 
   test('list passes the tab and limit', () async {
@@ -143,9 +151,46 @@ void main() {
     expect(Directory('${root.path}/work').listSync(), isEmpty);
 
     final extract = runner.calls.firstWhere((a) => a.contains('--write-info-json'));
+    expect(runner.calls.where((a) => a.contains('--write-info-json')), hasLength(1));
+    expect(extract, contains('--no-js-runtimes'));
     expect(extract, isNot(contains('--write-subs')));
     final subs = runner.calls.firstWhere((a) => a.contains('--load-info-json'));
+    expect(subs, contains('--no-js-runtimes'));
     expect(subs[subs.indexOf('--sub-langs') + 1], r'^en$');
+  });
+
+  for (final missing in ['captions', 'comments', 'invalid JSON', 'failed exit']) {
+    test('reap retries once when the first extraction has $missing', () async {
+      runner.answerFor = (args) {
+        if (!args.contains('--write-info-json')) return null;
+        final output = File(args[args.indexOf('-o') + 1].replaceAll('r.%(ext)s', 'r.info.json'));
+        if (!args.contains('--no-js-runtimes')) {
+          expect(output.existsSync(), isFalse);
+          return null;
+        }
+        final info = jsonDecode(fixtureText('youtube_info.json')) as Map;
+        if (missing == 'captions') info..remove('subtitles')..remove('automatic_captions');
+        if (missing == 'comments') info['comments'] = [];
+        output.writeAsStringSync(missing == 'invalid JSON' ? '{' : jsonEncode(info));
+        return missing == 'failed exit' ? const RunResult(1, '', 'extraction failed') : const RunResult(0, '', '');
+      };
+      final events = await engine.reap(const ReapRequest(zoo)).toList();
+      final reap = (events.last as ReapDone).reap;
+      expect(reap.transcripts, isNotEmpty);
+      expect(reap.comments, isNotEmpty);
+      expect(runner.calls.where((a) => a.contains('--write-info-json')), hasLength(2));
+      expect(runner.calls.firstWhere((a) => a.contains('--load-info-json')), isNot(contains('--no-js-runtimes')));
+    });
+  }
+
+  test('reap retries after no-JS subtitle download produces no captions', () async {
+    runner.answerFor = (args) => args.contains('--load-info-json') && args.contains('--no-js-runtimes')
+        ? const RunResult(0, '', '')
+        : null;
+    final events = await engine.reap(const ReapRequest(zoo)).toList();
+    expect((events.last as ReapDone).reap.transcripts.single.cues, isNotEmpty);
+    expect(runner.calls.where((a) => a.contains('--write-info-json')), hasLength(2));
+    expect(runner.calls.where((a) => a.contains('--load-info-json')), hasLength(2));
   });
 
   test('reap with comments off and original only: no comment flags, chapters off', () async {
@@ -166,6 +211,7 @@ void main() {
       emitsThrough(emitsError(isA<GleanerError>().having((e) => e.code, 'code', ErrorCode.unavailable))),
     );
     expect(engine.archive.read(), isEmpty);
+    expect(runner.calls.where((a) => a.contains('--write-info-json')), hasLength(2));
   });
 
   test('rate limit on the subtitle run fails the reap so the queue backs off', () async {
@@ -175,6 +221,7 @@ void main() {
       engine.reap(const ReapRequest(zoo)),
       emitsThrough(emitsError(isA<GleanerError>().having((e) => e.code, 'code', ErrorCode.rateLimited))),
     );
+    expect(runner.calls.where((a) => a.contains('--write-info-json')), hasLength(1));
   });
 
   test('cancel kills the process and removes the temp folder', () async {
