@@ -24,7 +24,8 @@ void main() {
     test('ReapSettings defaults and custom limits', () {
       const s = ReapSettings();
       expect(s.preset, CommentPreset.standard);
-      expect(s.transcriptLangs, ['orig']);
+      expect(s.transcriptLangs, ['orig', 'en']);
+      expect(ReapSettings.originalOnlyTranscriptLangs, ['orig']);
       expect(s.advanced, isEmpty);
       const c = ReapSettings(
         preset: CommentPreset.custom,

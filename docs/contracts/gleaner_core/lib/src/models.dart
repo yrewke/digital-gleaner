@@ -255,7 +255,7 @@ final class ReapSettings {
   const ReapSettings({
     this.preset = CommentPreset.standard,
     this.customLimits,
-    this.transcriptLangs = const ['orig'],
+    this.transcriptLangs = defaultTranscriptLangs,
     this.advanced = const {},
   }) : assert(preset != CommentPreset.custom || customLimits != null);
 
@@ -263,7 +263,13 @@ final class ReapSettings {
   final CommentLimits? customLimits;
 
   /// Wanted transcript languages. `orig` = the video's own language.
+  /// Owner decision 2026-12-04: original and English by default. When the
+  /// original is English the engine fetches it once. The settings switch
+  /// "Original language only" sets [originalOnlyTranscriptLangs].
   final List<String> transcriptLangs;
+
+  static const defaultTranscriptLangs = ['orig', 'en'];
+  static const originalOnlyTranscriptLangs = ['orig'];
 
   /// Advanced option values by option id. See `options.dart`.
   /// Unknown ids are ignored; missing ids take the option default.

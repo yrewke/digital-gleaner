@@ -22,6 +22,7 @@ Follow "Tonight's mode" in `TEAM.md`: write code and tests, but do not run `flut
 - `vtt_test.dart`: plain cues, hour timestamps, cue settings, tags and entities stripped, YouTube rolling duplicate sample (write a 6-cue sample in the test), empty cues dropped.
 - `comment_tree_test.dart`: `root` parents, presets none/light/standard/full limits, orphan replies dropped, order kept.
 - `exporters_test.dart`: JSON first key is `_note_for_ai`, key order, `null` kept, times as seconds; CSV starts with BOM bytes EF BB BF, header exact, a text with `"`, comma and newline quoted correctly, CRLF, reply `parent_id` is the comment id, transcript id format; Markdown headings and nested replies; file names for one and many reaps with invalid characters.
+- Transcript languages: the exporters write `transcript_langs` from the reap's settings; the fake `sampleReap()` uses the default `['orig', 'en']` with an Arabic original, so it has two transcripts (ar, en).
 - `options_test.dart`: `OptionSpec.accepts` for each type; every spec in `FakeGleanerEngine().options` with `sendsDataTo` has a false default.
 - `links_test.dart`: link inside Arabic text, trailing `.` and `)` removed, no link returns null.
 

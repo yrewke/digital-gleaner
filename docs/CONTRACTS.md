@@ -63,7 +63,7 @@ Engine decisions from the P0-B spike (`spikes/engine/REPORT.md`, 2026-12-04):
 |---|---|---|
 | `preset` | `standard` | `none`, `light`, `standard`, `full`, `custom` |
 | `customLimits` | null | required when `preset` is `custom` |
-| `transcriptLangs` | `['orig']` | `orig` = the video's own language; others are BCP 47 tags |
+| `transcriptLangs` | `['orig', 'en']` | `orig` = the video's own language; others are BCP 47 tags. Owner decision 2026-12-04: original plus English by default (English helps when the pack goes to an AI). Settings switch "Original language only" sets `['orig']`. When the original is English, the engine fetches it once (no duplicate transcript). |
 | `advanced` | `{}` | option id to value; missing ids take the spec default; unknown ids are ignored |
 
 Comment presets (owner decision, `GLEANER.md`): `none` 0/0, `light` 100/0, `standard` 1000/10, `full` all/all. `CommentLimits` uses null for "all".
@@ -114,7 +114,7 @@ UTF-8, 2-space indent, keys in the order shown. `_note_for_ai` is always the fir
       "thumbnail_url": "https://...",
       "reaped_at": "2026-12-03T18:09:41Z",
       "yt_dlp": "2026.11.23",
-      "options": { "comment_preset": "standard", "comments_top": 1000, "replies_per_comment": 10, "transcript_langs": ["orig"], "advanced": { "chapters": true } },
+      "options": { "comment_preset": "standard", "comments_top": 1000, "replies_per_comment": 10, "transcript_langs": ["orig", "en"], "advanced": { "chapters": true } },
       "description": "...",
       "chapters": [ { "start": 0.0, "end": 42.5, "title": "Intro" } ],
       "transcripts": [ { "lang": "en", "kind": "manual", "name": null, "cues": [ { "start": 1.2, "end": 3.4, "text": "..." } ] } ],
@@ -223,7 +223,7 @@ V1 entries (engine owns the flag mapping):
 
 Localisation keys follow `opt.<id>.label` and `opt.<id>.hint`, owned by `gleaner_ui`.
 
-## 9. Open items for Ahmed
+## 9. Owner decisions (2026-12-04)
 
-1. CSV types `chapter` and `live_chat` are additions to the owner's five types. Proposal: keep them, present only when those options are on.
-2. `transcriptLangs` default `['orig']`. The design shows "Original · Arabic · English" in settings. Proposal: default `['orig']` and let settings add more.
+1. CSV types `chapter` and `live_chat`: approved. They appear only when those options are on.
+2. Transcript languages: original plus English by default. One settings switch, "Original language only", drops English. If the original is English, it is fetched once.
