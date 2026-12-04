@@ -10,8 +10,8 @@ Owner of this file: the manager. Status values: `planned`, `ready`, `running`, `
 | 002 | Brand kit in `gleaner_ui`: tokens, fonts, pixel basket and progress animation, base components | Codex | 001 | done (reviewed; 48840b3, 912bf6d) |
 | 003 | Core: contracts into package, VTT parser, comment tree, exporters, fake engine | Codex | 001, P0-A | done (reviewed; 617dc35) |
 | 004 | Core: foreground queue, settings, history | Codex | 003 | done (reviewed; 5b1f2b6) |
-| 005 | UI strings, service scope, app shell, share intent | Codex | 002, 004 | running |
-| 006 | Screens: home, share sheet, video page, preset sheet | Codex | 005 | ready |
+| 005 | UI strings, service scope, app shell, share intent | Codex | 002, 004 | done (reviewed; 7dd9415) |
+| 006 | Screens: home, share sheet, video page, preset sheet | Codex | 005 | running |
 | 007 | Screens: collection page, queue | Codex | 006 | ready |
 | 008 | Screens: result, export sheet | Codex | 006 | ready |
 | 009 | Screens: settings, about and diagnostics, advanced options | Codex | 006 | ready |
@@ -55,3 +55,6 @@ Owner of this file: the manager. Status values: `planned`, `ready`, `running`, `
 - 2026-12-04: Codex finished task 004: done. Report: team/reports/004.md
 - 2026-12-04: Codex started task 005.
 - 2026-12-04: Manager reviewed 004 (5b1f2b6): queue backoff 1, 2, 4 ... 60 min, network retries 3, 5 to 10 s spacing, engineBroken pauses all, restore turns running into waiting; settings with `originalLanguageOnly`, `FontMode`, `ThemeChoice`; history. Accepted.
+- 2026-12-04: Codex finished task 005: done. Report: team/reports/005.md
+- 2026-12-04: Codex started task 006.
+- 2026-12-04: Manager reviewed 005 (7dd9415): 177 strings per language, scope, routes, prefs store, file export sink, share intent (receive_sharing_intent 1.9.0, Apache-2.0). Accepted. Engine engineer to swap the fake engine in `app/lib/services.dart`.
