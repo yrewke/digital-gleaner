@@ -11,3 +11,4 @@ export 'package:gleaner_core/gleaner_core.dart' show GleanerEngine, OptionEntry;
 export 'src/create.dart' show createEngine;
 export 'src/engine.dart' show YtDlpEngine;
 export 'src/registry.dart' show optionRegistry;
+export 'src/unavailable.dart' show UnavailableEngine;
