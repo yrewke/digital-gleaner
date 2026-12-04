@@ -40,7 +40,7 @@ abstract interface class GleanerEngine {
 | `list(req)` | `CollectionPage` | `-J --flat-playlist`, tab chosen by URL suffix (`/videos`, `/shorts`, `/streams`), `--playlist-end` for `limit`, date and duration filters with `--match-filters` or `--dateafter`, `skipReaped` with the engine's own archive file. |
 | `reap(req)` | stream of `ReapProgress`, then `ReapDone` | `--skip-download`, `--write-subs --write-auto-subs --sub-format vtt`, `--write-comments` with `--extractor-args youtube:max_comments=...`, registry flags. Never `-f` for a media download. On success, add the id to the archive. |
 | `options` | `List<OptionSpec>` | Specs only. Flags stay in the engine's `OptionEntry` list. |
-| `status()` | `EngineStatus` | Active and previous yt-dlp versions, last smoke test. |
+| `status()` | `EngineStatus` | Active and previous yt-dlp versions, last smoke test, `jsRuntimeOk` and `jsRuntimeProblem` (QuickJS missing or hash mismatch: yt-dlp runs degraded; Settings and diagnostics show it and suggest "Check for update"). |
 | `update()` | stream of `UpdateProgress`, then `UpdateFinished` | Android: youtubedl-android updater. Windows: release binary plus `SHA2-256SUMS` check. Smoke test after install; roll back to the kept version if it fails. |
 
 Rules every adapter keeps:

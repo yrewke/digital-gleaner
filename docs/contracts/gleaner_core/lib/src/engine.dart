@@ -42,6 +42,8 @@ final class EngineStatus {
     this.previousVersion,
     this.lastChecked,
     this.lastSmokeTestOk,
+    this.jsRuntimeOk = true,
+    this.jsRuntimeProblem,
   });
 
   /// Active yt-dlp version, e.g. `2026.11.23`.
@@ -54,6 +56,13 @@ final class EngineStatus {
   final String? previousVersion;
   final DateTime? lastChecked;
   final bool? lastSmokeTestOk;
+
+  /// False when YouTube's JS runtime (QuickJS) is missing or fails its hash
+  /// check. yt-dlp then runs degraded. Android is always true.
+  final bool jsRuntimeOk;
+
+  /// Diagnostics text, e.g. `qjs.exe missing`. Null when [jsRuntimeOk].
+  final String? jsRuntimeProblem;
 }
 
 enum UpdateStage { checking, downloading, verifying, smokeTest }
