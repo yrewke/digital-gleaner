@@ -1,4 +1,4 @@
-Status: ready
+Status: done
 
 # Task 023: F-Droid metadata (fastlane structure)
 

@@ -1,4 +1,4 @@
-Status: ready
+Status: done
 
 # Task 020: export edge-case tests
 

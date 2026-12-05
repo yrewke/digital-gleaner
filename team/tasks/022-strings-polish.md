@@ -1,4 +1,4 @@
-Status: ready
+Status: done
 
 # Task 022: Arabic and English string polish
 

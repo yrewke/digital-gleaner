@@ -1,4 +1,4 @@
-Status: ready
+Status: done
 
 # Task 017: user docs, CHANGELOG, CONTRIBUTING, code docs
 

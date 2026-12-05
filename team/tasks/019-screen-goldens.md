@@ -1,4 +1,4 @@
-Status: ready
+Status: done
 
 # Task 019: golden tests for every screen
 

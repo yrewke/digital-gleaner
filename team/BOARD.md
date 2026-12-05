@@ -98,3 +98,43 @@ Owner of this file: the manager. Status values: `planned`, `ready`, `running`, `
 - 2026-12-04: Codex started task 014.
 - 2026-12-04: Manager queued task 014 (brand UI elements: stepped buttons with key hints, cursor selection, corner ticks, stepped toggle, tabs with counts, typewriter, count-up banner, type-to-confirm, badges, no-binary test). Next in order: 015 Windows release zip, 016 accessibility and RTL, 017 user README.
 - 2026-12-04: Owner rule: spend Codex quota, save Claude's. Queued 015-025 back to back; Codex reviews in batches (018, 025); manager reviews and pushes per batch. Runner set to reasoning effort high (takes effect on the next runner start).
+- 2026-12-04: Codex finished task 014: failed. Report: team/reports/014.md
+- 2026-12-04: Codex started task 015.
+- 2026-12-05: Resumed after shutdown. Tasks 014 and 015 reset to ready (014 left partial UI changes). Runner restarted with reasoning effort high. Owner: let Codex finish the queue; save Claude usage.
+- 2026-12-05: Codex started task 014.
+- 2026-12-05: Codex finished task 014: done. Report: team/reports/014.md
+- 2026-12-05: Codex started task 015.
+- 2026-12-05: Codex finished task 015: done. Report: team/reports/015.md
+- 2026-12-05: Codex started task 016.
+- 2026-12-05: Codex finished task 016: done. Report: team/reports/016.md
+- 2026-12-05: Codex started task 017.
+- 2026-12-05: Codex finished task 017: done. Report: team/reports/017.md
+- 2026-12-05: Codex started task 018.
+- 2026-12-05: Codex finished task 018: done. Report: team/reports/018.md
+- 2026-12-05: Codex started task 019.
+- 2026-12-05: Codex finished task 019: done. Report: team/reports/019.md
+- 2026-12-05: Codex started task 020.
+- 2026-12-05: Codex finished task 020: done. Report: team/reports/020.md
+- 2026-12-05: Codex started task 021.
+- 2026-12-05: Codex finished task 021: failed. Report: team/reports/021.md
+- 2026-12-05: Codex started task 022.
+- 2026-12-05: Codex finished task 022: failed. Report: team/reports/022.md
+- 2026-12-05: Codex started task 023.
+- 2026-12-05: Codex finished task 023: failed. Report: team/reports/023.md
+- 2026-12-05: Codex started task 024.
+- 2026-12-05: Codex finished task 024: failed. Report: team/reports/024.md
+- 2026-12-05: Codex started task 025.
+- 2026-12-05: Codex finished task 025: failed. Report: team/reports/025.md
+- 2026-12-05: Codex 5-hour limit hit (resets 20:18). Tasks 014-020 done. New runner team/agent-queue.sh: Codex first, Claude Sonnet fallback on Codex usage limit; stops if both fail. 021-025 requeued.
+- 2026-12-05: Codex started task 021.
+- 2026-12-05: Codex is out of quota; Sonnet runs task 021.
+- 2026-12-05: Task 021 failed (Codex and fallback). Runner stopped; manager must check.
+- 2026-12-05: Codex started task 021.
+- 2026-12-05: Codex is out of quota; Sonnet runs task 021.
+- 2026-12-05: Task 021 failed (Codex and fallback). Runner stopped; manager must check.
+- 2026-12-05: Sonnet finished task 021: done. Report: team/reports/021.md
+- 2026-12-05: Sonnet finished task 022: done. Report: team/reports/022.md
+- 2026-12-05: Sonnet finished task 023: done. Report: team/reports/023.md
+- 2026-12-05: Sonnet finished task 024: done. Report: team/reports/024.md
+- 2026-12-05: Sonnet finished task 025: done. Report: team/reports/025.md
+- 2026-12-05: Codex ran 014-020, then hit its usage limit; 021-025 failed under Codex and a Claude Sonnet worker finished them. Old `codex-queue.sh` runner stopped (owner rule 2026-12-05: Codex only through Codeg `team.mjs`). Manager batch check: core 59, engine 103, ui 127 + 44 goldens (tagged), app 10, all pass. Logged D-034, D-035. Open for a later task: queue completion banner blocked by an old failed item, collection membership lost on restart, TEAM.md and CONTRACTS.md out of date on updater and Deno, About `sourceUrl` empty and privacy text missing the update check (About goldens to regenerate), Android release signing and application id before F-Droid.

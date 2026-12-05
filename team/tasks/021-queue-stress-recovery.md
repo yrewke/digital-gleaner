@@ -1,4 +1,4 @@
-Status: ready
+Status: done
 
 # Task 021: queue stress and kill-recovery tests
 

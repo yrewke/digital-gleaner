@@ -196,3 +196,14 @@ Columns: date, decision, why, alternatives, who decided, Ahmed review (Needs Ahm
 - **D-032 fix (c0a1729):** yt-dlp overwrites `comment_count` with the fetched count, so the comment retry could never fire. The platform total from the progress line `(x/~N)` now decides; `comment_count` is the fallback.
 - **Also done (engine backlog):** bundled `deno.exe` hash-checked at start against `denoExeSha256`, stamped by size and mtime so the 98 MB hash runs only when the file changes (f83b745); fetch tool finds `deno.txt` from the package folder and checks the unzipped `deno.exe` (4320a8b).
 - **Who:** engine engineer, reviewed by manager. **Ahmed:** no review needed.
+
+### D-034 · 2026-12-05 · Desktop shortcut hints use ink step a1
+- **Decision:** the keyboard hints after button labels (`⏎`, `ESC`) use `a1` (64%), not `a2` as task 014 asked.
+- **Why:** task 016 found that `a2` fails the text contrast check. `a1` still reads as faint next to full-ink labels.
+- **Who:** Codex (016), accepted by manager. **Ahmed:** FYI (brand "faint keyboard shortcut").
+
+### D-035 · 2026-12-05 · CI: one test job on Linux, builds depend on it
+- **Decision:** analyze and tests run once, in a `test` job on `ubuntu-latest`. The `android` and `windows` jobs build only after it passes. Pub, Gradle and Flutter SDK caches are on. `concurrency` cancels an older run on the same ref, PR branches included.
+- **Why:** both jobs ran the full test suite before; CI time roughly halves.
+- **Risk:** tests no longer run on Windows. Engine path handling is only checked by the local Windows runs and the Windows build. Pub cache keys include `pubspec.yaml`, because only `app/pubspec.lock` is committed.
+- **Who:** Codex task 024 (44af14a), accepted by manager. **Ahmed:** no review needed.

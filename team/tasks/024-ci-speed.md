@@ -1,4 +1,4 @@
-Status: ready
+Status: done
 
 # Task 024: CI caching and speed
 

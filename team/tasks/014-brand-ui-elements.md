@@ -1,4 +1,6 @@
-Status: running
+Status: done
+
+> Note: a run of this task was interrupted on 2026-12-04 when the laptop shut down. Partial uncommitted changes may exist in the working tree (check `git status` and `git diff`). Keep what is correct and finish the task.
 
 # Task 014: brand UI elements in gleaner_ui
 
