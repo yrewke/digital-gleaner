@@ -51,7 +51,7 @@ team/                      task files, reports, Codex runner
 ## How we talk
 
 - **Task board:** `team/BOARD.md`. The manager keeps it current: every task, owner, status, and a short log line for each event.
-- **Codex tasks:** one file per task in `team/tasks/NNN-short-name.md`, with a first line `Status: ready`. `team/codex-queue.sh` runs the ready tasks one at a time in number order. Codex writes its report to `team/reports/NNN.md`. The runner sets `Status: done` or `Status: failed`. The manager reviews each report before writing the next dependent task.
+- **Codex tasks:** one file per task in `team/tasks/NNN-short-name.md`. The manager sends each task to Codex through Digital Space Codeg (owner rule 2026-12-05), using a team config and Codex thread kept for Gleaner only, outside this repo. Never `codex exec`. Codex writes its report to `team/reports/NNN.md`. The manager reviews each report before writing the next dependent task.
 - **Claude agents:** message each other directly. The manager is the hub: the engine engineer sends API questions and finished milestones to the manager.
 - **Owner:** the manager reports progress to Ahmed through the main session. Decisions outside this charter go to Ahmed.
 

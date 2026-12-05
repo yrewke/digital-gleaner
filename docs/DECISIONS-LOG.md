@@ -213,3 +213,8 @@ Columns: date, decision, why, alternatives, who decided, Ahmed review (Needs Ahm
 - **Decision:** the engine engineer takes the engine items: why no update, automatic update on first start and when old, removing `--ffmpeg-location`, and TikTok without impersonation. Task 026 (worker) does the launcher icons, the notification icon and the native splash from the brand files in `mark/gleaner/`, which are the source of truth for the mark.
 - **Pending Ahmed:** release signing key and application id (`com.irewak.digital_gleaner` today). The Play Protect warning is expected for a debug-signed sideload.
 - **Who:** manager. **Ahmed:** FYI; the signing decision is his.
+
+### D-037 · 2026-12-05 · Codex runs through Codeg only; old runner retired
+- **Decision:** `team/codex-queue.sh` (`codex exec` loop) is deleted. Codex tasks go through Digital Space Codeg with a Gleaner-only team config, its own port and its own Codex thread, kept outside this public repo (it holds local paths and a token). Codex stops at 95% of its 5-hour window and writes `team/reports/codex-handover.md`.
+- **Why:** Ahmed's global rule of 2026-12-05: Codex and OpenCode workers only through Codeg `team.mjs`, one config per project, never another project's thread.
+- **Who:** Ahmed (rule), manager (setup). **Ahmed:** FYI.

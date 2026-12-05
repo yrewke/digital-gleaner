@@ -141,3 +141,4 @@ Owner of this file: the manager. Status values: `planned`, `ready`, `running`, `
 - 2026-12-05: Next fix batch: About `sourceUrl` = https://github.com/yrewke/digital-gleaner (main session). Android signing and application id: main session asks Ahmed.
 - 2026-12-05: CI green on 6d6b15e (run 47527479072, new single test job). Artifacts: `digital-gleaner-windows-x64` (release zip, 79 MB) and `digital-gleaner-android-arm64-debug` (phone APK, 76 MB). Fixed: goldens file tagged as a whole so its Windows setUpAll skips on Linux.
 - 2026-12-05: Phone install by Ahmed (sideload): old engine, TikTok fails, default icon, no splash. Engine engineer has the engine items; task 026 (icons, splash) planned for a worker. D-036.
+- 2026-12-05: Codeg team for Gleaner set up (outside the repo, own port and Codex thread). Task 026 dispatches automatically after the Codex 5-hour reset (20:18 Dubai), with a 95% stop and handover. `codex-queue.sh` removed (D-037).
