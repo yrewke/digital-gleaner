@@ -1,3 +1,7 @@
+// Tagged as a whole so setUpAll is skipped too outside the goldens preset.
+@Tags(['golden'])
+library;
+
 import 'dart:async';
 import 'dart:io';
 
