@@ -1,8 +1,11 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart'
+    show debugDefaultTargetPlatformOverride;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gleaner_core/gleaner_core.dart';
 import 'package:gleaner_ui/gleaner_ui.dart';
@@ -21,7 +24,15 @@ Widget _host(
   Widget child, {
   Brightness brightness = Brightness.dark,
   TextDirection direction = TextDirection.ltr,
+  bool reducedMotion = false,
 }) => MaterialApp(
+  localizationsDelegates: GlobalMaterialLocalizations.delegates,
+  supportedLocales: const [Locale('en'), Locale('ar')],
+  locale: Locale(direction == TextDirection.rtl ? 'ar' : 'en'),
+  builder: (context, child) => MediaQuery(
+    data: MediaQuery.of(context).copyWith(disableAnimations: reducedMotion),
+    child: child!,
+  ),
   theme: GleanerTheme.build(
     theme: brightness == Brightness.dark ? ThemeChoice.dark : ThemeChoice.light,
   ),
@@ -213,6 +224,197 @@ void main() {
         pressed ? colors.ink : colors.bg.withValues(alpha: 0),
       );
     }
+  });
+
+  testWidgets('desktop Enter activates the advertised action', (tester) async {
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    var activations = 0;
+    const enter = '⏎';
+    for (final platform in [TargetPlatform.windows, TargetPlatform.android]) {
+      debugDefaultTargetPlatformOverride = platform;
+      await tester.pumpWidget(
+        _host(
+          GButton(
+            key: ValueKey(platform),
+            label: 'Reap',
+            shortcut: enter,
+            onPressed: () => activations++,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.text(enter),
+        platform == TargetPlatform.windows ? findsOneWidget : findsNothing,
+      );
+      if (platform == TargetPlatform.windows) {
+        final button = tester.widget<TextButton>(find.byType(TextButton));
+        final shape = button.style!.shape!.resolve({})!;
+        expect(
+          shape
+              .getOuterPath(const Rect.fromLTWH(0, 0, 44, 44))
+              .contains(const Offset(1, 1)),
+          isFalse,
+        );
+        expect(
+          shape
+              .getOuterPath(const Rect.fromLTWH(0, 0, 44, 44))
+              .contains(const Offset(1, 5)),
+          isTrue,
+        );
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        expect(activations, 1);
+      }
+    }
+  });
+
+  for (final brightness in Brightness.values) {
+    for (final direction in TextDirection.values) {
+      testWidgets(
+        'brand controls fit and honor reduced motion in ${brightness.name}/${direction.name}',
+        (tester) async {
+          final strings = GStrings(
+            Locale(direction == TextDirection.rtl ? 'ar' : 'en'),
+          );
+          final word = strings.t('advanced.confirmWord');
+          var confirmed = 0;
+          var on = false;
+          await tester.pumpWidget(
+            _host(
+              Center(
+                child: SizedBox(
+                  width: 280,
+                  child: ListView(
+                    children: [
+                      GCornerTicks(
+                        child: GSegmented(
+                          labels: [strings.t('over'), strings.t('chap')],
+                          selectedIndex: 0,
+                          onChanged: (_) {},
+                        ),
+                      ),
+                      GTabs(
+                        labels: [
+                          strings.t('over'),
+                          strings.t('trans'),
+                          strings.t('cmts'),
+                        ],
+                        counts: const [null, 928, 42],
+                        selectedIndex: 1,
+                        onChanged: (_) {},
+                      ),
+                      const GSelectionCursor(key: ValueKey('cursor')),
+                      GTypewriter(strings.t('home.empty')),
+                      GAchievementBanner(
+                        title: strings.t('achievement.reap'),
+                        label: strings.t('cmts'),
+                        count: 92,
+                      ),
+                      GBadge(
+                        icon: 'comment-text',
+                        label: strings.t('cmts'),
+                        count: 38,
+                      ),
+                      StatefulBuilder(
+                        builder: (context, setState) => GToggle(
+                          value: on,
+                          label: strings.t('chap'),
+                          onChanged: (value) => setState(() => on = value),
+                        ),
+                      ),
+                      GTypeConfirm(
+                        word: word,
+                        confirmLabel: strings.t('advanced.allow'),
+                        onConfirmed: () => confirmed++,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              brightness: brightness,
+              direction: direction,
+              reducedMotion: true,
+            ),
+          );
+          final cursor = find.descendant(
+            of: find.byKey(const ValueKey('cursor')),
+            matching: find.byType(ColoredBox),
+          );
+          expect(cursor, findsOneWidget);
+          expect(find.text(strings.t('home.empty')), findsOneWidget);
+          expect(find.text('92'), findsOneWidget);
+          expect(find.text('928'), findsOneWidget);
+          expect(find.text('38'), findsOneWidget);
+          await tester.pump(const Duration(milliseconds: 500));
+          expect(cursor, findsOneWidget);
+
+          final toggle = find.byType(GToggle);
+          final knob = find.descendant(
+            of: toggle,
+            matching: find.byType(PositionedDirectional),
+          );
+          expect(tester.widget<PositionedDirectional>(knob).start, 0);
+          await tester.tap(toggle);
+          await tester.pump();
+          expect(
+            tester.widget<PositionedDirectional>(knob).start,
+            GTokens.toggleTravel,
+          );
+
+          final field = find.byType(TextField);
+          final allow = find.widgetWithText(
+            GButton,
+            strings.t('advanced.allow'),
+          );
+          await tester.ensureVisible(allow);
+          for (final input in ['?', word.characters.first, '$word ']) {
+            await tester.enterText(field, input);
+            await tester.pump();
+            expect(tester.widget<GButton>(allow).onPressed, isNull);
+          }
+          await tester.enterText(field, word);
+          await tester.pump();
+          expect(tester.widget<GButton>(allow).onPressed, isNotNull);
+          await tester.ensureVisible(allow);
+          await tester.tap(allow);
+          expect(confirmed, 1);
+          expect(tester.takeException(), isNull);
+          await tester.pumpWidget(const SizedBox.shrink());
+        },
+      );
+    }
+  }
+
+  testWidgets('motion blinks, counts up, types and dismisses', (tester) async {
+    const showcase = Column(
+      children: [
+        GSelectionCursor(key: ValueKey('cursor')),
+        GTypewriter('Start now'),
+        GAchievementBanner(
+          title: 'Reap complete',
+          label: 'Comments',
+          count: 30,
+        ),
+      ],
+    );
+    await tester.pumpWidget(_host(showcase));
+    final cursor = find.descendant(
+      of: find.byKey(const ValueKey('cursor')),
+      matching: find.byType(ColoredBox),
+    );
+    expect(cursor, findsOneWidget);
+    expect(find.text('0'), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(cursor, findsNothing);
+    expect(find.text('8'), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 1300));
+    expect(find.text('Start now'), findsWidgets);
+    expect(find.text('30'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 4));
+    expect(find.text('Reap complete'), findsNothing);
+    await tester.pumpWidget(const SizedBox.shrink());
   });
 
   test('both declared font families have all source files', () {

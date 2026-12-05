@@ -1,4 +1,10 @@
 export 'src/basket.dart';
+export 'src/components/g_achievement_banner.dart';
+export 'src/components/g_badge.dart';
+export 'src/components/g_corner_ticks.dart';
+export 'src/components/g_selection_cursor.dart';
+export 'src/components/g_type_confirm.dart';
+export 'src/components/g_typewriter.dart';
 export 'src/components/g_bar.dart';
 export 'src/components/g_button.dart';
 export 'src/components/g_chip.dart';

@@ -17,6 +17,7 @@ class GToggle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = GTokens.of(context);
+    final reducedMotion = MediaQuery.disableAnimationsOf(context);
     return Semantics(
       label: GTokens.westernDigits(label),
       toggled: value,
@@ -29,30 +30,44 @@ class GToggle extends StatelessWidget {
           minimumSize: GTokens.touchTarget,
           padding: EdgeInsets.zero,
           overlayColor: colors.ink,
-          shape: const RoundedRectangleBorder(
-            borderRadius: BorderRadius.all(GTokens.pill),
-          ),
+          shape: const RoundedRectangleBorder(),
         ),
         child: Container(
-          width: 40,
-          height: 22,
-          alignment: value
-              ? AlignmentDirectional.centerEnd
-              : AlignmentDirectional.centerStart,
-          padding: const EdgeInsets.symmetric(horizontal: GTokens.space3),
+          width: GTokens.toggleWidth,
+          height: GTokens.toggleHeight,
+          padding: const EdgeInsets.all(GTokens.space2),
           decoration: BoxDecoration(
-            color: value ? colors.ink : null,
-            border: Border.all(color: value ? colors.ink : colors.a2),
-            borderRadius: const BorderRadius.all(GTokens.pill),
+            color: value ? colors.a3 : null,
+            border: Border.all(
+              color: onChanged == null ? colors.a2 : colors.ink,
+              width: GTokens.space2,
+            ),
           ),
-          child: SizedBox.square(
-            dimension: 14,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: value ? colors.bg : colors.a1,
+          child: TweenAnimationBuilder<double>(
+            key: ValueKey(reducedMotion),
+            tween: Tween(end: value ? 1.0 : 0.0),
+            duration: reducedMotion
+                ? Duration.zero
+                : const Duration(milliseconds: 120),
+            child: SizedBox.square(
+              dimension: GTokens.toggleKnob,
+              child: ColoredBox(
+                color: onChanged == null ? colors.a2 : colors.ink,
               ),
             ),
+            builder: (context, position, knob) {
+              final ticks = position * 3;
+              final step = (value ? ticks.floor() : ticks.ceil()) / 3;
+              return Stack(
+                children: [
+                  PositionedDirectional(
+                    start: GTokens.toggleTravel * step,
+                    top: 0,
+                    child: knob!,
+                  ),
+                ],
+              );
+            },
           ),
         ),
       ),

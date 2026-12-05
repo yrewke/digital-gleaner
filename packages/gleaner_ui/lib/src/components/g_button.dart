@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../icon.dart';
 import '../tokens.dart';
+import 'g_shortcut.dart';
+import 'g_stepped_border.dart';
 
 class GButton extends StatelessWidget {
   const GButton({
@@ -9,6 +11,7 @@ class GButton extends StatelessWidget {
     required this.label,
     required this.onPressed,
     this.icon,
+    this.shortcut,
     this.ghost = false,
     this.wide = false,
   });
@@ -16,6 +19,7 @@ class GButton extends StatelessWidget {
   final String label;
   final VoidCallback? onPressed;
   final String? icon;
+  final String? shortcut;
   final bool ghost;
   final bool wide;
 
@@ -31,12 +35,10 @@ class GButton extends StatelessWidget {
         disabledForegroundColor: ghost ? colors.a1 : colors.ink,
         minimumSize: GTokens.touchTarget,
         padding: const EdgeInsets.symmetric(
-          vertical: GTokens.space12,
-          horizontal: GTokens.space16,
+          vertical: GTokens.space10,
+          horizontal: GTokens.buttonInset,
         ),
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.all(GTokens.radius12),
-        ),
+        shape: const GSteppedBorder(),
         side: BorderSide(color: ghost ? colors.a2 : colors.ink),
         textStyle: Theme.of(context).textTheme.titleMedium,
       ),
@@ -52,9 +54,22 @@ class GButton extends StatelessWidget {
               textAlign: TextAlign.center,
             ),
           ),
+          if (shortcut != null && gHasDesktopShortcuts(context))
+            Padding(
+              padding: const EdgeInsetsDirectional.only(start: GTokens.space2),
+              child: GShortcutHint(
+                shortcut!,
+                inverted: !ghost && onPressed != null,
+              ),
+            ),
         ],
       ),
     );
-    return wide ? SizedBox(width: double.infinity, child: button) : button;
+    return GActionShortcuts.forButton(
+      context,
+      shortcut,
+      onPressed,
+      wide ? SizedBox(width: double.infinity, child: button) : button,
+    );
   }
 }

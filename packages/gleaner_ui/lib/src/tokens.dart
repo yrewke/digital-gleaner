@@ -36,6 +36,15 @@ class GTokens {
   static const space16 = 16.0;
   static const space20 = 20.0;
 
+  static const buttonInset = 22.0;
+  static const cursorHeight = 18.0;
+  static const toggleWidth = 52.0;
+  static const toggleHeight = 26.0;
+  static const toggleKnob = 18.0;
+  static const toggleTravel = 26.0;
+  static const slotWidth = 24.0;
+  static const badgeIconSize = 22.0;
+
   static const touchTarget = Size(44, 44);
 
   static String westernDigits(String text) => text.replaceAllMapped(

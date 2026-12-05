@@ -4,7 +4,12 @@ import 'package:flutter/material.dart';
 import 'package:gleaner_core/gleaner_core.dart';
 
 import 'basket.dart';
+import 'components/g_achievement_banner.dart';
+import 'components/g_badge.dart';
 import 'components/g_bar.dart';
+import 'components/g_corner_ticks.dart';
+import 'components/g_type_confirm.dart';
+import 'components/g_typewriter.dart';
 import 'components/g_button.dart';
 import 'components/g_chip.dart';
 import 'components/g_icon_button.dart';
@@ -19,6 +24,7 @@ import 'components/g_tabs.dart';
 import 'components/g_thumb.dart';
 import 'components/g_toggle.dart';
 import 'icon.dart';
+import 'strings.dart';
 import 'theme.dart';
 import 'tokens.dart';
 
@@ -42,6 +48,7 @@ class _BrandGalleryState extends State<BrandGallery> {
   var _preset = 1;
   var _tab = 0;
   var _toggle = true;
+  var _bannerRun = 0;
 
   @override
   Widget build(BuildContext context) {
@@ -56,6 +63,7 @@ class _BrandGalleryState extends State<BrandGallery> {
     );
     final settings = local('Settings', 'الإعدادات');
     final chapters = local('Chapters', 'الفصول');
+    final strings = GStrings(Locale(arabic ? 'ar' : 'en'));
 
     return Directionality(
       textDirection: direction,
@@ -101,11 +109,13 @@ class _BrandGalleryState extends State<BrandGallery> {
                     children: [
                       GButton(
                         label: local('Reap', 'احصد'),
+                        shortcut: strings.t('shortcut.enter'),
                         icon: 'download',
-                        onPressed: _previewAction,
+                        onPressed: () => setState(() => _bannerRun++),
                       ),
                       GButton(
-                        label: local('Again', 'أعد المحاولة'),
+                        label: strings.t('cancel'),
+                        shortcut: strings.t('shortcut.escape'),
                         ghost: true,
                         onPressed: _previewAction,
                       ),
@@ -138,6 +148,7 @@ class _BrandGalleryState extends State<BrandGallery> {
                         GChip(
                           label: label,
                           pressed: index == _preset,
+                          choice: true,
                           onPressed: () => setState(() => _preset = index),
                           icon: index == 1 ? 'comment-text' : null,
                         ),
@@ -159,10 +170,13 @@ class _BrandGalleryState extends State<BrandGallery> {
                       local('Transcript', 'النص المفرّغ'),
                       local('Comments', 'التعليقات'),
                     ],
+                    counts: const [null, 2, 36],
                     selectedIndex: _tab,
                     onChanged: (index) => setState(() => _tab = index),
                   ),
-                  GSectionLabel(local('Progress', 'التقدّم')),
+                  GCornerTicks(
+                    child: GSectionLabel(local('Progress', 'التقدّم')),
+                  ),
                   GStatusRow(
                     leading: const PixelBasketLoop(),
                     title: local('Reaping', 'جارٍ الحصاد'),
@@ -196,6 +210,35 @@ class _BrandGalleryState extends State<BrandGallery> {
                         onPressed: _previewAction,
                       ),
                     ],
+                  ),
+                  const SizedBox(height: GTokens.space12),
+                  GTypewriter(
+                    strings.t('home.empty'),
+                    style: theme.textTheme.titleLarge,
+                  ),
+                  GAchievementBanner(
+                    key: ValueKey((direction, _bannerRun)),
+                    title: strings.t('achievement.reap'),
+                    label: strings.t('cmts'),
+                    count: 36,
+                  ),
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: GBadge(
+                      icon: 'comment-text',
+                      label: strings.t('cmts'),
+                      count: 36,
+                    ),
+                  ),
+                  Localizations.override(
+                    context: context,
+                    locale: Locale(arabic ? 'ar' : 'en'),
+                    child: GTypeConfirm(
+                      key: ValueKey(direction),
+                      word: strings.t('advanced.confirmWord'),
+                      confirmLabel: strings.t('advanced.allow'),
+                      onConfirmed: _previewAction,
+                    ),
                   ),
                 ],
               ),

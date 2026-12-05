@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../icon.dart';
 import '../tokens.dart';
+import 'g_shortcut.dart';
 
 class GIconButton extends StatelessWidget {
   const GIconButton({
@@ -9,16 +10,18 @@ class GIconButton extends StatelessWidget {
     required this.icon,
     required this.tooltip,
     required this.onPressed,
+    this.shortcut,
   });
 
   final String icon;
   final String tooltip;
   final VoidCallback? onPressed;
+  final String? shortcut;
 
   @override
   Widget build(BuildContext context) {
     final colors = GTokens.of(context);
-    return Tooltip(
+    final button = Tooltip(
       message: GTokens.westernDigits(tooltip),
       child: TextButton(
         onPressed: onPressed,
@@ -40,8 +43,17 @@ class GIconButton extends StatelessWidget {
                 return null;
               }),
             ),
-        child: GIcon(icon),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: GTokens.space4,
+          children: [
+            GIcon(icon),
+            if (shortcut != null && gHasDesktopShortcuts(context))
+              GShortcutHint(shortcut!),
+          ],
+        ),
       ),
     );
+    return GActionShortcuts.forButton(context, shortcut, onPressed, button);
   }
 }

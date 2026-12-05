@@ -71,6 +71,17 @@ class GStrings {
   };
 
   static const ar = <String, String>{
+    'shortcut.enter': '⏎',
+    'shortcut.escape': 'ESC',
+    'confirm.prompt': 'اكتب «{value}» للتأكيد.',
+    'confirm.wordLabel': 'كلمة التأكيد',
+    'confirm.mismatch': 'تحقق من الأحرف التي كتبتها.',
+    'advanced.confirmWord': 'أوافق',
+    'achievement.reap': 'اكتمل الحصاد',
+    'achievement.queue': 'اكتمل الطابور',
+    'achievement.collection': 'اكتمل حصاد المجموعة',
+    'achievement.videos': 'الفيديوهات',
+    'home.empty': 'ابدأ برابط فيديو',
     'close': 'إغلاق',
     'cancel': 'إلغاء',
     'advanced.section.text': 'النص',
@@ -376,6 +387,17 @@ class GStrings {
   };
 
   static const en = <String, String>{
+    'shortcut.enter': '⏎',
+    'shortcut.escape': 'ESC',
+    'confirm.prompt': 'Type “{value}” to confirm.',
+    'confirm.wordLabel': 'Confirmation word',
+    'confirm.mismatch': 'Check the letters you entered.',
+    'advanced.confirmWord': 'allow',
+    'achievement.reap': 'Reap complete',
+    'achievement.queue': 'Queue complete',
+    'achievement.collection': 'Collection complete',
+    'achievement.videos': 'Videos',
+    'home.empty': 'Start with a video link',
     'close': 'Close',
     'cancel': 'Cancel',
     'advanced.section.text': 'Text',

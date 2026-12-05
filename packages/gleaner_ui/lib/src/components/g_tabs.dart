@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../theme.dart';
 import '../tokens.dart';
+import 'g_stepped_border.dart';
 
 class GTabs extends StatelessWidget {
   const GTabs({
@@ -8,50 +10,58 @@ class GTabs extends StatelessWidget {
     required this.labels,
     required this.selectedIndex,
     required this.onChanged,
+    this.counts,
   });
 
   final List<String> labels;
   final int selectedIndex;
   final ValueChanged<int> onChanged;
+  final List<int?>? counts;
 
   @override
   Widget build(BuildContext context) {
     assert(selectedIndex >= 0 && selectedIndex < labels.length);
+    assert(counts == null || counts!.length == labels.length);
     final colors = GTokens.of(context);
-    return Row(
+    return Wrap(
+      spacing: GTokens.space4,
+      runSpacing: GTokens.space4,
       children: [
         for (var index = 0; index < labels.length; index++)
-          Expanded(
-            child: Semantics(
-              selected: index == selectedIndex,
-              child: DecoratedBox(
-                position: DecorationPosition.foreground,
-                decoration: BoxDecoration(
-                  border: Border(
-                    bottom: BorderSide(
-                      color: index == selectedIndex ? colors.ink : colors.a3,
-                      width: index == selectedIndex ? 2 : 1,
-                    ),
-                  ),
+          Semantics(
+            selected: index == selectedIndex,
+            child: TextButton(
+              onPressed: () => onChanged(index),
+              style: TextButton.styleFrom(
+                foregroundColor: index == selectedIndex ? colors.bg : colors.a1,
+                backgroundColor: index == selectedIndex ? colors.ink : null,
+                minimumSize: GTokens.touchTarget,
+                padding: const EdgeInsets.symmetric(
+                  vertical: GTokens.space6,
+                  horizontal: GTokens.space12,
                 ),
-                child: TextButton(
-                  onPressed: () => onChanged(index),
-                  style: TextButton.styleFrom(
-                    foregroundColor: index == selectedIndex
-                        ? colors.ink
-                        : colors.a1,
-                    minimumSize: GTokens.touchTarget,
-                    padding: const EdgeInsets.symmetric(
-                      vertical: GTokens.space10,
+                textStyle: Theme.of(context).textTheme.bodyMedium,
+                shape: const GSteppedBorder(),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: GTokens.space6,
+                children: [
+                  Flexible(child: Text(GTokens.westernDigits(labels[index]))),
+                  if (counts?[index] case final count?)
+                    Opacity(
+                      opacity: .7,
+                      child: Text(
+                        '$count',
+                        textDirection: TextDirection.ltr,
+                        style: const TextStyle(
+                          fontFamily: GleanerTheme.latin,
+                          package: 'gleaner_ui',
+                          fontSize: 16,
+                        ),
+                      ),
                     ),
-                    textStyle: Theme.of(context).textTheme.bodyMedium,
-                    shape: const RoundedRectangleBorder(),
-                  ),
-                  child: Text(
-                    GTokens.westernDigits(labels[index]),
-                    textAlign: TextAlign.center,
-                  ),
-                ),
+                ],
               ),
             ),
           ),

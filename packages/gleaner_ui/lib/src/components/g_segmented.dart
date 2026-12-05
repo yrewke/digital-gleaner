@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../tokens.dart';
+import 'g_selection_cursor.dart';
 
 class GSegmented extends StatelessWidget {
   const GSegmented({
@@ -18,47 +19,38 @@ class GSegmented extends StatelessWidget {
   Widget build(BuildContext context) {
     assert(selectedIndex >= 0 && selectedIndex < labels.length);
     final colors = GTokens.of(context);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        border: Border.all(color: colors.a2),
-        borderRadius: const BorderRadius.all(GTokens.radius8),
-      ),
-      position: DecorationPosition.foreground,
-      child: ClipRRect(
-        borderRadius: const BorderRadius.all(GTokens.radius8),
-        child: Row(
-          children: [
-            for (var index = 0; index < labels.length; index++)
-              Expanded(
-                child: Semantics(
-                  selected: index == selectedIndex,
-                  child: TextButton(
-                    onPressed: () => onChanged(index),
-                    style: TextButton.styleFrom(
-                      foregroundColor: index == selectedIndex
-                          ? colors.bg
-                          : colors.a1,
-                      backgroundColor: index == selectedIndex
-                          ? colors.ink
-                          : null,
-                      minimumSize: GTokens.touchTarget,
-                      padding: const EdgeInsets.symmetric(
-                        vertical: GTokens.space6,
-                        horizontal: GTokens.space12,
-                      ),
-                      shape: const RoundedRectangleBorder(),
-                      textStyle: Theme.of(context).textTheme.bodyMedium,
-                    ),
-                    child: Text(
-                      GTokens.westernDigits(labels[index]),
-                      textAlign: TextAlign.center,
-                    ),
+    return Row(
+      children: [
+        for (var index = 0; index < labels.length; index++)
+          Expanded(
+            child: Semantics(
+              selected: index == selectedIndex,
+              child: TextButton(
+                onPressed: () => onChanged(index),
+                style: TextButton.styleFrom(
+                  foregroundColor: index == selectedIndex
+                      ? colors.ink
+                      : colors.a1,
+                  minimumSize: GTokens.touchTarget,
+                  padding: const EdgeInsets.symmetric(
+                    vertical: GTokens.space6,
+                    horizontal: GTokens.space4,
                   ),
+                  shape: const RoundedRectangleBorder(),
+                  textStyle: Theme.of(context).textTheme.bodyMedium,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: GTokens.space4,
+                  children: [
+                    GSelectionCursor(selected: index == selectedIndex),
+                    Flexible(child: Text(GTokens.westernDigits(labels[index]))),
+                  ],
                 ),
               ),
-          ],
-        ),
-      ),
+            ),
+          ),
+      ],
     );
   }
 }
