@@ -28,12 +28,18 @@ class _Sink implements ExportSink {
   Future<void> copyText(String text) async => copies.add(text);
 }
 
-Future<(GleanerServices, _Sink)> _services() async {
+Future<(GleanerServices, _Sink)> _services({GleanerError? nextError}) async {
   final store = MemoryStore();
-  final engine = FakeGleanerEngine(step: Duration.zero);
+  final engine = FakeGleanerEngine(step: Duration.zero, nextError: nextError);
   final settings = SettingsController(store);
   final history = ReapHistory(store);
-  final queue = ReapQueue(engine: engine, store: store);
+  var now = DateTime.utc(2026, 12, 5);
+  final queue = ReapQueue(
+    engine: engine,
+    store: store,
+    now: () => now,
+    wait: (delay) async => now = now.add(delay),
+  );
   await settings.load();
   await history.load();
   await queue.load();
@@ -83,6 +89,11 @@ void main() {
     final reap = snapshot.items.single.reap!;
     expect(reap.request.transcriptLangs, ReapSettings.defaultTranscriptLangs);
     expect(reap.request.preset, CommentPreset.standard);
+    expect(find.text(GStrings.ar['achievement.reap']!), findsOneWidget);
+    expect(find.text(GStrings.ar['achievement.queue']!), findsOneWidget);
+    await tester.pump(const Duration(seconds: 5));
+    expect(find.text(GStrings.ar['achievement.reap']!), findsNothing);
+    expect(find.text(GStrings.ar['achievement.queue']!), findsNothing);
 
     // The screen was kept awake while reaping and released afterwards.
     expect(wakelock, isNotEmpty);
@@ -92,28 +103,80 @@ void main() {
     // Export JSON through the export sheet.
     await tester.tap(find.text(GStrings.ar['export']!).last);
     await tester.pumpAndSettle(); // builds the sheet, which starts the isolate
-    await tester.runAsync(() => Future<void>.delayed(const Duration(seconds: 1)));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(seconds: 1)),
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.text('JSON').last);
-    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 200)),
+    );
     await tester.pumpAndSettle();
 
     expect(sink.saves, hasLength(1));
     final name = sink.saves.keys.single;
     expect(name, endsWith('[${reap.video.id}].json'));
-    final json = jsonDecode(utf8.decode(sink.saves.values.single))
-        as Map<String, dynamic>;
+    final json = jsonDecode(
+      utf8.decode(sink.saves.values.single),
+    ) as Map<String, dynamic>;
     expect(json.keys.first, '_note_for_ai');
     final video = (json['videos'] as List).single as Map<String, dynamic>;
     expect(video['id'], reap.video.id);
-    expect(
-      (video['options'] as Map<String, dynamic>)['transcript_langs'],
-      ['orig', 'en'],
-    );
+    expect((video['options'] as Map<String, dynamic>)['transcript_langs'], [
+      'orig',
+      'en',
+    ]);
 
     // The export is recorded in history with its path.
     expect(services.history.entries.first.videoSummary.id, reap.video.id);
-    expect(services.history.entries.first.savedPaths, contains('/exports/$name'));
+    expect(
+      services.history.entries.first.savedPaths,
+      contains('/exports/$name'),
+    );
+  });
+
+  testWidgets('collection completion counts its own videos', (tester) async {
+    final (services, _) = await _services(
+      nextError: GleanerError(ErrorCode.unavailable),
+    );
+    final queue = services.queue;
+    final failed = queue.changes.firstWhere(
+      (state) => state.counts[QueueStatus.failed] == 1,
+    );
+    await queue.add(
+      services.engine.quickSummary(_videoUrl)!,
+      const ReapSettings(),
+    );
+    await failed;
+
+    await tester.pumpWidget(
+      DigitalGleanerApp(
+        services: services,
+        setWakelock: ({required bool enable}) async {},
+      ),
+    );
+    const collectionUrl = 'https://www.youtube.com/@gleaner-example';
+    const strings = GStrings(Locale('ar'));
+    final probe = await services.engine.probe(collectionUrl) as CollectionProbe;
+    await tester.enterText(find.byType(TextField).first, collectionUrl);
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(find.byType(CollectionScreen), findsOneWidget);
+    for (final video in probe.page.entries.take(2)) {
+      await tester.tap(find.text(video.title));
+      await tester.pumpAndSettle();
+    }
+    await tester.tap(find.text(strings.withValue('reapVideos', 2)));
+    await tester.pumpAndSettle();
+    expect(queue.current.counts[QueueStatus.done], 2);
+    expect(queue.current.counts[QueueStatus.failed], 1);
+    final banner = tester.widget<GAchievementBanner>(
+      find.byType(GAchievementBanner),
+    );
+    expect(banner.title, strings.t('achievement.collection'));
+    expect(banner.count, 2);
+    await tester.pump(const Duration(seconds: 5));
+    expect(find.text(strings.t('achievement.collection')), findsNothing);
   });
 
   testWidgets('leaving the app holds the queue; coming back releases it', (
@@ -140,7 +203,10 @@ void main() {
     await tester.pump();
     expect(services.queue.isHeld, isTrue);
 
-    for (final state in [AppLifecycleState.hidden, AppLifecycleState.inactive]) {
+    for (final state in [
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+    ]) {
       tester.binding.handleAppLifecycleStateChanged(state);
     }
     await tester.pump();

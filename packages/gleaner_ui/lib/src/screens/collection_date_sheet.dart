@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../components/g_button.dart';
 import '../components/g_sheet.dart';
+import '../components/g_shortcut.dart';
 import '../strings.dart';
 
 class CollectionDateSheet extends StatefulWidget {
@@ -33,27 +34,40 @@ class _CollectionDateSheetState extends State<CollectionDateSheet> {
   @override
   Widget build(BuildContext context) {
     final strings = GStrings.of(context);
-    return GSheet(
-      children: [
-        Text(strings.t('sinceDate')),
-        CalendarDatePicker(
-          initialDate: _initialDate,
-          firstDate: DateTime(1900),
-          lastDate: _today,
-          onDateChanged: (date) => _date = date,
-        ),
-        GButton(
-          label: strings.t('apply'),
-          onPressed: () => Navigator.of(context)
-              .pop((date: DateTime.utc(_date.year, _date.month, _date.day))),
-        ),
-        if (widget.date != null)
-          GButton(
-            ghost: true,
-            label: strings.t('clearDate'),
-            onPressed: () => Navigator.of(context).pop((date: null)),
+    void apply() =>
+        Navigator.of(context)
+            .pop((date: DateTime.utc(_date.year, _date.month, _date.day)));
+    return GActionShortcuts(
+      onEnter: apply,
+      onEscape: () => Navigator.of(context).maybePop(),
+      child: GSheet(
+        children: [
+          Text(strings.t('sinceDate')),
+          CalendarDatePicker(
+            initialDate: _initialDate,
+            firstDate: DateTime(1900),
+            lastDate: _today,
+            onDateChanged: (date) => _date = date,
           ),
-      ],
+          GButton(
+            label: strings.t('apply'),
+            shortcut: strings.t('shortcut.enter'),
+            onPressed: apply,
+          ),
+          if (widget.date != null)
+            GButton(
+              ghost: true,
+              label: strings.t('clearDate'),
+              onPressed: () => Navigator.of(context).pop((date: null)),
+            ),
+          GButton(
+            label: strings.t('cancel'),
+            shortcut: strings.t('shortcut.escape'),
+            ghost: true,
+            onPressed: () => Navigator.of(context).maybePop(),
+          ),
+        ],
+      ),
     );
   }
 }

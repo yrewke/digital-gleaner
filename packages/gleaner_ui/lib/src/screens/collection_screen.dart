@@ -11,6 +11,7 @@ import '../components/g_thumb.dart';
 import '../icon.dart';
 import '../scope.dart';
 import '../strings.dart';
+import '../components/g_shortcut.dart';
 import '../tokens.dart';
 import 'collection_date_sheet.dart';
 
@@ -117,6 +118,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
                       ? strings.t('all')
                       : strings.withValue('minutes', minutes),
                   pressed: minutes == (_minDuration?.inMinutes ?? 0),
+                  choice: true,
                   onPressed: () => Navigator.of(context).pop(minutes),
                 ),
             ],
@@ -143,11 +145,12 @@ class _CollectionScreenState extends State<CollectionScreen> {
       _addError = null;
     });
     try {
-      await services.queue.addAll(
+      final ids = await services.queue.addAll(
         videos.values,
         services.settings.current.defaultReap,
       );
       if (!mounted) return;
+      GCollectionQueued(ids).dispatch(context);
       setState(_selected.clear);
       await Navigator.of(context).pushNamed<void>('/queue');
     } catch (error) {
@@ -169,256 +172,265 @@ class _CollectionScreenState extends State<CollectionScreen> {
     final videos = _showEntries ? _page.entries : const <VideoSummary>[];
     final allSelected =
         videos.isNotEmpty && videos.every((v) => _selected.contains(v.url));
-    return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 640),
-            child: Padding(
-              padding: const EdgeInsets.all(GTokens.space16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: GTokens.space10,
-                children: [
-                  Row(
-                    spacing: GTokens.space8,
-                    children: [
-                      GIconButton(
-                        icon: 'chevron-left',
-                        tooltip: strings.t('back'),
-                        onPressed: () => Navigator.of(context).maybePop(),
-                      ),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              _page.title.isEmpty
-                                  ? strings.t('col')
-                                  : GTokens.westernDigits(_page.title),
-                              style: type.titleLarge,
-                            ),
-                            Text(
-                              strings.t('collection.${_page.kind.name}'),
-                              style: muted,
-                            ),
-                          ],
+    final reap = _adding || _loading || _selected.isEmpty ? null : _reap;
+    return GActionShortcuts(
+      onEnter: reap,
+      onEscape: () => Navigator.of(context).maybePop(),
+      child: Scaffold(
+        body: SafeArea(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 640),
+              child: Padding(
+                padding: const EdgeInsets.all(GTokens.space16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: GTokens.space10,
+                  children: [
+                    Row(
+                      spacing: GTokens.space8,
+                      children: [
+                        GIconButton(
+                          icon: 'chevron-left',
+                          tooltip: strings.t('back'),
+                          shortcut: strings.t('shortcut.escape'),
+                          onPressed: () => Navigator.of(context).maybePop(),
                         ),
-                      ),
-                    ],
-                  ),
-                  Wrap(
-                    spacing: GTokens.space6,
-                    runSpacing: GTokens.space4,
-                    children: [
-                      for (final tab in _page.availableTabs)
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                _page.title.isEmpty
+                                    ? strings.t('col')
+                                    : GTokens.westernDigits(_page.title),
+                                style: type.titleLarge,
+                              ),
+                              Text(
+                                strings.t('collection.${_page.kind.name}'),
+                                style: muted,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    Wrap(
+                      spacing: GTokens.space6,
+                      runSpacing: GTokens.space4,
+                      children: [
+                        for (final tab in _page.availableTabs)
+                          GChip(
+                            label: strings.t(switch (tab) {
+                              CollectionTab.videos => 'chVideos',
+                              CollectionTab.shorts => 'chShorts',
+                              CollectionTab.live => 'chLive',
+                            }),
+                            pressed: _tab == tab,
+                            choice: true,
+                            onPressed: _adding || _tab == tab
+                                ? null
+                                : () {
+                                    _tab = tab;
+                                    _list(reset: true);
+                                  },
+                          ),
+                      ],
+                    ),
+                    Wrap(
+                      spacing: GTokens.space6,
+                      runSpacing: GTokens.space4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        const GIcon('filter', size: 16),
                         GChip(
-                          label: strings.t(switch (tab) {
-                            CollectionTab.videos => 'chVideos',
-                            CollectionTab.shorts => 'chShorts',
-                            CollectionTab.live => 'chLive',
-                          }),
-                          pressed: _tab == tab,
-                          onPressed: _adding || _tab == tab
+                          label: strings.withValue(
+                            'latestLimit',
+                            _latestPageSize,
+                          ),
+                          pressed: _latestOnly,
+                          onPressed: _adding
                               ? null
                               : () {
-                                  _tab = tab;
+                                  _latestOnly = !_latestOnly;
                                   _list(reset: true);
                                 },
                         ),
-                    ],
-                  ),
-                  Wrap(
-                    spacing: GTokens.space6,
-                    runSpacing: GTokens.space4,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      const GIcon('filter', size: 16),
-                      GChip(
-                        label: strings.withValue(
-                          'latestLimit',
-                          _latestPageSize,
+                        GChip(
+                          label: _since == null
+                              ? strings.t('sinceDate')
+                              : strings.withValue(
+                                  'sinceValue',
+                                  _since!.toIso8601String().split('T').first,
+                                ),
+                          pressed: _since != null,
+                          onPressed: _adding ? null : _chooseDate,
                         ),
-                        pressed: _latestOnly,
-                        onPressed: _adding
-                            ? null
-                            : () {
-                                _latestOnly = !_latestOnly;
-                                _list(reset: true);
-                              },
-                      ),
-                      GChip(
-                        label: _since == null
-                            ? strings.t('sinceDate')
-                            : strings.withValue(
-                                'sinceValue',
-                                _since!.toIso8601String().split('T').first,
-                              ),
-                        pressed: _since != null,
-                        onPressed: _adding ? null : _chooseDate,
-                      ),
-                      GChip(
-                        label: _minDuration == null
-                            ? strings.t('minDuration')
-                            : strings.withValue(
-                                'minDurationValue',
-                                _minDuration!.inMinutes,
-                              ),
-                        pressed: _minDuration != null,
-                        onPressed: _adding ? null : _chooseDuration,
-                      ),
-                      GChip(
-                        label: strings.t('skip'),
-                        pressed: _skipReaped,
-                        onPressed: _adding
-                            ? null
-                            : () {
-                                _skipReaped = !_skipReaped;
-                                _list(reset: true);
-                              },
-                      ),
-                    ],
-                  ),
-                  Row(
-                    spacing: GTokens.space8,
-                    children: [
-                      GButton(
-                        ghost: true,
-                        label: strings.t('selAll'),
-                        icon: allSelected ? 'checkbox-on' : 'checkbox',
-                        onPressed: _loading || _adding || videos.isEmpty
-                            ? null
-                            : () => setState(() {
-                                if (allSelected) {
-                                  _selected.clear();
-                                } else {
-                                  _selected.addAll(videos.map((v) => v.url));
-                                }
-                              }),
-                      ),
-                      Expanded(
-                        child: Text(
-                          strings.withValue('selectedVideos', _selected.length),
-                          textAlign: TextAlign.end,
-                          style: muted,
+                        GChip(
+                          label: _minDuration == null
+                              ? strings.t('minDuration')
+                              : strings.withValue(
+                                  'minDurationValue',
+                                  _minDuration!.inMinutes,
+                                ),
+                          pressed: _minDuration != null,
+                          onPressed: _adding ? null : _chooseDuration,
                         ),
-                      ),
-                    ],
-                  ),
-                  Expanded(
-                    child: ListView.builder(
-                      itemCount: videos.length + 1,
-                      itemBuilder: (context, index) {
-                        if (index == videos.length) {
-                          if (_loading) {
-                            return GStatusRow(
-                              title: strings.t('listingVideos'),
-                              leading: const PixelBasketLoop(),
-                            );
+                        GChip(
+                          label: strings.t('skip'),
+                          pressed: _skipReaped,
+                          onPressed: _adding
+                              ? null
+                              : () {
+                                  _skipReaped = !_skipReaped;
+                                  _list(reset: true);
+                                },
+                        ),
+                      ],
+                    ),
+                    Row(
+                      spacing: GTokens.space8,
+                      children: [
+                        GButton(
+                          ghost: true,
+                          label: strings.t('selAll'),
+                          icon: allSelected ? 'checkbox-on' : 'checkbox',
+                          onPressed: _loading || _adding || videos.isEmpty
+                              ? null
+                              : () => setState(() {
+                                  if (allSelected) {
+                                    _selected.clear();
+                                  } else {
+                                    _selected.addAll(videos.map((v) => v.url));
+                                  }
+                                }),
+                        ),
+                        Expanded(
+                          child: Text(
+                            strings.withValue(
+                              'selectedVideos',
+                              _selected.length,
+                            ),
+                            textAlign: TextAlign.end,
+                            style: muted,
+                          ),
+                        ),
+                      ],
+                    ),
+                    Expanded(
+                      child: ListView.builder(
+                        itemCount: videos.length + 1,
+                        itemBuilder: (context, index) {
+                          if (index == videos.length) {
+                            if (_loading) {
+                              return GStatusRow(
+                                title: strings.t('listingVideos'),
+                                leading: const PixelBasketLoop(),
+                              );
+                            }
+                            if (_listError case final error?) {
+                              return GStatusRow(
+                                title: strings.error(error),
+                                trailing: GIconButton(
+                                  icon: 'refresh',
+                                  tooltip: strings.t('retry'),
+                                  onPressed: _adding ? null : () => _list(),
+                                ),
+                              );
+                            }
+                            if (_page.hasMore) {
+                              return GButton(
+                                ghost: true,
+                                label: strings.t('loadMore'),
+                                onPressed: _adding
+                                    ? null
+                                    : () {
+                                        _limit += _pageSize;
+                                        _list();
+                                      },
+                              );
+                            }
+                            return videos.isEmpty
+                                ? Text(strings.t('noVideos'))
+                                : const SizedBox.shrink();
                           }
-                          if (_listError case final error?) {
-                            return GStatusRow(
-                              title: strings.error(error),
-                              trailing: GIconButton(
-                                icon: 'refresh',
-                                tooltip: strings.t('retry'),
-                                onPressed: _adding ? null : () => _list(),
-                              ),
-                            );
-                          }
-                          if (_page.hasMore) {
-                            return GButton(
-                              ghost: true,
-                              label: strings.t('loadMore'),
-                              onPressed: _adding
+                          final video = videos[index];
+                          final selected = _selected.contains(video.url);
+                          return Semantics(
+                            checked: selected,
+                            child: InkWell(
+                              onTap: _loading || _adding
                                   ? null
-                                  : () {
-                                      _limit += _pageSize;
-                                      _list();
-                                    },
-                            );
-                          }
-                          return videos.isEmpty
-                              ? Text(strings.t('noVideos'))
-                              : const SizedBox.shrink();
-                        }
-                        final video = videos[index];
-                        final selected = _selected.contains(video.url);
-                        return Semantics(
-                          checked: selected,
-                          child: InkWell(
-                            onTap: _loading || _adding
-                                ? null
-                                : () => setState(() {
-                                    if (selected) {
-                                      _selected.remove(video.url);
-                                    } else {
-                                      _selected.add(video.url);
-                                    }
-                                  }),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                vertical: GTokens.space8,
-                              ),
-                              child: Row(
-                                spacing: GTokens.space8,
-                                children: [
-                                  GIcon(
-                                    selected ? 'checkbox-on' : 'checkbox',
-                                    size: 16,
-                                  ),
-                                  GThumb(
-                                    width: 96,
-                                    height: 54,
-                                    image: video.thumbnailUrl == null
-                                        ? null
-                                        : NetworkImage(video.thumbnailUrl!),
-                                    duration: video.duration == null
-                                        ? null
-                                        : strings.formatDuration(
-                                            video.duration!,
-                                          ),
-                                  ),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          GTokens.westernDigits(video.title),
-                                          maxLines: 2,
-                                          overflow: TextOverflow.ellipsis,
-                                        ),
-                                        if (video.viewCount case final views?)
-                                          Text(
-                                            '${strings.formatNumber(views)} ${strings.t('views')}',
-                                            style: muted,
-                                          ),
-                                      ],
+                                  : () => setState(() {
+                                      if (selected) {
+                                        _selected.remove(video.url);
+                                      } else {
+                                        _selected.add(video.url);
+                                      }
+                                    }),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: GTokens.space8,
+                                ),
+                                child: Row(
+                                  spacing: GTokens.space8,
+                                  children: [
+                                    GIcon(
+                                      selected ? 'checkbox-on' : 'checkbox',
+                                      size: 16,
                                     ),
-                                  ),
-                                ],
+                                    GThumb(
+                                      width: 96,
+                                      height: 54,
+                                      image: video.thumbnailUrl == null
+                                          ? null
+                                          : NetworkImage(video.thumbnailUrl!),
+                                      duration: video.duration == null
+                                          ? null
+                                          : strings.formatDuration(
+                                              video.duration!,
+                                            ),
+                                    ),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            GTokens.westernDigits(video.title),
+                                            maxLines: 2,
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                          if (video.viewCount case final views?)
+                                            Text(
+                                              '${strings.formatNumber(views)} ${strings.t('views')}',
+                                              style: muted,
+                                            ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
-                          ),
-                        );
-                      },
+                          );
+                        },
+                      ),
                     ),
-                  ),
-                  if (_addError case final error?)
-                    Semantics(
-                      liveRegion: true,
-                      child: Text(strings.error(error)),
+                    if (_addError case final error?)
+                      Semantics(
+                        liveRegion: true,
+                        child: Text(strings.error(error)),
+                      ),
+                    GButton(
+                      label: strings.withValue('reapVideos', _selected.length),
+                      icon: 'download',
+                      shortcut: strings.t('shortcut.enter'),
+                      onPressed: reap,
+                      wide: true,
                     ),
-                  GButton(
-                    label: strings.withValue('reapVideos', _selected.length),
-                    icon: 'download',
-                    onPressed: _adding || _loading || _selected.isEmpty
-                        ? null
-                        : _reap,
-                    wide: true,
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),

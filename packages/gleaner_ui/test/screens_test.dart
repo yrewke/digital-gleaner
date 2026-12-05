@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart'
+    show debugDefaultTargetPlatformOverride;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -246,11 +248,7 @@ void main() {
               .evaluate()
               .single
               .widget,
-          isA<GOptionRow>().having(
-            (row) => (row.trailing as GIcon).name,
-            'check icon',
-            'check',
-          ),
+          isA<GOptionRow>().having((row) => row.selected, 'selected', true),
         );
 
         final number = find.byKey(const ValueKey('number'));
@@ -321,10 +319,10 @@ void main() {
           final sponsor = toggle('sponsorblock');
           await tester.tap(sponsor);
           await tester.pumpAndSettle();
-          expect(find.byType(AlertDialog), findsOneWidget);
+          expect(find.byType(GTypeConfirm), findsOneWidget);
           expect(
             find.descendant(
-              of: find.byType(AlertDialog),
+              of: find.byType(GTypeConfirm),
               matching: find.textContaining('sponsor.ajay.app'),
             ),
             findsOneWidget,
@@ -335,14 +333,22 @@ void main() {
           expect(await services.hasOptionConsent('sponsorblock'), isFalse);
           await tester.tap(sponsor);
           await tester.pumpAndSettle();
-          await tester.tap(find.text(strings.t('advanced.allow')));
+          final consent = find.byType(GTypeConfirm);
+          await tester.enterText(
+            find.descendant(of: consent, matching: find.byType(TextField)),
+            strings.t('advanced.confirmWord'),
+          );
+          await tester.pump();
+          await tester.tap(
+            find.widgetWithText(GButton, strings.t('advanced.allow')),
+          );
           await tester.pumpAndSettle();
           expect(await services.hasOptionConsent('sponsorblock'), isTrue);
           await tester.tap(sponsor);
           await tester.pumpAndSettle();
           await tester.tap(sponsor);
           await tester.pumpAndSettle();
-          expect(find.byType(AlertDialog), findsNothing);
+          expect(find.byType(GTypeConfirm), findsNothing);
           expect(tester.widget<GToggle>(sponsor).value, isTrue);
           expect(tester.takeException(), isNull);
         },
@@ -559,8 +565,14 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text(second.video.title), findsOneWidget);
         await tester.tap(find.text(strings.t('export')));
-        final buttons = find.descendant(
-          of: find.byType(ExportSheet),
+        final formats = {
+          for (final format in ['json', 'md', 'csv', 'copy'])
+            strings.t('export.$format'),
+        };
+        final buttons = find.ancestor(
+          of: find.byWidgetPredicate(
+            (widget) => widget is Text && formats.contains(widget.data),
+          ),
           matching: find.byType(TextButton),
         );
         final sizes = find.textContaining(
@@ -657,6 +669,30 @@ void main() {
         expect(tester.takeException(), isNull);
       });
 
+      testWidgets('desktop Enter opens the video and Escape goes back', (
+        tester,
+      ) async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        await _mount(
+          tester,
+          strings,
+          engine: FakeGleanerEngine(),
+          routes: {
+            '/video': (context) => VideoScreen(
+              video: ModalRoute.settingsOf(context)!.arguments! as VideoSummary,
+            ),
+          },
+        );
+        await tester.enterText(find.byType(TextField), _videoUrl);
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await tester.pumpAndSettle();
+        expect(find.byType(VideoScreen), findsOneWidget);
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pumpAndSettle();
+        expect(find.byType(HomeScreen), findsOneWidget);
+      });
+
       testWidgets('collection filters, loads more, and queues two videos', (
         tester,
       ) async {
@@ -712,8 +748,12 @@ void main() {
         await tester.tap(find.text(strings.t('skip')));
         await tester.pumpAndSettle();
         expect(engine.requests.last.skipReaped, isFalse);
+        final list = find.descendant(
+          of: find.byType(CollectionScreen),
+          matching: find.byType(Scrollable),
+        );
         final more = find.text(strings.t('loadMore'));
-        await tester.ensureVisible(more);
+        await tester.scrollUntilVisible(more, 100, scrollable: list);
         await tester.pumpAndSettle();
         await tester.tap(more);
         await tester.pumpAndSettle();
@@ -724,7 +764,7 @@ void main() {
         final videos = (await engine.list(engine.requests.last)).entries;
         for (final video in videos.take(2)) {
           final title = find.text(video.title);
-          await tester.ensureVisible(title);
+          await tester.scrollUntilVisible(title, -100, scrollable: list);
           await tester.tap(title);
           await tester.pumpAndSettle();
         }
@@ -965,7 +1005,7 @@ void main() {
         engine.events.add(ReapDone(reap));
         unawaited(engine.events.close());
         await tester.pumpAndSettle();
-        expect(result, same(reap));
+        expect(result, (freshReap: reap));
         expect(tester.takeException(), isNull);
       });
 

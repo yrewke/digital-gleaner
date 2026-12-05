@@ -9,11 +9,13 @@ import '../components/g_button.dart';
 import '../components/g_icon_button.dart';
 import '../components/g_input_field.dart';
 import '../components/g_section_label.dart';
+import '../components/g_shortcut.dart';
 import '../components/g_status_row.dart';
 import '../icon.dart';
 import '../scope.dart';
 import '../strings.dart';
 import '../theme.dart';
+import '../components/g_typewriter.dart';
 import '../tokens.dart';
 import 'video_screen.dart';
 
@@ -174,18 +176,37 @@ class _HomeScreenState extends State<HomeScreen> {
                             vertical: GTokens.space12,
                           ),
                           children: [
-                            GInputField(
-                              hint: strings.t('pasteLink'),
-                              controller: _input,
-                              leadingIcon: 'link',
-                              keyboardType: TextInputType.url,
-                              onSubmitted: _submit,
-                              trailing: GIconButton(
-                                icon: 'search',
-                                tooltip: strings.t('searchLink'),
-                                onPressed: _probing
-                                    ? null
-                                    : () => _submit(_input.text),
+                            if (!_probing &&
+                                _clipboardUrl == null &&
+                                services.history.entries.isEmpty)
+                              Padding(
+                                padding: const EdgeInsets.only(
+                                  bottom: GTokens.space12,
+                                ),
+                                child: GTypewriter(
+                                  strings.t('home.empty'),
+                                  style: Theme.of(context).textTheme.titleLarge,
+                                ),
+                              ),
+                            GActionShortcuts(
+                              autofocus: false,
+                              onEnter: _probing
+                                  ? null
+                                  : () => _submit(_input.text),
+                              child: GInputField(
+                                hint: strings.t('pasteLink'),
+                                controller: _input,
+                                leadingIcon: 'link',
+                                keyboardType: TextInputType.url,
+                                onSubmitted: _submit,
+                                trailing: GIconButton(
+                                  icon: 'search',
+                                  tooltip: strings.t('searchLink'),
+                                  shortcut: strings.t('shortcut.enter'),
+                                  onPressed: _probing
+                                      ? null
+                                      : () => _submit(_input.text),
+                                ),
                               ),
                             ),
                             if (_error case final error?)

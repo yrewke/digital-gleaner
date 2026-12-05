@@ -8,6 +8,7 @@ import '../components/g_option_row.dart';
 import '../components/g_sheet.dart';
 import '../icon.dart';
 import '../strings.dart';
+import '../components/g_shortcut.dart';
 import '../tokens.dart';
 
 class CommentPresetSheet extends StatefulWidget {
@@ -74,84 +75,95 @@ class _CommentPresetSheetState extends State<CommentPresetSheet> {
     final strings = GStrings.of(context);
     String limit(int? value) =>
         value == null ? strings.t('all') : strings.formatNumber(value);
-    return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: SafeArea(
-        top: false,
-        child: SingleChildScrollView(
-          child: GSheet(
-            children: [
-              Text(
-                strings.t('cpT'),
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-              Column(
-                children: [
-                  for (final preset in CommentPreset.values)
-                    InkWell(
-                      onTap: preset == CommentPreset.custom
-                          ? () => setState(() => _custom = !_custom)
-                          : () => _choose(preset),
-                      child: ConstrainedBox(
-                        constraints: BoxConstraints(
-                          minHeight: GTokens.touchTarget.height,
-                        ),
-                        child: GOptionRow(
-                          icon: preset == CommentPreset.custom
-                              ? 'sliders'
-                              : !_custom && preset == widget.settings.preset
-                              ? 'checkbox-on'
-                              : 'checkbox',
-                          label: strings.commentPreset(preset),
-                          hint: preset.limits == null
-                              ? null
-                              : '${strings.t('top')} ${limit(preset.limits!.top)}'
-                                    ' · ${strings.t('rep')} ${limit(preset.limits!.repliesPer)}',
-                          trailing: preset == CommentPreset.custom
-                              ? GIcon(
-                                  _custom ? 'check' : 'chevron-right',
-                                  size: 16,
-                                )
-                              : null,
+    return GActionShortcuts(
+      onEnter: _custom ? _applyCustom : null,
+      onEscape: () => Navigator.of(context).maybePop(),
+      child: Padding(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.viewInsetsOf(context).bottom,
+        ),
+        child: SafeArea(
+          top: false,
+          child: SingleChildScrollView(
+            child: GSheet(
+              children: [
+                Text(
+                  strings.t('cpT'),
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+                Column(
+                  children: [
+                    for (final preset in CommentPreset.values)
+                      InkWell(
+                        onTap: preset == CommentPreset.custom
+                            ? () => setState(() => _custom = !_custom)
+                            : () => _choose(preset),
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                            minHeight: GTokens.touchTarget.height,
+                          ),
+                          child: GOptionRow(
+                            selected: _custom
+                                ? preset == CommentPreset.custom
+                                : preset == widget.settings.preset,
+                            label: strings.commentPreset(preset),
+                            hint: preset.limits == null
+                                ? null
+                                : '${strings.t('top')} ${limit(preset.limits!.top)}'
+                                      ' · ${strings.t('rep')} ${limit(preset.limits!.repliesPer)}',
+                            trailing: preset == CommentPreset.custom
+                                ? GIcon(
+                                    _custom ? 'check' : 'chevron-right',
+                                    size: 16,
+                                  )
+                                : null,
+                          ),
                         ),
                       ),
-                    ),
-                ],
-              ),
-              if (_custom) ...[
-                GInputField(
-                  label: strings.t('topComments'),
-                  hint: strings.t('all'),
-                  controller: _top,
-                  keyboardType: TextInputType.number,
-                  inputFormatters: [
-                    _westernDigits,
-                    FilteringTextInputFormatter.digitsOnly,
                   ],
                 ),
-                GInputField(
-                  label: strings.t('rep'),
-                  hint: strings.t('all'),
-                  controller: _replies,
-                  keyboardType: TextInputType.number,
-                  inputFormatters: [
-                    _westernDigits,
-                    FilteringTextInputFormatter.digitsOnly,
-                  ],
-                  onSubmitted: (_) => _applyCustom(),
-                ),
-                if (_invalid)
-                  Semantics(
-                    liveRegion: true,
-                    child: Text(strings.t('invalidLimit')),
+                if (_custom) ...[
+                  GInputField(
+                    label: strings.t('topComments'),
+                    hint: strings.t('all'),
+                    controller: _top,
+                    keyboardType: TextInputType.number,
+                    inputFormatters: [
+                      _westernDigits,
+                      FilteringTextInputFormatter.digitsOnly,
+                    ],
                   ),
+                  GInputField(
+                    label: strings.t('rep'),
+                    hint: strings.t('all'),
+                    controller: _replies,
+                    keyboardType: TextInputType.number,
+                    inputFormatters: [
+                      _westernDigits,
+                      FilteringTextInputFormatter.digitsOnly,
+                    ],
+                    onSubmitted: (_) => _applyCustom(),
+                  ),
+                  if (_invalid)
+                    Semantics(
+                      liveRegion: true,
+                      child: Text(strings.t('invalidLimit')),
+                    ),
+                  GButton(
+                    label: strings.t('apply'),
+                    shortcut: strings.t('shortcut.enter'),
+                    onPressed: _applyCustom,
+                    wide: true,
+                  ),
+                ],
                 GButton(
-                  label: strings.t('apply'),
-                  onPressed: _applyCustom,
-                  wide: true,
+                  label: strings.t('cancel'),
+                  shortcut: strings.t('shortcut.escape'),
+                  ghost: true,
+                  onPressed: () => Navigator.of(context).maybePop(),
                 ),
               ],
-            ],
+            ),
           ),
         ),
       ),

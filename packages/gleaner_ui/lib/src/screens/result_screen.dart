@@ -10,22 +10,33 @@ import '../components/g_tabs.dart';
 import '../components/g_thumb.dart';
 import '../strings.dart';
 import '../theme.dart';
+import '../components/g_achievement_banner.dart';
+import '../components/g_badge.dart';
+import '../components/g_corner_ticks.dart';
+import '../components/g_shortcut.dart';
+import '../components/g_typewriter.dart';
 import '../tokens.dart';
 import 'export_sheet.dart';
 
 class ResultScreen extends StatefulWidget {
-  ResultScreen({super.key, required List<Reap> reaps, required this.appVersion})
-    : assert(reaps.isNotEmpty),
-      reaps = List.unmodifiable(reaps),
-      historyEntry = null;
+  ResultScreen({
+    super.key,
+    required List<Reap> reaps,
+    required this.appVersion,
+    this.fresh = false,
+  }) : assert(reaps.isNotEmpty),
+       reaps = List.unmodifiable(reaps),
+       historyEntry = null;
 
   const ResultScreen.history(HistoryEntry entry, {super.key})
     : historyEntry = entry,
       reaps = const [],
-      appVersion = '';
+      appVersion = '',
+      fresh = false;
 
   final List<Reap> reaps;
   final String appVersion;
+  final bool fresh;
   final HistoryEntry? historyEntry;
 
   @override
@@ -43,83 +54,135 @@ class _ResultScreenState extends State<ResultScreen> {
     final entry = widget.historyEntry;
     final reap = entry == null ? widget.reaps[_video] : null;
     final video = reap?.video ?? entry!.videoSummary;
-    return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 640),
-            child: Padding(
-              padding: const EdgeInsets.all(GTokens.space16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: GTokens.space14,
-                children: [
-                  Row(
-                    spacing: GTokens.space12,
-                    children: [
-                      GIconButton(
-                        icon: 'chevron-left',
-                        tooltip: strings.t('back'),
-                        onPressed: () => Navigator.of(context).maybePop(),
-                      ),
-                      Expanded(
-                        child: Semantics(
-                          header: true,
-                          child: Text(
-                            GTokens.westernDigits(video.title),
-                            style: Theme.of(context).textTheme.titleLarge,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
+    final comments = reap?.comments.fold<int>(
+      0,
+      (count, comment) => count + 1 + comment.replies.length,
+    );
+    void export() => ExportSheet.show(
+      context,
+      Pack(
+        created: DateTime.now().toUtc(),
+        appVersion: widget.appVersion,
+        reaps: widget.reaps,
+      ),
+    );
+    return GActionShortcuts(
+      onEscape: () => Navigator.of(context).maybePop(),
+      onEnter: reap == null ? null : export,
+      child: Scaffold(
+        body: SafeArea(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 640),
+              child: Padding(
+                padding: const EdgeInsets.all(GTokens.space16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: GTokens.space14,
+                  children: [
+                    Row(
+                      spacing: GTokens.space12,
+                      children: [
+                        GIconButton(
+                          icon: 'chevron-left',
+                          tooltip: strings.t('back'),
+                          shortcut: strings.t('shortcut.escape'),
+                          onPressed: () => Navigator.of(context).maybePop(),
+                        ),
+                        Expanded(
+                          child: Semantics(
+                            header: true,
+                            child: widget.fresh
+                                ? GTypewriter(
+                                    video.title,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleLarge,
+                                    maxLines: 2,
+                                  )
+                                : Text(
+                                    GTokens.westernDigits(video.title),
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleLarge,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
                           ),
                         ),
-                      ),
-                    ],
-                  ),
-                  if (widget.reaps.length > 1)
-                    _choices(
-                      widget.reaps.length,
-                      _video,
-                      (index) => strings.withValue('resultPosition', index + 1),
-                      (index) => setState(() {
-                        _video = index;
-                        _language = 0;
-                      }),
-                    ),
-                  if (reap != null)
-                    GTabs(
-                      labels: [
-                        strings.t('over'),
-                        strings.t('trans'),
-                        strings.t('cmts'),
                       ],
-                      selectedIndex: _tab,
-                      onChanged: (index) => setState(() => _tab = index),
                     ),
-                  Expanded(
-                    child: KeyedSubtree(
-                      key: ValueKey((_video, _tab)),
-                      child: switch (_tab) {
-                        1 => _transcript(context, reap!),
-                        2 => _ResultComments(reap: reap!),
-                        _ => _overview(context, video, reap, entry),
-                      },
-                    ),
-                  ),
-                  if (reap != null)
-                    GButton(
-                      label: strings.t('export'),
-                      icon: 'upload',
-                      wide: true,
-                      onPressed: () => ExportSheet.show(
-                        context,
-                        Pack(
-                          created: DateTime.now().toUtc(),
-                          appVersion: widget.appVersion,
-                          reaps: widget.reaps,
-                        ),
+                    if (widget.reaps.length > 1)
+                      _choices(
+                        widget.reaps.length,
+                        _video,
+                        (index) =>
+                            strings.withValue('resultPosition', index + 1),
+                        (index) => setState(() {
+                          _video = index;
+                          _language = 0;
+                        }),
+                      ),
+                    if (reap != null)
+                      GTabs(
+                        labels: [
+                          strings.t('over'),
+                          strings.t('trans'),
+                          strings.t('cmts'),
+                          strings.t('chap'),
+                        ],
+                        counts: [
+                          null,
+                          reap.transcripts.length,
+                          comments,
+                          reap.chapters.length,
+                        ],
+                        selectedIndex: _tab,
+                        onChanged: (index) => setState(() => _tab = index),
+                      ),
+                    Expanded(
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          KeyedSubtree(
+                            key: ValueKey((_video, _tab)),
+                            child: switch (_tab) {
+                              1 => _transcript(context, reap!),
+                              2 => _ResultComments(reap: reap!),
+                              3 => ListView(
+                                children: [
+                                  for (final chapter in reap!.chapters)
+                                    _TimedLine(
+                                      time: chapter.start,
+                                      text: chapter.title,
+                                    ),
+                                ],
+                              ),
+                              _ => _overview(context, video, reap, entry),
+                            },
+                          ),
+                          if (widget.fresh && comments != null)
+                            Align(
+                              alignment: Alignment.bottomCenter,
+                              child: GAchievementBanner(
+                                title: strings.t('achievement.reap'),
+                                label: strings.t('cmts'),
+                                count: comments,
+                              ),
+                            ),
+                        ],
                       ),
                     ),
-                ],
+                    if (reap != null)
+                      GButton(
+                        label: strings.t('export'),
+                        shortcut: strings.t('shortcut.enter'),
+                        icon: 'upload',
+                        wide: true,
+                        onPressed: export,
+                      ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -163,10 +226,24 @@ class _ResultScreenState extends State<ResultScreen> {
               ),
           ],
         ),
-        if (video.viewCount case final views?)
-          stat('views', strings.groupedCount(views)),
-        if (video.likeCount case final likes?)
-          stat('likes', strings.groupedCount(likes)),
+        if (video.viewCount != null || video.likeCount != null)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: GTokens.space8),
+            child: Wrap(
+              spacing: GTokens.space8,
+              runSpacing: GTokens.space4,
+              children: [
+                if (video.viewCount case final views?)
+                  GBadge(icon: 'play', label: strings.t('views'), count: views),
+                if (video.likeCount case final likes?)
+                  GBadge(
+                    icon: 'check',
+                    label: strings.t('likes'),
+                    count: likes,
+                  ),
+              ],
+            ),
+          ),
         if (video.uploadDate case final date?) stat('uploadDate', _date(date)),
         if (reap?.description case final description?
             when description.isNotEmpty) ...[
@@ -254,6 +331,7 @@ class _ResultScreenState extends State<ResultScreen> {
             child: GChip(
               label: label(index),
               pressed: selected == index,
+              choice: true,
               onPressed: () => onChanged(index),
             ),
           ),
@@ -351,33 +429,27 @@ class _ResultComments extends StatelessWidget {
                   '${strings.groupedCount(likes)} ${strings.t('likes')}',
                 if (comment.timestamp case final date?) _date(date),
               ];
-              return Container(
-                margin: reply
-                    ? const EdgeInsetsDirectional.only(start: GTokens.space6)
-                    : null,
+              return Padding(
                 padding: EdgeInsetsDirectional.only(
                   start: reply ? GTokens.space20 : 0,
-                  top: GTokens.space8,
-                  bottom: GTokens.space8,
+                  bottom: GTokens.space6,
                 ),
-                decoration: BoxDecoration(
-                  border: BorderDirectional(
-                    start: reply
-                        ? BorderSide(color: colors.a3)
-                        : BorderSide.none,
-                    bottom: BorderSide(color: colors.a4),
+                child: GCornerTicks(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: GTokens.space6,
+                    vertical: GTokens.space8,
                   ),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (metadata.isNotEmpty)
-                      Text(metadata.join(' · '), style: muted),
-                    Text(
-                      GTokens.westernDigits(comment.text),
-                      style: type.labelMedium,
-                    ),
-                  ],
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (metadata.isNotEmpty)
+                        Text(metadata.join(' · '), style: muted),
+                      Text(
+                        GTokens.westernDigits(comment.text),
+                        style: type.labelMedium,
+                      ),
+                    ],
+                  ),
                 ),
               );
             },

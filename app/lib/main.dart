@@ -39,6 +39,7 @@ class DigitalGleanerApp extends StatefulWidget {
 
 class _DigitalGleanerAppState extends State<DigitalGleanerApp> {
   final _navigator = GlobalKey<NavigatorState>();
+  ({int count, Key key, String titleKey})? _queueCompletion;
 
   @override
   Widget build(BuildContext context) {
@@ -48,6 +49,15 @@ class _DigitalGleanerAppState extends State<DigitalGleanerApp> {
       child: QueueLifecycle(
         setWakelock: widget.setWakelock ?? WakelockPlus.toggle,
         holdInBackground: widget.holdInBackground,
+        onCompleted: (count, {required collection}) => setState(() {
+          _queueCompletion = (
+            count: count,
+            key: UniqueKey(),
+            titleKey: collection
+                ? 'achievement.collection'
+                : 'achievement.queue',
+          );
+        }),
         child: StreamBuilder(
           stream: services.settings.changes,
           builder: (context, _) {
@@ -64,10 +74,33 @@ class _DigitalGleanerAppState extends State<DigitalGleanerApp> {
               supportedLocales: const [Locale('ar'), Locale('en')],
               localizationsDelegates: GlobalMaterialLocalizations.delegates,
               routes: gleanerRoutes,
-              builder: Platform.isAndroid
-                  ? (context, child) =>
-                        ShareIntake(navigator: _navigator, child: child!)
-                  : null,
+              builder: (context, child) {
+                final screen = Platform.isAndroid
+                    ? ShareIntake(navigator: _navigator, child: child!)
+                    : child!;
+                final strings = GStrings.of(context);
+                return Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    screen,
+                    if (_queueCompletion case final completion?)
+                      SafeArea(
+                        child: Align(
+                          alignment: Alignment.topCenter,
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 640),
+                            child: GAchievementBanner(
+                              key: completion.key,
+                              title: strings.t(completion.titleKey),
+                              label: strings.t('achievement.videos'),
+                              count: completion.count,
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                );
+              },
             );
           },
         ),

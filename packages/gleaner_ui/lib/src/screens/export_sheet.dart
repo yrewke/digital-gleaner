@@ -6,10 +6,15 @@ import 'package:gleaner_core/gleaner_core.dart';
 
 import '../basket.dart';
 import '../components/g_sheet.dart';
-import '../icon.dart';
 import '../scope.dart';
 import '../strings.dart';
 import '../theme.dart';
+import '../components/g_button.dart';
+import '../components/g_corner_ticks.dart';
+import '../icon.dart';
+import '../components/g_selection_cursor.dart';
+import '../components/g_shortcut.dart';
+import '../components/g_stepped_border.dart';
 import '../tokens.dart';
 
 class ExportSheet extends StatefulWidget {
@@ -37,6 +42,7 @@ class _ExportSheetState extends State<ExportSheet> {
   static const _exporter = GleanerPackExporter();
   late final Future<_ExportData> _exports;
   var _busy = false;
+  ExportFormat? _selected = ExportFormat.json;
   String? _path;
   String? _messageKey;
 
@@ -65,6 +71,7 @@ class _ExportSheetState extends State<ExportSheet> {
     final services = GleanerScope.of(context);
     setState(() {
       _busy = true;
+      _selected = format;
       _path = null;
       _messageKey = null;
     });
@@ -114,50 +121,60 @@ class _ExportSheetState extends State<ExportSheet> {
     final muted = type.bodySmall?.copyWith(color: colors.a1);
 
     Widget tile(String label, String hint, ExportFormat? format) {
+      final selected = format == _selected;
       final size = data?.bytes[format ?? ExportFormat.markdown]?.length;
       return Expanded(
-        child: TextButton(
-          onPressed: _busy || data == null ? null : () => _export(format, data),
-          style: TextButton.styleFrom(
-            alignment: AlignmentDirectional.topStart,
-            foregroundColor: colors.ink,
-            minimumSize: GTokens.touchTarget,
-            padding: const EdgeInsets.all(GTokens.space12),
-            shape: const RoundedRectangleBorder(
-              borderRadius: BorderRadius.all(GTokens.radius12),
+        child: Semantics(
+          selected: selected,
+          child: TextButton(
+            onPressed: _busy || data == null
+                ? null
+                : () => _export(format, data),
+            style: TextButton.styleFrom(
+              alignment: AlignmentDirectional.topStart,
+              foregroundColor: selected ? colors.ink : colors.a1,
+              disabledForegroundColor: selected ? colors.ink : colors.a1,
+              minimumSize: GTokens.touchTarget,
+              padding: const EdgeInsets.all(GTokens.space12),
+              shape: const GSteppedBorder(),
             ),
-            side: BorderSide(color: colors.a2),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: GTokens.space4,
-            children: [
-              if (format == null)
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: GTokens.space4,
+              children: [
                 Row(
-                  spacing: GTokens.space8,
+                  spacing: GTokens.space6,
                   children: [
-                    const GIcon('copy', size: 16),
-                    Flexible(child: Text(strings.t(label))),
+                    GSelectionCursor(selected: selected),
+                    if (format == null) const GIcon('copy', size: 16),
+                    Flexible(
+                      child: Text(
+                        strings.t(label),
+                        style: format == null
+                            ? null
+                            : const TextStyle(
+                                fontFamily: GleanerTheme.latin,
+                                package: 'gleaner_ui',
+                                fontSize: 16,
+                              ),
+                      ),
+                    ),
+                    if (selected && gHasDesktopShortcuts(context))
+                      GShortcutHint(strings.t('shortcut.enter')),
                   ],
-                )
-              else
-                Text(
-                  strings.t(label),
-                  textDirection: TextDirection.ltr,
-                  style: const TextStyle(
-                    fontFamily: GleanerTheme.latin,
-                    package: 'gleaner_ui',
-                    fontSize: 16,
+                ),
+                Text(strings.t(hint), style: muted),
+                if (size != null)
+                  Text(
+                    strings.withValue(
+                      'export.bytes',
+                      strings.groupedCount(size),
+                    ),
+                    style: muted,
                   ),
-                ),
-              Text(strings.t(hint), style: muted),
-              if (size != null)
-                Text(
-                  strings.withValue('export.bytes', strings.groupedCount(size)),
-                  style: muted,
-                ),
-            ],
+              ],
+            ),
           ),
         ),
       );
@@ -171,39 +188,56 @@ class _ExportSheetState extends State<ExportSheet> {
       ),
     );
 
-    return SafeArea(
-      top: false,
-      child: SingleChildScrollView(
-        child: GSheet(
-          children: [
-            Semantics(
-              header: true,
-              child: Text(strings.t('expT'), style: type.headlineSmall),
-            ),
-            if (snapshot.connectionState == ConnectionState.waiting)
-              const Center(child: PixelBasketLoop()),
-            row([
-              tile('export.json', 'jsonS', ExportFormat.json),
-              tile('export.md', 'mdS', ExportFormat.markdown),
-            ]),
-            row([
-              tile('export.csv', 'csvS', ExportFormat.csv),
-              tile('export.copy', 'copyS', null),
-            ]),
-            if (_path case final path?)
+    return GActionShortcuts(
+      onEnter: _busy || data == null ? null : () => _export(_selected, data),
+      onEscape: () => Navigator.of(context).maybePop(),
+      child: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          child: GSheet(
+            children: [
               Semantics(
-                liveRegion: true,
+                header: true,
+                child: Text(strings.t('expT'), style: type.headlineSmall),
+              ),
+              if (snapshot.connectionState == ConnectionState.waiting)
+                const Center(child: PixelBasketLoop()),
+              GCornerTicks(
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(strings.t('export.saved'), style: muted),
-                    SelectableText(path, textDirection: TextDirection.ltr),
+                    row([
+                      tile('export.json', 'jsonS', ExportFormat.json),
+                      tile('export.md', 'mdS', ExportFormat.markdown),
+                    ]),
+                    row([
+                      tile('export.csv', 'csvS', ExportFormat.csv),
+                      tile('export.copy', 'copyS', null),
+                    ]),
                   ],
                 ),
               ),
-            if (messageKey != null)
-              Semantics(liveRegion: true, child: Text(strings.t(messageKey))),
-          ],
+              GButton(
+                label: strings.t('cancel'),
+                shortcut: strings.t('shortcut.escape'),
+                ghost: true,
+                onPressed: () => Navigator.of(context).maybePop(),
+              ),
+              if (_path case final path?)
+                Semantics(
+                  liveRegion: true,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(strings.t('export.saved'), style: muted),
+                      SelectableText(path, textDirection: TextDirection.ltr),
+                    ],
+                  ),
+                ),
+              if (messageKey != null)
+                Semantics(liveRegion: true, child: Text(strings.t(messageKey))),
+            ],
+          ),
         ),
       ),
     );

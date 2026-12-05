@@ -28,6 +28,11 @@ final gleanerRoutes = <String, WidgetBuilder>{
       ? const QueueScreen()
       : const _PlaceholderScreen('fq'),
   '/result': (context) => switch (ModalRoute.settingsOf(context)?.arguments) {
+    (freshReap: final Reap reap) when _hasServices(context) => ResultScreen(
+      reaps: [reap],
+      appVersion: _appVersion,
+      fresh: true,
+    ),
     Reap reap when _hasServices(context) => ResultScreen(
       reaps: [reap],
       appVersion: _appVersion,

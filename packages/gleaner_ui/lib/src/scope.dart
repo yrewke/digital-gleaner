@@ -1,6 +1,12 @@
 import 'package:flutter/widgets.dart';
 import 'package:gleaner_core/gleaner_core.dart';
 
+class GCollectionQueued extends Notification {
+  const GCollectionQueued(this.ids);
+
+  final List<String> ids;
+}
+
 abstract interface class ExportSink {
   Future<String> save(String fileName, List<int> bytes);
   Future<void> copyText(String text);

@@ -4,6 +4,7 @@ import 'package:gleaner_core/gleaner_core.dart';
 import '../basket.dart';
 import '../components/g_button.dart';
 import '../components/g_sheet.dart';
+import '../components/g_shortcut.dart';
 import '../components/g_status_row.dart';
 import '../scope.dart';
 import '../strings.dart';
@@ -30,59 +31,86 @@ class _ShareSheetState extends State<ShareSheet> {
   @override
   Widget build(BuildContext context) {
     final strings = GStrings.of(context);
-    return SafeArea(
-      top: false,
-      child: SingleChildScrollView(
-        child: GSheet(
-          children: [
-            FutureBuilder<Probe>(
-              future: _probe,
-              builder: (context, snapshot) {
-                final probe = snapshot.data;
-                final error = snapshot.error;
-                if (error != null) {
-                  return Semantics(
-                    liveRegion: true,
-                    child: Text(
-                      strings.error(
-                        error is GleanerError ? error.code : ErrorCode.unknown,
+    return GActionShortcuts(
+      onEscape: () => Navigator.of(context).maybePop(),
+      autofocus: false,
+      child: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          child: GSheet(
+            children: [
+              GButton(
+                label: strings.t('cancel'),
+                shortcut: strings.t('shortcut.escape'),
+                ghost: true,
+                onPressed: () => Navigator.of(context).maybePop(),
+              ),
+              FutureBuilder<Probe>(
+                future: _probe,
+                builder: (context, snapshot) {
+                  final probe = snapshot.data;
+                  final error = snapshot.error;
+                  if (error != null) {
+                    return Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        strings.error(
+                          error is GleanerError
+                              ? error.code
+                              : ErrorCode.unknown,
+                        ),
                       ),
+                    );
+                  }
+                  return switch (probe) {
+                    VideoProbe(:final video) => VideoReapPanel(
+                      video: video,
+                      compact: true,
                     ),
-                  );
-                }
-                return switch (probe) {
-                  VideoProbe(:final video) => VideoReapPanel(
-                    video: video,
-                    compact: true,
-                  ),
-                  CollectionProbe(:final page) => Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(
-                        page.title.isEmpty ? strings.t('col') : page.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      GButton(
-                        label: strings.t('openCollection'),
-                        onPressed: () => Navigator.of(context)
-                            .pushReplacementNamed<void, void>(
-                              '/collection',
-                              arguments: page,
-                            ),
-                        wide: true,
-                      ),
-                    ],
-                  ),
-                  null => GStatusRow(
-                    title: strings.t('probing'),
-                    leading: const PixelBasketLoop(),
-                  ),
-                };
-              },
-            ),
-          ],
+                    CollectionProbe(:final page) => _collection(
+                      context,
+                      page,
+                      strings,
+                    ),
+                    null => GStatusRow(
+                      title: strings.t('probing'),
+                      leading: const PixelBasketLoop(),
+                    ),
+                  };
+                },
+              ),
+            ],
+          ),
         ),
+      ),
+    );
+  }
+
+  Widget _collection(
+    BuildContext context,
+    CollectionPage page,
+    GStrings strings,
+  ) {
+    void open() =>
+        Navigator.of(context)
+            .pushReplacementNamed<void, void>('/collection', arguments: page);
+    return GActionShortcuts(
+      onEnter: open,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            page.title.isEmpty ? strings.t('col') : page.title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          GButton(
+            label: strings.t('openCollection'),
+            shortcut: strings.t('shortcut.enter'),
+            onPressed: open,
+            wide: true,
+          ),
+        ],
       ),
     );
   }

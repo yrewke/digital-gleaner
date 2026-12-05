@@ -11,6 +11,7 @@ import '../components/g_thumb.dart';
 import '../icon.dart';
 import '../scope.dart';
 import '../strings.dart';
+import '../components/g_shortcut.dart';
 import '../tokens.dart';
 
 class QueueScreen extends StatefulWidget {
@@ -62,136 +63,156 @@ class _QueueScreenState extends State<QueueScreen> {
     final services = GleanerScope.of(context);
     final queue = services.queue;
     final strings = GStrings.of(context);
-    return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 640),
-            child: Padding(
-              padding: const EdgeInsets.all(GTokens.space16),
-              child: StreamBuilder<QueueSnapshot>(
-                stream: queue.changes,
-                builder: (context, snapshot) {
-                  final state = snapshot.data ?? queue.current;
-                  final done = state.counts[QueueStatus.done]!;
-                  final reaps = [
-                    for (final item in state.items)
-                      if (item.status == QueueStatus.done && item.reap != null)
-                        item.reap!,
-                  ];
-                  final count = state.items.length;
-                  final pending =
-                      state.counts[QueueStatus.waiting]! +
-                      state.counts[QueueStatus.running]! +
-                      state.counts[QueueStatus.paused]!;
-                  final showLoop =
-                      state.runningIndex != null ||
-                      (pending > 0 &&
-                          !state.isPaused &&
-                          state.pausedUntil.isEmpty);
-                  final error =
-                      _error ?? (snapshot.hasError ? ErrorCode.unknown : null);
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    spacing: GTokens.space10,
-                    children: [
-                      Row(
-                        spacing: GTokens.space8,
+    return GActionShortcuts(
+      onEscape: () => Navigator.of(context).maybePop(),
+      autofocus: false,
+      child: Scaffold(
+        body: SafeArea(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 640),
+              child: Padding(
+                padding: const EdgeInsets.all(GTokens.space16),
+                child: StreamBuilder<QueueSnapshot>(
+                  stream: queue.changes,
+                  builder: (context, snapshot) {
+                    final state = snapshot.data ?? queue.current;
+                    final done = state.counts[QueueStatus.done]!;
+                    final reaps = [
+                      for (final item in state.items)
+                        if (item.status == QueueStatus.done &&
+                            item.reap != null)
+                          item.reap!,
+                    ];
+                    final count = state.items.length;
+                    void openResults() =>
+                        Navigator.of(context)
+                            .pushNamed<void>('/result', arguments: reaps);
+                    final pending =
+                        state.counts[QueueStatus.waiting]! +
+                        state.counts[QueueStatus.running]! +
+                        state.counts[QueueStatus.paused]!;
+                    final showLoop =
+                        state.runningIndex != null ||
+                        (pending > 0 &&
+                            !state.isPaused &&
+                            state.pausedUntil.isEmpty);
+                    final error =
+                        _error ??
+                        (snapshot.hasError ? ErrorCode.unknown : null);
+                    return GActionShortcuts(
+                      onEnter: reaps.length > 1 ? openResults : null,
+                      onEscape: () => Navigator.of(context).maybePop(),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        spacing: GTokens.space10,
                         children: [
-                          GIconButton(
-                            icon: 'chevron-left',
-                            tooltip: strings.t('back'),
-                            onPressed: () => Navigator.of(context).maybePop(),
+                          Row(
+                            spacing: GTokens.space8,
+                            children: [
+                              GIconButton(
+                                icon: 'chevron-left',
+                                tooltip: strings.t('back'),
+                                shortcut: strings.t('shortcut.escape'),
+                                onPressed: () =>
+                                    Navigator.of(context).maybePop(),
+                              ),
+                              Expanded(
+                                child: Text(
+                                  strings.t('fq'),
+                                  style: Theme.of(context).textTheme.titleLarge,
+                                ),
+                              ),
+                              GIconButton(
+                                icon: state.isPaused ? 'play' : 'pause',
+                                tooltip: strings.t(
+                                  state.isPaused ? 'resumeQueue' : 'pauseQueue',
+                                ),
+                                onPressed: _busy
+                                    ? null
+                                    : () => _act(
+                                        state.isPaused
+                                            ? queue.resume
+                                            : queue.pause,
+                                      ),
+                              ),
+                            ],
                           ),
+                          GStatusRow(
+                            leading: showLoop
+                                ? const PixelBasketLoop()
+                                : PixelBasket(level: done > 0 ? 3 : 0),
+                            title:
+                                '${strings.formatNumber(done)}/${strings.formatNumber(count)}'
+                                ' · ${strings.t(state.isPaused ? 'queuePaused' : 'fqRun')}',
+                            subtitle:
+                                '${strings.formatNumber(pending)} ${strings.t('fqN')}',
+                          ),
+                          Text(
+                            strings.t('queue.keepOpen'),
+                            style: Theme.of(context).textTheme.bodySmall
+                                ?.copyWith(color: GTokens.of(context).a1),
+                          ),
+                          if (error != null)
+                            Semantics(
+                              liveRegion: true,
+                              child: Text(strings.error(error)),
+                            ),
                           Expanded(
-                            child: Text(
-                              strings.t('fq'),
-                              style: Theme.of(context).textTheme.titleLarge,
-                            ),
-                          ),
-                          GIconButton(
-                            icon: state.isPaused ? 'play' : 'pause',
-                            tooltip: strings.t(
-                              state.isPaused ? 'resumeQueue' : 'pauseQueue',
-                            ),
-                            onPressed: _busy
-                                ? null
-                                : () => _act(
-                                    state.isPaused ? queue.resume : queue.pause,
+                            child: count == 0
+                                ? Align(
+                                    alignment: AlignmentDirectional.topStart,
+                                    child: Text(strings.t('emptyQueue')),
+                                  )
+                                : ListView.builder(
+                                    itemCount: count,
+                                    itemBuilder: (context, index) {
+                                      final item = state.items[index];
+                                      return _QueueRow(
+                                        key: ValueKey(item.id),
+                                        item: item,
+                                        result: _resultFor(
+                                          item,
+                                          services.history,
+                                        ),
+                                        resumesAt:
+                                            state.pausedUntil[item
+                                                    .error
+                                                    ?.platform ??
+                                                item.video.platform],
+                                        onRetry: _busy
+                                            ? null
+                                            : () => _act(
+                                                () => queue.retry(item.id),
+                                              ),
+                                      );
+                                    },
                                   ),
+                          ),
+                          if (reaps.length > 1)
+                            GButton(
+                              wide: true,
+                              label: strings.withValue(
+                                'queueResults',
+                                reaps.length,
+                              ),
+                              shortcut: strings.t('shortcut.enter'),
+                              onPressed: openResults,
+                            ),
+                          GButton(
+                            ghost: true,
+                            wide: true,
+                            icon: 'trash',
+                            label: strings.t('clearDone'),
+                            onPressed: _busy || done == 0
+                                ? null
+                                : () => _act(queue.clearDone),
                           ),
                         ],
                       ),
-                      GStatusRow(
-                        leading: showLoop
-                            ? const PixelBasketLoop()
-                            : PixelBasket(level: done > 0 ? 3 : 0),
-                        title:
-                            '${strings.formatNumber(done)}/${strings.formatNumber(count)}'
-                            ' · ${strings.t(state.isPaused ? 'queuePaused' : 'fqRun')}',
-                        subtitle:
-                            '${strings.formatNumber(pending)} ${strings.t('fqN')}',
-                      ),
-                      Text(
-                        strings.t('queue.keepOpen'),
-                        style: Theme.of(context).textTheme.bodySmall
-                            ?.copyWith(color: GTokens.of(context).a1),
-                      ),
-                      if (error != null)
-                        Semantics(
-                          liveRegion: true,
-                          child: Text(strings.error(error)),
-                        ),
-                      Expanded(
-                        child: count == 0
-                            ? Align(
-                                alignment: AlignmentDirectional.topStart,
-                                child: Text(strings.t('emptyQueue')),
-                              )
-                            : ListView.builder(
-                                itemCount: count,
-                                itemBuilder: (context, index) {
-                                  final item = state.items[index];
-                                  return _QueueRow(
-                                    key: ValueKey(item.id),
-                                    item: item,
-                                    result: _resultFor(item, services.history),
-                                    resumesAt:
-                                        state.pausedUntil[item
-                                                .error
-                                                ?.platform ??
-                                            item.video.platform],
-                                    onRetry: _busy
-                                        ? null
-                                        : () =>
-                                              _act(() => queue.retry(item.id)),
-                                  );
-                                },
-                              ),
-                      ),
-                      if (reaps.length > 1)
-                        GButton(
-                          wide: true,
-                          label: strings.withValue(
-                            'queueResults',
-                            reaps.length,
-                          ),
-                          onPressed: () =>
-                              Navigator.of(context)
-                                  .pushNamed<void>('/result', arguments: reaps),
-                        ),
-                      GButton(
-                        ghost: true,
-                        wide: true,
-                        icon: 'trash',
-                        label: strings.t('clearDone'),
-                        onPressed: _busy || done == 0
-                            ? null
-                            : () => _act(queue.clearDone),
-                      ),
-                    ],
-                  );
-                },
+                    );
+                  },
+                ),
               ),
             ),
           ),

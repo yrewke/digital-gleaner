@@ -15,6 +15,7 @@ import '../components/g_thumb.dart';
 import '../icon.dart';
 import '../scope.dart';
 import '../strings.dart';
+import '../components/g_shortcut.dart';
 import '../tokens.dart';
 import 'comment_preset_sheet.dart';
 
@@ -24,29 +25,34 @@ class VideoScreen extends StatelessWidget {
   final VideoSummary video;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    body: SafeArea(
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 640),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: GIconButton(
-                  icon: 'chevron-left',
-                  tooltip: GStrings.of(context).t('back'),
-                  onPressed: () => Navigator.of(context).maybePop(),
+  Widget build(BuildContext context) => GActionShortcuts(
+    onEscape: () => Navigator.of(context).maybePop(),
+    autofocus: false,
+    child: Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 640),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: GIconButton(
+                    icon: 'chevron-left',
+                    tooltip: GStrings.of(context).t('back'),
+                    shortcut: GStrings.of(context).t('shortcut.escape'),
+                    onPressed: () => Navigator.of(context).maybePop(),
+                  ),
                 ),
-              ),
-              Expanded(
-                child: ListView(
-                  padding: const EdgeInsets.all(GTokens.space16),
-                  children: [VideoReapPanel(video: video)],
+                Expanded(
+                  child: ListView(
+                    padding: const EdgeInsets.all(GTokens.space16),
+                    children: [VideoReapPanel(video: video)],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -353,8 +359,10 @@ class _VideoReapPanelState extends State<VideoReapPanel> {
     if (result != null && ModalRoute.isCurrentOf(context) == true) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted && ModalRoute.of(context)?.isCurrent == true) {
-          Navigator.of(context)
-              .pushReplacementNamed<void, void>('/result', arguments: result);
+          Navigator.of(context).pushReplacementNamed<void, void>(
+            '/result',
+            arguments: (freshReap: result),
+          );
         }
       });
     }
@@ -364,68 +372,76 @@ class _VideoReapPanelState extends State<VideoReapPanel> {
         item.status == QueueStatus.failed ||
         error == ErrorCode.cancelled ||
         error == ErrorCode.engineBroken;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: GTokens.space14,
-      children: [
-        VideoPreview(video: widget.video, compact: widget.compact),
-        if (item != null)
-          _progress(context, item)
-        else ...[
-          GOptionRow(
-            icon: 'file-text',
-            label: strings.t('text'),
-            hint: strings.t('textS'),
-            trailing: GIconButton(
-              icon: 'sliders',
-              tooltip: strings.t('cpT'),
-              onPressed: _busy ? null : _choosePreset,
+    return GActionShortcuts(
+      onEnter: !_busy && (item == null || canRetry) ? _run : null,
+      onEscape: () => Navigator.of(context).maybePop(),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: GTokens.space14,
+        children: [
+          VideoPreview(video: widget.video, compact: widget.compact),
+          if (item != null)
+            _progress(context, item)
+          else ...[
+            GOptionRow(
+              icon: 'file-text',
+              label: strings.t('text'),
+              hint: strings.t('textS'),
+              trailing: GIconButton(
+                icon: 'sliders',
+                tooltip: strings.t('cpT'),
+                onPressed: _busy ? null : _choosePreset,
+              ),
             ),
-          ),
-          Wrap(
-            spacing: GTokens.space6,
-            runSpacing: GTokens.space4,
-            children: [
-              for (final preset in CommentPreset.values)
-                if (preset != CommentPreset.custom ||
-                    _settings.preset == preset)
-                  GChip(
-                    label: strings.commentPreset(preset),
-                    pressed: _settings.preset == preset,
-                    icon: preset == CommentPreset.none ? null : 'comment-text',
-                    onPressed: _busy
-                        ? null
-                        : preset == CommentPreset.custom
-                        ? _choosePreset
-                        : () => setState(
-                            () => _settings = ReapSettings(
-                              preset: preset,
-                              transcriptLangs: _settings.transcriptLangs,
-                              advanced: _settings.advanced,
+            Wrap(
+              spacing: GTokens.space6,
+              runSpacing: GTokens.space4,
+              children: [
+                for (final preset in CommentPreset.values)
+                  if (preset != CommentPreset.custom ||
+                      _settings.preset == preset)
+                    GChip(
+                      label: strings.commentPreset(preset),
+                      pressed: _settings.preset == preset,
+                      choice: true,
+                      icon: preset == CommentPreset.none
+                          ? null
+                          : 'comment-text',
+                      onPressed: _busy
+                          ? null
+                          : preset == CommentPreset.custom
+                          ? _choosePreset
+                          : () => setState(
+                              () => _settings = ReapSettings(
+                                preset: preset,
+                                transcriptLangs: _settings.transcriptLangs,
+                                advanced: _settings.advanced,
+                              ),
                             ),
-                          ),
-                  ),
-            ],
-          ),
-          InkWell(
-            onTap: _busy ? null : _advanced,
-            child: GOptionRow(
-              icon: 'sliders',
-              label: strings.t('advRow'),
-              trailing: const GIcon('chevron-right', size: 16),
+                    ),
+              ],
             ),
-          ),
+            InkWell(
+              onTap: _busy ? null : _advanced,
+              child: GOptionRow(
+                icon: 'sliders',
+                label: strings.t('advRow'),
+                trailing: const GIcon('chevron-right', size: 16),
+              ),
+            ),
+          ],
+          if (error != null)
+            Semantics(liveRegion: true, child: Text(strings.error(error))),
+          if (item == null || canRetry)
+            GButton(
+              label: strings.t(error == null ? 'reap' : 'retry'),
+              shortcut: strings.t('shortcut.enter'),
+              icon: error == null ? 'download' : 'refresh',
+              onPressed: _busy ? null : _run,
+              wide: true,
+            ),
         ],
-        if (error != null)
-          Semantics(liveRegion: true, child: Text(strings.error(error))),
-        if (item == null || canRetry)
-          GButton(
-            label: strings.t(error == null ? 'reap' : 'retry'),
-            icon: error == null ? 'download' : 'refresh',
-            onPressed: _busy ? null : _run,
-            wide: true,
-          ),
-      ],
+      ),
     );
   }
 

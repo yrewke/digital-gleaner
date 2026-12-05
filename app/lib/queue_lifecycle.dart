@@ -12,9 +12,11 @@ class QueueLifecycle extends StatefulWidget {
     required this.child,
     this.setWakelock = WakelockPlus.toggle,
     this.holdInBackground,
+    this.onCompleted,
   });
 
   final Widget child;
+  final void Function(int count, {required bool collection})? onCompleted;
   final Future<void> Function({required bool enable}) setWakelock;
 
   /// Hold the queue while the app is not in front (D-020). Null means phones
@@ -31,6 +33,8 @@ class _QueueLifecycleState extends State<QueueLifecycle>
   StreamSubscription<QueueSnapshot>? _subscription;
   var _resumed = false;
   var _awake = false;
+  var _done = 0;
+  final _collections = <({Set<String> remaining, int count})>[];
 
   @override
   void initState() {
@@ -45,10 +49,9 @@ class _QueueLifecycleState extends State<QueueLifecycle>
     if (identical(queue, _queue)) return;
     unawaited(_subscription?.cancel());
     _queue = queue;
-    _subscription = queue.changes.listen(
-      _updateWakelock,
-      onError: _reportError,
-    );
+    _collections.clear();
+    _done = queue.current.counts[QueueStatus.done]!;
+    _subscription = queue.changes.listen(_queueChanged, onError: _reportError);
     // Windows may never report a state (D-026): no state means in front.
     didChangeAppLifecycleState(
       WidgetsBinding.instance.lifecycleState ?? AppLifecycleState.resumed,
@@ -72,6 +75,32 @@ class _QueueLifecycleState extends State<QueueLifecycle>
         break;
     }
     _updateWakelock(queue.current);
+  }
+
+  void _queueChanged(QueueSnapshot snapshot) {
+    final done = snapshot.counts[QueueStatus.done]!;
+    final completed = done > _done && done == snapshot.items.length;
+    _done = done;
+    _updateWakelock(snapshot);
+    if (!_showCompletedCollections(_queue!.current) && completed) {
+      widget.onCompleted?.call(done, collection: false);
+    }
+  }
+
+  bool _showCompletedCollections(QueueSnapshot snapshot) {
+    if (_collections.isEmpty) return false;
+    final statuses = {for (final item in snapshot.items) item.id: item.status};
+    var completed = 0;
+    _collections.removeWhere((batch) {
+      if (!batch.remaining.every(statuses.containsKey)) return true;
+      batch.remaining.removeWhere((id) => statuses[id] == QueueStatus.done);
+      if (batch.remaining.isNotEmpty) return false;
+      completed += batch.count;
+      return true;
+    });
+    if (completed == 0) return false;
+    widget.onCompleted?.call(completed, collection: true);
+    return true;
   }
 
   void _updateWakelock(QueueSnapshot snapshot) {
@@ -105,5 +134,12 @@ class _QueueLifecycleState extends State<QueueLifecycle>
   }
 
   @override
-  Widget build(BuildContext context) => widget.child;
+  Widget build(BuildContext context) => NotificationListener<GCollectionQueued>(
+    onNotification: (event) {
+      _collections.add((remaining: event.ids.toSet(), count: event.ids.length));
+      _showCompletedCollections(_queue!.current);
+      return true;
+    },
+    child: widget.child,
+  );
 }

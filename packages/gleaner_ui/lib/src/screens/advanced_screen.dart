@@ -9,6 +9,7 @@ import '../components/g_toggle.dart';
 import '../icon.dart';
 import '../scope.dart';
 import '../strings.dart';
+import '../components/g_type_confirm.dart';
 import '../tokens.dart';
 import 'settings_layout.dart';
 
@@ -77,20 +78,30 @@ class _AdvancedScreenState extends State<AdvancedScreen> {
     final strings = GStrings.of(context);
     final allowed = await showDialog<bool>(
       context: context,
-      builder: (dialog) => AlertDialog(
-        title: Text(_label(strings, spec)),
-        content: Text(strings.withValue('advanced.privacy', host)),
-        actions: [
-          GButton(
-            label: strings.t('cancel'),
-            ghost: true,
-            onPressed: () => Navigator.pop(dialog, false),
+      builder: (dialog) => Dialog(
+        backgroundColor: GTokens.of(dialog).bg,
+        constraints: const BoxConstraints(maxWidth: 420),
+        child: Padding(
+          padding: const EdgeInsets.all(GTokens.space20),
+          child: GTypeConfirm(
+            header: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              spacing: GTokens.space12,
+              children: [
+                Text(
+                  _label(strings, spec),
+                  style: Theme.of(dialog).textTheme.titleLarge,
+                ),
+                Text(strings.withValue('advanced.privacy', host)),
+              ],
+            ),
+            word: strings.t('advanced.confirmWord'),
+            confirmLabel: strings.t('advanced.allow'),
+            onCancel: () => Navigator.pop(dialog, false),
+            onConfirmed: () => Navigator.pop(dialog, true),
           ),
-          GButton(
-            label: strings.t('advanced.allow'),
-            onPressed: () => Navigator.pop(dialog, true),
-          ),
-        ],
+        ),
       ),
     );
     if (allowed != true) return false;
@@ -127,7 +138,7 @@ class _AdvancedScreenState extends State<AdvancedScreen> {
                 ),
                 child: GOptionRow(
                   label: _language(strings, tag),
-                  trailing: tag == current ? const GIcon('check') : null,
+                  selected: tag == current,
                 ),
               ),
             ),
@@ -214,7 +225,7 @@ class _AdvancedScreenState extends State<AdvancedScreen> {
                 ),
                 child: GOptionRow(
                   label: strings.t(choice.labelKey),
-                  trailing: choice.value == value ? const GIcon('check') : null,
+                  selected: choice.value == value,
                 ),
               ),
             ),
@@ -251,6 +262,7 @@ class _AdvancedScreenState extends State<AdvancedScreen> {
       close: true,
       footer: GButton(
         label: strings.t('apply'),
+        shortcut: strings.t('shortcut.enter'),
         onPressed: _busy ? null : () => _apply(specs),
       ),
       children: [
