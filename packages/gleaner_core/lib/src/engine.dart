@@ -5,6 +5,7 @@
 import 'models.dart';
 import 'options.dart';
 
+/// The typed interface for probing and reaping source content.
 abstract interface class GleanerEngine {
   /// Find out what [url] is: one video or a collection. For a collection the
   /// first page uses [ListRequest] defaults. Throws [GleanerError].
@@ -28,6 +29,7 @@ abstract interface class GleanerEngine {
   /// Advanced options this engine build supports, in display order.
   List<OptionSpec> get options;
 
+  /// Returns the current engine readiness and version status.
   Future<EngineStatus> status();
 
   /// Check for a newer yt-dlp, install it, smoke-test it, roll back on failure.
@@ -35,7 +37,9 @@ abstract interface class GleanerEngine {
   Stream<UpdateEvent> update();
 }
 
+/// The current engine version and readiness status.
 final class EngineStatus {
+  /// Records readiness, active version, and any available update diagnostics.
   const EngineStatus({
     required this.version,
     required this.ready,
@@ -65,21 +69,29 @@ final class EngineStatus {
   final String? jsRuntimeProblem;
 }
 
+/// Stages of an engine update.
 enum UpdateStage { checking, downloading, verifying, smokeTest }
 
+/// An event emitted during an engine update.
 sealed class UpdateEvent {
+  /// Initializes the shared base for update events.
   const UpdateEvent();
 }
 
+/// Progress through an engine update stage.
 final class UpdateProgress extends UpdateEvent {
+  /// Reports a stage with an optional completion fraction.
   const UpdateProgress(this.stage, [this.fraction]);
   final UpdateStage stage;
   final double? fraction;
 }
 
+/// Possible outcomes of an engine update.
 enum UpdateOutcome { upToDate, updated, rolledBack, failed }
 
+/// The result of an engine update attempt.
 final class UpdateFinished extends UpdateEvent {
+  /// Reports the outcome and active version after an update attempt.
   const UpdateFinished(this.outcome, this.version, [this.detail]);
   final UpdateOutcome outcome;
 
@@ -91,6 +103,7 @@ final class UpdateFinished extends UpdateEvent {
 /// One registry entry: the spec the UI renders plus the flags it maps to.
 /// A new yt-dlp option = one new [OptionEntry] in the engine's list.
 final class OptionEntry {
+  /// Pairs an option specification with its argument builder.
   const OptionEntry(this.spec, this.toArgs);
   final OptionSpec spec;
 

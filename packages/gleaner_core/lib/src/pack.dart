@@ -4,6 +4,7 @@ import 'models.dart';
 
 /// One export: one or more reaps.
 final class Pack {
+  /// Bundles reaps with an export timestamp and app version.
   const Pack({required this.created, required this.appVersion, required this.reaps});
   final DateTime created;
   final String appVersion;
@@ -31,10 +32,13 @@ const csvColumns = [
 /// `chapter` and `live_chat` appear only when those options were on.
 enum CsvRowType { video, description, transcript, comment, reply, chapter, liveChat }
 
+/// Provides the CSV representation of a row type.
 extension CsvRowTypeName on CsvRowType {
+  /// The value used in the CSV type column.
   String get csv => this == CsvRowType.liveChat ? 'live_chat' : name;
 }
 
+/// Supported pack export formats.
 enum ExportFormat { json, markdown, csv }
 
 /// Implemented in gleaner_core (task 003). Pure functions, no I/O.

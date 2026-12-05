@@ -3,9 +3,12 @@ import 'dart:convert';
 import 'models.dart';
 import 'pack.dart';
 
+/// Exports packs as JSON, Markdown, or CSV.
 class GleanerPackExporter implements PackExporter {
+  /// Creates a stateless exporter for reuse across packs.
   const GleanerPackExporter();
 
+  /// Exports the pack as JSON text.
   @override
   String toJson(Pack pack) => const JsonEncoder.withIndent('  ').convert({
     '_note_for_ai': noteForAi,
@@ -16,6 +19,7 @@ class GleanerPackExporter implements PackExporter {
     'videos': pack.reaps.map(_videoJson).toList(),
   });
 
+  /// Exports the pack as UTF-8 CSV bytes.
   @override
   List<int> toCsv(Pack pack) {
     final csv = StringBuffer('\uFEFF');
@@ -116,10 +120,12 @@ class GleanerPackExporter implements PackExporter {
     return utf8.encode(csv.toString());
   }
 
+  /// Exports the pack as Markdown text.
   @override
   String toMarkdown(Pack pack) =>
       pack.reaps.map(_videoMarkdown).join('\n\n---\n\n');
 
+  /// Returns a safe file name for the selected export format.
   @override
   String fileName(Pack pack, ExportFormat format) {
     final extension = switch (format) {

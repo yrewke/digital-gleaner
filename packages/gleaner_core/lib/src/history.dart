@@ -4,7 +4,9 @@ import 'models.dart';
 import 'persistence.dart';
 import 'store.dart';
 
+/// A saved record of a reaped video.
 final class HistoryEntry {
+  /// Stores the reap time in UTC and copies the saved paths.
   HistoryEntry(
     this.videoSummary,
     DateTime reapedAt,
@@ -29,7 +31,9 @@ final class HistoryEntry {
   };
 }
 
+/// Persistent history of recently reaped videos.
 final class ReapHistory {
+  /// Uses the supplied store for the local reap history.
   ReapHistory(this._store);
 
   static const _key = 'history.v1';
@@ -39,11 +43,14 @@ final class ReapHistory {
   List<HistoryEntry> _entries = const [];
   bool _loaded = false;
 
+  /// The loaded history entries, newest first.
   List<HistoryEntry> get entries => _entries;
 
+  /// Returns whether the loaded history contains the video ID.
   bool contains(String videoId) =>
       _entries.any((entry) => entry.videoSummary.id == videoId);
 
+  /// Loads the saved history once.
   Future<void> load() => _operations.run(_load);
 
   Future<void> _load() async {
@@ -60,6 +67,7 @@ final class ReapHistory {
     _loaded = true;
   }
 
+  /// Inserts and persists an entry, keeping the newest 200.
   Future<void> add(HistoryEntry entry) => _operations.run(() async {
     await _load();
     final entries = [..._entries];

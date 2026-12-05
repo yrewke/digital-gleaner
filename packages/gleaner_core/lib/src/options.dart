@@ -2,18 +2,23 @@
 // List<OptionSpec>. Specs carry no yt-dlp flags: the engine pairs each spec
 // with its flag mapping in one registry entry (see gleaner_engine).
 
+/// Supported types of advanced option values.
 enum OptionType { toggle, choice, language, number, text }
 
 /// Sections of the advanced screen, in display order.
 enum OptionSection { text, live, network }
 
+/// A selectable value and its label key.
 final class OptionChoice {
+  /// Pairs a stored choice value with its localisation key.
   const OptionChoice(this.value, this.labelKey);
   final String value;
   final String labelKey;
 }
 
+/// The display and validation rules for an advanced option.
 final class OptionSpec {
+  /// Describes an advanced option and the values it accepts.
   const OptionSpec({
     required this.id,
     required this.type,

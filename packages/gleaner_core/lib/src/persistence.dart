@@ -4,6 +4,7 @@ import 'models.dart';
 final class StoreOperations {
   Future<void> _pending = Future<void>.value();
 
+  /// Runs an operation after previously scheduled operations finish.
   Future<T> run<T>(Future<T> Function() operation) {
     final result = _pending.then((_) => operation());
     _pending = result.then<void>((_) {}, onError: (Object _, StackTrace _) {});
@@ -11,6 +12,7 @@ final class StoreOperations {
   }
 }
 
+/// Copies settings with immutable language and advanced option collections.
 ReapSettings freezeReapSettings(
   ReapSettings settings, {
   List<String>? transcriptLangs,
@@ -23,6 +25,7 @@ ReapSettings freezeReapSettings(
   advanced: Map.unmodifiable(settings.advanced),
 );
 
+/// Encodes reap settings as a JSON-compatible map.
 Map<String, Object?> reapSettingsToJson(ReapSettings settings) {
   final limits = settings.customLimits;
   return {
@@ -35,6 +38,7 @@ Map<String, Object?> reapSettingsToJson(ReapSettings settings) {
   };
 }
 
+/// Decodes reap settings from a JSON-compatible map.
 ReapSettings reapSettingsFromJson(Map<String, dynamic> json) {
   final limits = json['customLimits'] as Map<String, dynamic>?;
   return ReapSettings(
@@ -50,6 +54,7 @@ ReapSettings reapSettingsFromJson(Map<String, dynamic> json) {
   );
 }
 
+/// Encodes a video summary as a JSON-compatible map.
 Map<String, Object?> videoSummaryToJson(VideoSummary video) => {
   'id': video.id,
   'url': video.url,
@@ -66,6 +71,7 @@ Map<String, Object?> videoSummaryToJson(VideoSummary video) => {
   'isLive': video.isLive,
 };
 
+/// Decodes a video summary from a JSON-compatible map.
 VideoSummary videoSummaryFromJson(Map<String, dynamic> json) {
   final duration = json['durationUs'] as int?;
   final uploadDate = json['uploadDate'] as String?;

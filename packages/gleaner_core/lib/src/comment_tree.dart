@@ -1,5 +1,6 @@
 import 'models.dart';
 
+/// Builds a comment tree from flat comments using the requested limits.
 List<Comment> buildCommentTree(List<Comment> flat, CommentLimits limits) {
   if (limits.isNone) return [];
 

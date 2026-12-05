@@ -17,6 +17,7 @@ const _namedEntities = {
   'apos': "'",
 };
 
+/// Parses WebVTT text into timed cues.
 List<Cue> parseVtt(String text) {
   final cues = <Cue>[];
   String? previousLine;

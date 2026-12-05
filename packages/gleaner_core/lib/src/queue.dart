@@ -7,8 +7,10 @@ import 'models.dart';
 import 'persistence.dart';
 import 'store.dart';
 
+/// States of an item in the reap queue.
 enum QueueStatus { waiting, running, done, failed, paused }
 
+/// A video and its current state in the queue.
 final class QueueItem {
   const QueueItem._({
     required this.id,
@@ -105,6 +107,7 @@ final class QueueItem {
   }
 }
 
+/// An immutable view of queue state.
 final class QueueSnapshot {
   QueueSnapshot._(
     List<QueueItem> items,
@@ -132,6 +135,7 @@ final class QueueSnapshot {
 
 /// A single foreground worker. Call [load] when opening the app.
 final class ReapQueue {
+  /// Uses the supplied engine and store to run and persist the queue.
   ReapQueue({
     required GleanerEngine engine,
     required KeyValueStore store,
@@ -164,6 +168,7 @@ final class ReapQueue {
   StreamIterator<ReapEvent>? _active;
   String? _activeId;
 
+  /// Returns a snapshot of the current queue and active platform pauses.
   QueueSnapshot get current {
     final now = _now();
     return QueueSnapshot._(_items, _paused, {
@@ -172,16 +177,20 @@ final class ReapQueue {
     });
   }
 
+  /// Emits new queue snapshots as items or dispatch state change.
   Stream<QueueSnapshot> get changes => _changes.stream;
 
+  /// Restores the saved queue and starts dispatching eligible items.
   Future<void> load() => _operations.run(() async {
     await _load();
     _start();
   });
 
+  /// Adds a video to the queue and returns its item ID.
   Future<String> add(VideoSummary video, ReapSettings settings) async =>
       (await addAll([video], settings)).single;
 
+  /// Adds videos to the queue and returns their item IDs.
   Future<List<String>> addAll(
     Iterable<VideoSummary> videos,
     ReapSettings settings,
@@ -207,6 +216,7 @@ final class ReapQueue {
     _interruptWait();
   });
 
+  /// Resumes dispatching queued items.
   Future<void> resume() => _edit(() async {
     _paused = false;
   });
@@ -219,8 +229,10 @@ final class ReapQueue {
     if (held) _interruptWait();
   });
 
+  /// Whether dispatch is temporarily held.
   bool get isHeld => _held;
 
+  /// Retries a failed or cancelled item when present.
   Future<void> retry(String id) => _edit(() async {
     final index = _indexOf(id);
     if (index < 0) return;
@@ -236,6 +248,7 @@ final class ReapQueue {
     }
   });
 
+  /// Removes an item and cancels its active reap if needed.
   Future<void> remove(String id) => _edit(() async {
     final index = _indexOf(id);
     if (index < 0) return;
@@ -247,6 +260,7 @@ final class ReapQueue {
     _interruptWait();
   });
 
+  /// Removes completed items from the queue.
   Future<void> clearDone() => _edit(() async {
     _items.removeWhere((item) => item.status == QueueStatus.done);
   });

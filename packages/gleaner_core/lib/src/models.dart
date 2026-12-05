@@ -3,6 +3,7 @@
 
 /// A video as shown on the video page, a collection row or the queue.
 final class VideoSummary {
+  /// Describes a video with its identity, title, and any available metadata.
   const VideoSummary({
     required this.id,
     required this.url,
@@ -43,12 +44,15 @@ final class VideoSummary {
   final bool isLive;
 }
 
+/// Kinds of video collections.
 enum CollectionKind { channel, playlist, search }
 
+/// Tabs available in a collection.
 enum CollectionTab { videos, shorts, live }
 
 /// One page of a channel, playlist or search, listed fast (flat).
 final class CollectionPage {
+  /// Records the listed entries, available tabs, and whether more entries exist.
   const CollectionPage({
     required this.url,
     required this.kind,
@@ -74,22 +78,30 @@ final class CollectionPage {
 
 /// What a pasted or shared link turned out to be.
 sealed class Probe {
+  /// Initializes the shared base for link probe results.
   const Probe();
 }
 
+/// A probe result for a single video.
 final class VideoProbe extends Probe {
+  /// Wraps the summary of a single video.
   const VideoProbe(this.video);
   final VideoSummary video;
 }
 
+/// A probe result for a collection.
 final class CollectionProbe extends Probe {
+  /// Wraps the first page returned for a collection link.
   const CollectionProbe(this.page);
   final CollectionPage page;
 }
 
+/// Sources of transcript text.
 enum TranscriptKind { manual, automatic, translated }
 
+/// A timed segment of transcript text.
 final class Cue {
+  /// Records text with its start and end offsets.
   const Cue(this.start, this.end, this.text);
   final Duration start;
   final Duration end;
@@ -98,7 +110,9 @@ final class Cue {
   final String text;
 }
 
+/// A transcript and its timed cues.
 final class Transcript {
+  /// Groups timed cues by language and transcript kind.
   const Transcript({
     required this.lang,
     required this.kind,
@@ -113,14 +127,18 @@ final class Transcript {
   final List<Cue> cues;
 }
 
+/// A named time range in a video.
 final class Chapter {
+  /// Records a chapter title and its time range.
   const Chapter(this.start, this.end, this.title);
   final Duration start;
   final Duration end;
   final String title;
 }
 
+/// A comment and its replies.
 final class Comment {
+  /// Records a comment with optional author, thread, and engagement metadata.
   const Comment({
     required this.id,
     required this.text,
@@ -150,7 +168,9 @@ final class Comment {
   final List<Comment> replies;
 }
 
+/// A message from a live chat.
 final class ChatMessage {
+  /// Records a live chat message at an offset from the video start.
   const ChatMessage({
     required this.offset,
     required this.text,
@@ -165,7 +185,9 @@ final class ChatMessage {
   final DateTime? timestamp;
 }
 
+/// A categorized time range identified as sponsored content.
 final class SponsorSegment {
+  /// Records the time range and category reported by SponsorBlock.
   const SponsorSegment(this.start, this.end, this.category);
   final Duration start;
   final Duration end;
@@ -176,11 +198,13 @@ final class SponsorSegment {
 
 /// A non-fatal problem in one reap, e.g. comments turned off.
 final class ReapWarning {
+  /// Records a warning code and optional details.
   const ReapWarning(this.code, [this.detail]);
   final WarningCode code;
   final String? detail;
 }
 
+/// Kinds of warnings reported during a reap.
 enum WarningCode {
   commentsDisabled,
   noTranscript,
@@ -192,6 +216,7 @@ enum WarningCode {
 
 /// Everything reaped from one video. The pack holds one or more.
 final class Reap {
+  /// Combines the request and returned text for one video.
   const Reap({
     required this.video,
     required this.reapedAt,
@@ -229,6 +254,7 @@ final class Reap {
 
 /// Comment limits. Null means "all".
 final class CommentLimits {
+  /// Caps top-level comments and replies per thread independently.
   const CommentLimits({this.top, this.repliesPer});
   final int? top;
   final int? repliesPer;
@@ -238,9 +264,11 @@ final class CommentLimits {
   static const standard = CommentLimits(top: 1000, repliesPer: 10);
   static const full = CommentLimits();
 
+  /// Whether the limits exclude all comments.
   bool get isNone => top == 0;
 }
 
+/// Preset limits for collecting comments.
 enum CommentPreset {
   none(CommentLimits.none),
   light(CommentLimits.light),
@@ -248,6 +276,7 @@ enum CommentPreset {
   full(CommentLimits.full),
   custom(null);
 
+  /// Associates the preset with fixed limits when it defines them.
   const CommentPreset(this.limits);
 
   /// Null for [custom]: the request carries its own limits.
@@ -256,6 +285,7 @@ enum CommentPreset {
 
 /// What to reap from one video. Shared by the video page, share sheet and queue.
 final class ReapSettings {
+  /// Sets comment limits, transcript languages, and advanced options.
   const ReapSettings({
     this.preset = CommentPreset.standard,
     this.customLimits,
@@ -279,16 +309,21 @@ final class ReapSettings {
   /// Unknown ids are ignored; missing ids take the option default.
   final Map<String, Object> advanced;
 
+  /// The comment limits selected by the preset or custom settings.
   CommentLimits get limits => preset.limits ?? customLimits!;
 }
 
+/// A request to collect text from a video.
 final class ReapRequest {
+  /// Pairs a video URL with the settings for the reap.
   const ReapRequest(this.url, [this.settings = const ReapSettings()]);
   final String url;
   final ReapSettings settings;
 }
 
+/// A request for a page of collection entries.
 final class ListRequest {
+  /// Selects a collection tab, a page size, and optional filters.
   const ListRequest(
     this.url, {
     this.tab = CollectionTab.videos,
@@ -314,13 +349,18 @@ final class ListRequest {
 
 // ------------------------------------------------------------ progress
 
+/// Stages of a reap operation.
 enum ReapStage { info, description, transcript, comments, liveChat, extras, done }
 
+/// An event emitted during a reap.
 sealed class ReapEvent {
+  /// Initializes the shared base for reap events.
   const ReapEvent();
 }
 
+/// Progress through a reap stage.
 final class ReapProgress extends ReapEvent {
+  /// Reports a stage and its item counts when known.
   const ReapProgress(this.stage, {this.done, this.total});
   final ReapStage stage;
 
@@ -331,12 +371,14 @@ final class ReapProgress extends ReapEvent {
 
 /// Always the last event of a successful reap.
 final class ReapDone extends ReapEvent {
+  /// Carries the completed reap as the last event.
   const ReapDone(this.reap);
   final Reap reap;
 }
 
 // ------------------------------------------------------------- errors
 
+/// Kinds of errors reported by the engine.
 enum ErrorCode {
   /// No supported link in the text.
   unsupportedLink,
@@ -359,6 +401,7 @@ enum ErrorCode {
 
 /// The only error type that leaves the engine. The UI maps [code] to text.
 final class GleanerError implements Exception {
+  /// Records a typed error with optional platform and retry details.
   const GleanerError(this.code, {this.platform, this.retryAfter, this.detail});
   final ErrorCode code;
   final String? platform;
@@ -369,6 +412,7 @@ final class GleanerError implements Exception {
   /// Raw engine message for the diagnostics screen only. Never parse it in UI.
   final String? detail;
 
+  /// Returns a readable description of the error.
   @override
   String toString() => 'GleanerError(${code.name}${detail == null ? '' : ': $detail'})';
 }

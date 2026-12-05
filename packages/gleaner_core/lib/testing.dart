@@ -32,7 +32,9 @@ final _videos = List<VideoSummary>.generate(12, (index) {
   );
 });
 
+/// In-memory engine that serves deterministic fixtures without network calls.
 class FakeGleanerEngine implements GleanerEngine {
+  /// Sets the delay between progress events and an optional one-shot error.
   FakeGleanerEngine({
     this.step = const Duration(milliseconds: 300),
     GleanerError? nextError,
@@ -42,6 +44,7 @@ class FakeGleanerEngine implements GleanerEngine {
   final _reaped = <String>{};
   GleanerError? _nextError;
 
+  /// Builds a preview for a known fixture video.
   @override
   VideoSummary? quickSummary(String url) {
     final video = _findVideo(url);
@@ -55,6 +58,7 @@ class FakeGleanerEngine implements GleanerEngine {
     );
   }
 
+  /// Resolves the fixture channel or returns a fixture video.
   @override
   Future<Probe> probe(String url) async {
     _throwPendingError();
@@ -68,6 +72,7 @@ class FakeGleanerEngine implements GleanerEngine {
     return VideoProbe(_videoFor(url));
   }
 
+  /// Lists fixture videos using the requested tab, filters, and limit.
   @override
   Future<CollectionPage> list(ListRequest request) async {
     _throwPendingError();
@@ -101,6 +106,7 @@ class FakeGleanerEngine implements GleanerEngine {
     );
   }
 
+  /// Emits each reap stage, then a sample result using the request settings.
   @override
   Stream<ReapEvent> reap(ReapRequest request) async* {
     _throwPendingError();
@@ -114,6 +120,7 @@ class FakeGleanerEngine implements GleanerEngine {
     yield ReapDone(result);
   }
 
+  /// The advanced options available in the fixture engine.
   @override
   List<OptionSpec> get options => const [
     OptionSpec(
@@ -154,12 +161,14 @@ class FakeGleanerEngine implements GleanerEngine {
     ),
   ];
 
+  /// Reports the fixture version as ready unless a pending error is set.
   @override
   Future<EngineStatus> status() async {
     _throwPendingError();
     return const EngineStatus(version: _version, ready: true);
   }
 
+  /// Simulates an update check that finds the fixture version up to date.
   @override
   Stream<UpdateEvent> update() async* {
     _throwPendingError();
@@ -192,8 +201,10 @@ VideoSummary? _findVideo(String url) {
   return _videos.where((video) => video.id == id).firstOrNull;
 }
 
+/// Returns a fixture reap for the first video with the default options.
 Reap sampleReap() => _sampleReap(_videos.first, const ReapSettings());
 
+/// Returns a single-video pack with a fixed date and app version.
 Pack samplePack() =>
     Pack(created: _sampleDate, appVersion: '1.0.0', reaps: [sampleReap()]);
 

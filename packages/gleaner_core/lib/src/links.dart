@@ -1,6 +1,7 @@
 final _url = RegExp(r'''https?://[^\s<>"“”«»]+''', caseSensitive: false);
 final _trailingPunctuation = RegExp(r'''[.,!?;:'،؛؟…’]$''');
 
+/// Extracts the first valid HTTP or HTTPS URL from shared text.
 String? extractUrl(String sharedText) {
   for (final match in _url.allMatches(sharedText)) {
     final url = _stripPunctuation(match[0]!);

@@ -5,11 +5,15 @@ import 'models.dart';
 import 'persistence.dart';
 import 'store.dart';
 
+/// Available application themes.
 enum ThemeChoice { dark, light }
 
+/// Available application font modes.
 enum FontMode { mixed, plain, pixel }
 
+/// Application preferences and default reap settings.
 final class GleanerSettings {
+  /// Combines app preferences with a copy of the default reap options.
   GleanerSettings({
     ReapSettings defaultReap = const ReapSettings(),
     this.theme = ThemeChoice.dark,
@@ -19,6 +23,7 @@ final class GleanerSettings {
     this.sponsorBlockAllowed = false,
   }) : defaultReap = freezeReapSettings(defaultReap);
 
+  /// Decodes saved settings from a JSON-compatible map.
   factory GleanerSettings.fromJson(Map<String, dynamic> json) =>
       GleanerSettings(
         defaultReap: reapSettingsFromJson(
@@ -40,12 +45,14 @@ final class GleanerSettings {
   final String? saveFolder;
   final bool sponsorBlockAllowed;
 
+  /// Whether transcript settings request only the original language.
   bool get originalLanguageOnly {
     final languages = defaultReap.transcriptLangs;
     return languages.length == 1 &&
         languages.single == ReapSettings.originalOnlyTranscriptLangs.single;
   }
 
+  /// Returns a copy with the supplied settings replaced.
   GleanerSettings copyWith({
     ReapSettings? defaultReap,
     ThemeChoice? theme,
@@ -78,6 +85,7 @@ final class GleanerSettings {
     );
   }
 
+  /// Encodes this value as a JSON-compatible map.
   Map<String, Object?> toJson() => {
     'defaultReap': reapSettingsToJson(defaultReap),
     'theme': theme.name,
@@ -88,7 +96,9 @@ final class GleanerSettings {
   };
 }
 
+/// Loads and persists application settings.
 final class SettingsController {
+  /// Uses the supplied store to load and save preferences.
   SettingsController(this._store);
 
   static const _key = 'settings.v1';
@@ -97,9 +107,12 @@ final class SettingsController {
   final _changes = StreamController<GleanerSettings>.broadcast();
   GleanerSettings _current = GleanerSettings();
 
+  /// The current in-memory preferences.
   GleanerSettings get current => _current;
+  /// Emits settings after a load or update.
   Stream<GleanerSettings> get changes => _changes.stream;
 
+  /// Loads saved preferences or restores defaults if none exist.
   Future<void> load() => _operations.run(() async {
     final saved = await _store.read(_key);
     _current = saved == null
@@ -108,6 +121,7 @@ final class SettingsController {
     _changes.add(_current);
   });
 
+  /// Persists settings and emits the new state.
   Future<void> update(GleanerSettings settings) => _operations.run(() async {
     await _store.write(_key, jsonEncode(settings));
     _current = settings;
