@@ -90,7 +90,13 @@ void main() {
     expect(reap.request.transcriptLangs, ReapSettings.defaultTranscriptLangs);
     expect(reap.request.preset, CommentPreset.standard);
     expect(find.text(GStrings.ar['achievement.reap']!), findsOneWidget);
-    expect(find.text(GStrings.ar['achievement.queue']!), findsOneWidget);
+    final queueTitle = find.text(GStrings.ar['achievement.queue']!);
+    expect(queueTitle, findsOneWidget);
+    final titleContext = tester.element(queueTitle);
+    expect(
+      DefaultTextStyle.of(titleContext).style.color,
+      GTokens.of(titleContext).ink,
+    );
     await tester.pump(const Duration(seconds: 5));
     expect(find.text(GStrings.ar['achievement.reap']!), findsNothing);
     expect(find.text(GStrings.ar['achievement.queue']!), findsNothing);

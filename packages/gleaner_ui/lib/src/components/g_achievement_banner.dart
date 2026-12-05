@@ -66,38 +66,38 @@ class _GAchievementBannerState extends State<GAchievementBanner> {
           widget.label,
         ].join(' '),
         excludeSemantics: true,
-        child: Container(
-          padding: const EdgeInsetsDirectional.symmetric(
-            vertical: GTokens.space10,
-            horizontal: GTokens.space14,
-          ),
-          decoration: BoxDecoration(
-            color: colors.bg,
-            border: Border.all(color: colors.ink, width: GTokens.space2),
-          ),
-          child: Row(
-            spacing: GTokens.space12,
-            children: [
-              Flexible(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(widget.title),
-                    if (reducedMotion)
-                      number(count)
-                    else
-                      TweenAnimationBuilder<double>(
-                        tween: Tween(begin: 0.0, end: 30.0),
-                        duration: const Duration(milliseconds: 1800),
-                        builder: (context, step, _) =>
-                            number(count * step.floor() ~/ 30),
-                      ),
-                  ],
+        child: Material(
+          color: colors.bg,
+          shape: Border.all(color: colors.ink, width: GTokens.space2),
+          child: Padding(
+            padding: const EdgeInsetsDirectional.symmetric(
+              vertical: GTokens.space10,
+              horizontal: GTokens.space14,
+            ),
+            child: Row(
+              spacing: GTokens.space12,
+              children: [
+                Flexible(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(widget.title),
+                      if (reducedMotion)
+                        number(count)
+                      else
+                        TweenAnimationBuilder<double>(
+                          tween: Tween(begin: 0.0, end: 30.0),
+                          duration: const Duration(milliseconds: 1800),
+                          builder: (context, step, _) =>
+                              number(count * step.floor() ~/ 30),
+                        ),
+                    ],
+                  ),
                 ),
-              ),
-              Flexible(child: Text(widget.label)),
-            ],
+                Flexible(child: Text(widget.label)),
+              ],
+            ),
           ),
         ),
       ),
