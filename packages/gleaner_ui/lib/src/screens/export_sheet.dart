@@ -205,7 +205,14 @@ class _ExportSheetState extends State<ExportSheet> {
                 child: Text(strings.t('expT'), style: type.headlineSmall),
               ),
               if (snapshot.connectionState == ConnectionState.waiting)
-                const Center(child: PixelBasketLoop()),
+                Center(
+                  child: Semantics(
+                    container: true,
+                    label: strings.t('export.preparing'),
+                    liveRegion: true,
+                    child: const PixelBasketLoop(),
+                  ),
+                ),
               GCornerTicks(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,

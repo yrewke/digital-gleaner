@@ -751,9 +751,11 @@ void main() {
         final sizes = find.textContaining(
           strings.withValue('export.bytes', '').trim(),
         );
+        final preparing = find.bySemanticsLabel(strings.t('export.preparing'));
         await tester.runAsync(() async {
           await tester.pump();
           expect(find.byType(PixelBasketLoop), findsOneWidget);
+          expect(preparing, findsOneWidget);
           expect(buttons, findsNWidgets(4));
           expect(
             tester
@@ -766,6 +768,7 @@ void main() {
         });
         await tester.pumpAndSettle();
         expect(find.byType(PixelBasketLoop), findsNothing);
+        expect(preparing, findsNothing);
         expect(sizes, findsNWidgets(4));
         expect(
           tester
