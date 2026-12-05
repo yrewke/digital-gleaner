@@ -1,19 +1,26 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:fake_async/fake_async.dart';
 import 'package:gleaner_core/gleaner_core.dart';
 import 'package:gleaner_core/testing.dart';
 import 'package:test/test.dart';
 
 const _settings = ReapSettings(preset: CommentPreset.none);
 
-VideoSummary _video(int index, {String platform = 'youtube'}) => VideoSummary(
-  id: 'gleaner${index.toString().padLeft(4, '0')}',
-  url:
-      'https://www.youtube.com/watch?v=gleaner${index.toString().padLeft(4, '0')}',
-  platform: platform,
-  title: 'Video $index',
-);
+VideoSummary _video(int index, {String platform = 'youtube'}) {
+  final id = 'gleaner${index.toString().padLeft(4, '0')}';
+  return VideoSummary(
+    id: id,
+    url: switch (platform) {
+      'tiktok' => 'https://www.tiktok.com/@gleaner-example/video/$index',
+      'x' => 'https://x.com/gleaner-example/status/$index',
+      _ => 'https://www.youtube.com/watch?v=$id',
+    },
+    platform: platform,
+    title: 'Video $index',
+  );
+}
 
 final class _Clock {
   var now = DateTime.utc(2026, 12, 4);
@@ -26,11 +33,12 @@ final class _Clock {
 }
 
 final class _Engine extends FakeGleanerEngine {
-  _Engine({this.errors = const {}, this.gates = const {}})
+  _Engine({this.errors = const {}, this.gates = const {}, this.onStart})
     : super(step: Duration.zero);
 
   final Map<int, GleanerError> errors;
   final Map<int, Completer<void>> gates;
+  final void Function(int attempt)? onStart;
   final urls = <String>[];
   var active = 0;
   var peakActive = 0;
@@ -41,6 +49,7 @@ final class _Engine extends FakeGleanerEngine {
     final attempt = urls.length;
     peakActive = max(++active, peakActive);
     try {
+      onStart?.call(attempt);
       final gate = gates[attempt];
       if (gate != null) {
         yield const ReapProgress(ReapStage.info);
@@ -64,6 +73,14 @@ ReapQueue _queue(_Engine engine, _Clock clock, {MemoryStore? store}) =>
       random: Random(4),
     );
 
+ReapQueue _timedQueue(_Engine engine, FakeAsync time, {MemoryStore? store}) =>
+    ReapQueue(
+      engine: engine,
+      store: store ?? MemoryStore(),
+      now: time.getClock(DateTime.utc(2026, 12, 4)).now,
+      random: Random(4),
+    );
+
 Future<QueueSnapshot> _until(
   ReapQueue queue,
   bool Function(QueueSnapshot) matches,
@@ -76,7 +93,143 @@ Future<QueueSnapshot> _until(
 int _count(QueueSnapshot snapshot, QueueStatus status) =>
     snapshot.counts[status]!;
 
+bool _isTerminal(QueueItem item) =>
+    item.status == QueueStatus.done ||
+    item.status == QueueStatus.failed ||
+    item.error?.code == ErrorCode.cancelled;
+
 void main() {
+  test('settles 500 mixed-platform jobs with seeded failures and pauses', () {
+    fakeAsync((time) {
+      final random = Random(21);
+      const platforms = ['youtube', 'tiktok', 'x'];
+      final videos = [
+        for (var i = 1; i <= 500; i++)
+          _video(i, platform: platforms[(i - 1) % platforms.length]),
+      ]..shuffle(random);
+      const network = GleanerError(ErrorCode.network);
+      const unavailable = GleanerError(ErrorCode.unavailable);
+      const cancelled = GleanerError(ErrorCode.cancelled);
+      final plans = <List<GleanerError?>>[
+        for (final video in videos)
+          switch (random.nextInt(8)) {
+            0 => [network, network, network, network],
+            1 => [network, null],
+            2 => [
+              GleanerError(
+                ErrorCode.rateLimited,
+                platform: video.platform,
+                retryAfter: Duration(seconds: 1 + random.nextInt(20)),
+              ),
+              null,
+            ],
+            3 => [unavailable],
+            4 => [cancelled],
+            _ => [null],
+          },
+      ];
+      final errors = <int, GleanerError>{};
+      final pauseAt = <int>{};
+      final expectedUrls = <String>[];
+      for (var i = 0; i < videos.length; i++) {
+        for (final error in plans[i]) {
+          expectedUrls.add(videos[i].url);
+          if (error != null) errors[expectedUrls.length] = error;
+        }
+        if (random.nextInt(12) == 0) pauseAt.add(expectedUrls.length);
+      }
+      expect(errors.values.map((error) => error.code).toSet(), {
+        ErrorCode.network,
+        ErrorCode.rateLimited,
+        ErrorCode.unavailable,
+        ErrorCode.cancelled,
+      });
+      expect(pauseAt, isNotEmpty);
+
+      final starts = <Duration>[];
+      final resumed = <int>[];
+      late final ReapQueue queue;
+      final engine = _Engine(
+        errors: errors,
+        onStart: (attempt) {
+          starts.add(time.elapsed);
+          if (pauseAt.contains(attempt)) {
+            unawaited(queue.pause());
+            Timer(const Duration(seconds: 2), () {
+              expect(queue.current.isPaused, isTrue);
+              expect(starts, hasLength(attempt));
+              expect(queue.current.runningIndex, isNull);
+              resumed.add(attempt);
+              unawaited(queue.resume());
+            });
+          }
+        },
+      );
+      queue = _timedQueue(engine, time);
+      final terminalStates = <String, (QueueStatus, ErrorCode?)>{};
+      final subscription = queue.changes.listen((snapshot) {
+        for (final item in snapshot.items) {
+          final state = (item.status, item.error?.code);
+          if (_isTerminal(item)) {
+            terminalStates.putIfAbsent(item.id, () => state);
+          }
+          final terminal = terminalStates[item.id];
+          if (terminal != null && terminal != state) {
+            fail('Queue item ${item.id} left terminal state $terminal');
+          }
+        }
+      });
+
+      late final List<String> ids;
+      unawaited(queue.addAll(videos, _settings).then((value) => ids = value));
+      time.elapse(const Duration(days: 3));
+
+      expect(resumed, orderedEquals(pauseAt));
+      expect(engine.urls, expectedUrls);
+      expect(engine.peakActive, 1);
+      expect(ids.toSet(), hasLength(500));
+      expect(terminalStates.keys.toSet(), ids.toSet());
+      final items = queue.current.items;
+      expect(items.map((item) => item.id), ids);
+      final lastFinish = <String, Duration>{};
+      var attempt = 0;
+      for (var i = 0; i < videos.length; i++) {
+        final video = videos[i];
+        final item = items[i];
+        final plan = plans[i];
+        final finalError = plan.last?.code;
+        expect(item.video.id, video.id);
+        expect(item.error?.code, finalError, reason: video.url);
+        expect(item.status, switch (finalError) {
+          null => QueueStatus.done,
+          ErrorCode.cancelled => QueueStatus.paused,
+          _ => QueueStatus.failed,
+        }, reason: video.url);
+
+        final previous = lastFinish[video.platform];
+        if (previous != null) {
+          final gap = starts[attempt] - previous;
+          expect(gap, greaterThanOrEqualTo(const Duration(seconds: 5)));
+          if (videos[i - 1].platform == video.platform) {
+            expect(gap, lessThanOrEqualTo(const Duration(seconds: 10)));
+          }
+        }
+        for (var retry = 0; retry < plan.length - 1; retry++) {
+          final expected =
+              plan[retry]!.retryAfter ?? Duration(minutes: 1 << retry);
+          expect(
+            starts[attempt + 1] - starts[attempt],
+            expected,
+            reason: video.url,
+          );
+          attempt++;
+        }
+        lastFinish[video.platform] = starts[attempt++];
+      }
+      unawaited(subscription.cancel());
+    });
+  });
+
   test(
     'processes in order with one reap and 5–10 s pacing per platform',
     () async {
@@ -241,30 +394,43 @@ void main() {
 
   test(
     'hold lets the active reap finish, is not persisted and release continues',
-    () async {
-      final gate = Completer<void>();
-      final engine = _Engine(gates: {1: gate});
-      final store = MemoryStore();
-      final queue = _queue(engine, _Clock(), store: store);
-      final a = _video(1);
-      final b = _video(2);
-      await queue.addAll([a, b], _settings);
-      await _until(queue, (s) => s.items.first.progress != null);
-      await queue.setHeld(true);
-      gate.complete();
-      final held = await _until(queue, (s) => _count(s, QueueStatus.done) == 1);
-      expect(held.isPaused, isFalse);
-      expect(queue.isHeld, isTrue);
-      expect(held.items.last.status, QueueStatus.waiting);
-      expect(engine.urls, [a.url]);
+    () {
+      fakeAsync((time) {
+        final gate = Completer<void>();
+        final engine = _Engine(gates: {1: gate});
+        final store = MemoryStore();
+        final queue = _timedQueue(engine, time, store: store);
+        final a = _video(1);
+        final b = _video(2);
+        unawaited(queue.addAll([a, b], _settings));
+        time.flushMicrotasks();
+        expect(queue.current.items.first.progress, isNotNull);
 
-      final saved = (await store.read('queue.v1'))!;
-      expect(saved, contains('"isPaused":false'));
-      expect(saved, isNot(contains('held')));
+        unawaited(queue.setHeld(true));
+        time.flushMicrotasks();
+        gate.complete();
+        time.elapse(const Duration(minutes: 1));
+        final held = queue.current;
+        expect(held.isPaused, isFalse);
+        expect(queue.isHeld, isTrue);
+        expect(held.items.map((item) => item.status), [
+          QueueStatus.done,
+          QueueStatus.waiting,
+        ]);
+        expect(engine.urls, [a.url]);
 
-      await queue.setHeld(false);
-      await _until(queue, (s) => _count(s, QueueStatus.done) == 2);
-      expect(engine.urls, [a.url, b.url]);
+        unawaited(
+          store.read('queue.v1').then((saved) {
+            expect(saved, contains('"isPaused":false'));
+            expect(saved, isNot(contains('held')));
+          }),
+        );
+        unawaited(queue.setHeld(false));
+        time.flushMicrotasks();
+        expect(queue.isHeld, isFalse);
+        expect(_count(queue.current, QueueStatus.done), 2);
+        expect(engine.urls, [a.url, b.url]);
+      });
     },
   );
 
