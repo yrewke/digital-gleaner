@@ -54,10 +54,7 @@ class _ResultScreenState extends State<ResultScreen> {
     final entry = widget.historyEntry;
     final reap = entry == null ? widget.reaps[_video] : null;
     final video = reap?.video ?? entry!.videoSummary;
-    final comments = reap?.comments.fold<int>(
-      0,
-      (count, comment) => count + 1 + comment.replies.length,
-    );
+    final comments = reap == null ? null : _thread(reap.comments).length;
     void export() => ExportSheet.show(
       context,
       Pack(
@@ -412,12 +409,7 @@ class _ResultComments extends StatelessWidget {
     final colors = GTokens.of(context);
     final type = Theme.of(context).textTheme;
     final muted = type.bodySmall?.copyWith(color: colors.a1);
-    final rows = [
-      for (final comment in reap.comments) ...[
-        (comment, false),
-        for (final reply in comment.replies) (reply, true),
-      ],
-    ];
+    final rows = _thread(reap.comments).toList();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: GTokens.space8,
@@ -429,7 +421,7 @@ class _ResultComments extends StatelessWidget {
           child: ListView.builder(
             itemCount: rows.length,
             itemBuilder: (context, index) {
-              final (comment, reply) = rows[index];
+              final (comment, depth) = rows[index];
               final metadata = [
                 if (comment.author case final author?)
                   GTokens.westernDigits(author),
@@ -439,7 +431,7 @@ class _ResultComments extends StatelessWidget {
               ];
               return Padding(
                 padding: EdgeInsetsDirectional.only(
-                  start: reply ? GTokens.space20 : 0,
+                  start: GTokens.space20 * depth,
                   bottom: GTokens.space6,
                 ),
                 child: GCornerTicks(
@@ -469,6 +461,17 @@ class _ResultComments extends StatelessWidget {
         ),
       ],
     );
+  }
+}
+
+/// Comments in reading order, each with its reply depth.
+Iterable<(Comment, int)> _thread(
+  List<Comment> comments, [
+  int depth = 0,
+]) sync* {
+  for (final comment in comments) {
+    yield (comment, depth);
+    yield* _thread(comment.replies, depth + 1);
   }
 }
 

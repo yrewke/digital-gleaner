@@ -654,6 +654,50 @@ void main() {
         },
       );
 
+      testWidgets('result shows replies below the second level', (
+        tester,
+      ) async {
+        const video = VideoSummary(
+          id: 'v',
+          url: 'https://example.com/v',
+          platform: 'example',
+          title: 'Nested',
+        );
+        await _mount(
+          tester,
+          strings,
+          engine: FakeGleanerEngine(),
+          home: ResultScreen(
+            appVersion: '1.0.0',
+            reaps: [
+              Reap(
+                video: video,
+                reapedAt: DateTime.utc(2026, 12, 4),
+                engineVersion: 'test',
+                request: const ReapSettings(),
+                comments: const [
+                  Comment(
+                    id: 'a',
+                    text: 'Top',
+                    replies: [
+                      Comment(
+                        id: 'b',
+                        text: 'Reply',
+                        replies: [Comment(id: 'c', text: 'Nested reply')],
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ],
+          ),
+        );
+        await tester.tap(find.text(strings.t('cmts')));
+        await tester.pumpAndSettle();
+        expect(find.text('Nested reply'), findsOneWidget);
+        expect(find.text(strings.commentCount(3, null)), findsOneWidget);
+      });
+
       testWidgets('export saves each format and copies Markdown', (
         tester,
       ) async {
