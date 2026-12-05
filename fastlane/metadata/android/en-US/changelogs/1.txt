@@ -1,0 +1,1 @@
+First version. Collect the public text of videos and export it as JSON, Markdown or CSV.

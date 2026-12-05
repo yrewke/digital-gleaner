@@ -16,6 +16,17 @@ void main() {
   File.fromUri(
     Platform.script.resolve('../windows/runner/resources/app_icon.ico'),
   ).writeAsBytesSync(makeIcon(rows));
+
+  final png = makePng(rows, 512);
+  for (final locale in ['en-US', 'ar']) {
+    File.fromUri(
+        Platform.script.resolve(
+          '../../fastlane/metadata/android/$locale/images/icon.png',
+        ),
+      )
+      ..parent.createSync(recursive: true)
+      ..writeAsBytesSync(png);
+  }
 }
 
 List<int> makeIcon(List<String> rows) {
@@ -27,7 +38,7 @@ List<int> makeIcon(List<String> rows) {
   final directory = <int>[0, 0, 1, 0, sizes.length, 0];
   final images = <int>[];
   for (final size in sizes) {
-    final png = _makePng(rows, size);
+    final png = makePng(rows, size);
     final dimension = size % 256; // ICO encodes 256 as zero.
     directory.addAll([
       dimension, dimension, 0, 0,
@@ -41,7 +52,7 @@ List<int> makeIcon(List<String> rows) {
   return [...directory, ...images];
 }
 
-List<int> _makePng(List<String> rows, int size) {
+List<int> makePng(List<String> rows, int size) {
   const ink = [0xee, 0xf1, 0xf4, 0xff];
   const background = [0x05, 0x07, 0x0a, 0xff];
   final scale = size ~/ 16;

@@ -1,0 +1,17 @@
+Digital Gleaner collects public text from video links. Depending on what the site provides, it collects the title, description, chapters, transcripts with timestamps, comments with replies and like counts, and live chat. Export the results as JSON, Markdown or CSV, or copy them.
+
+Gleaner is text only. It displays thumbnails without saving them. It never downloads video or audio.
+
+<b>Privacy</b>
+
+Gleaner has no account or tracking. The text it collects and its history stay on your device. For regular use, Gleaner contacts the video site and its content hosts for text and thumbnails. When you check for a yt-dlp update in Settings, Gleaner also contacts GitHub for the check and any update files.
+
+Options that contact another service ask for permission before you first enable them. SponsorBlock, for example, is off by default. If you enable it, the service receives the first 4 characters of a hash of the video ID and can see your IP address.
+
+<b>Supported sites</b>
+
+Gleaner uses yt-dlp, so site support depends on the installed version. Available text varies by site and video.
+
+<b>Licence</b>
+
+Free software under the GNU General Public License, version 3 or any later version.
