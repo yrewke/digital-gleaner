@@ -207,3 +207,9 @@ Columns: date, decision, why, alternatives, who decided, Ahmed review (Needs Ahm
 - **Why:** both jobs ran the full test suite before; CI time roughly halves.
 - **Risk:** tests no longer run on Windows. Engine path handling is only checked by the local Windows runs and the Windows build. Pub cache keys include `pubspec.yaml`, because only `app/pubspec.lock` is committed.
 - **Who:** Codex task 024 (44af14a), accepted by manager. **Ahmed:** no review needed.
+
+### D-036 · 2026-12-05 · First phone install: next batch
+- **Found (Ahmed, sideloaded CI APK from run 47527479072):** the engine stays at the bundled yt-dlp 2025.11.12 and the engine test shows unavailable. TikTok fails ("Unable to extract webpage video data", with an impersonation warning). A missing ffmpeg-location warning appears. The launcher shows the default Flutter icon, there is no splash, and Play Protect warns.
+- **Decision:** the engine engineer takes the engine items: why no update, automatic update on first start and when old, removing `--ffmpeg-location`, and TikTok without impersonation. Task 026 (worker) does the launcher icons, the notification icon and the native splash from the brand files in `mark/gleaner/`, which are the source of truth for the mark.
+- **Pending Ahmed:** release signing key and application id (`com.irewak.digital_gleaner` today). The Play Protect warning is expected for a debug-signed sideload.
+- **Who:** manager. **Ahmed:** FYI; the signing decision is his.
