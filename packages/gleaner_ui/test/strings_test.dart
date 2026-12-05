@@ -33,6 +33,27 @@ void main() {
     }
   });
 
+  test('values are filled, placeholders match and digits are Western', () {
+    final placeholder = RegExp(r'\{\w+\}');
+    List<String> found(String value) =>
+        placeholder.allMatches(value).map((match) => match[0]!).toList()
+          ..sort();
+    for (final key in GStrings.en.keys) {
+      final ar = GStrings.ar[key]!, en = GStrings.en[key]!;
+      // Empty on purpose: About hides the source line until a URL is set.
+      if (key != 'about.sourceUrl') {
+        expect(ar.trim(), isNotEmpty, reason: key);
+        expect(en.trim(), isNotEmpty, reason: key);
+      }
+      expect(found(ar), found(en), reason: key);
+      expect(
+        ar,
+        isNot(matches(RegExp('[\u0660-\u0669\u06F0-\u06F9]'))),
+        reason: key,
+      );
+    }
+  });
+
   for (final language in ['ar', 'en']) {
     test('$language uses Western digits and falls back to a missing key', () {
       final strings = GStrings(Locale(language));
