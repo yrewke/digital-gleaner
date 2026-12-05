@@ -28,6 +28,13 @@ class GleanerPackExporter implements PackExporter {
       csv.write('\r\n');
     }
 
+    void writeComment(Comment comment, String parentId, CsvRowType type) {
+      row(_commentRow(type, comment, parentId));
+      for (final reply in comment.replies) {
+        writeComment(reply, comment.id, CsvRowType.reply);
+      }
+    }
+
     row(csvColumns);
     for (final reap in pack.reaps) {
       final video = reap.video;
@@ -95,10 +102,7 @@ class GleanerPackExporter implements PackExporter {
         }
       }
       for (final comment in reap.comments) {
-        row(_commentRow(CsvRowType.comment, comment, id));
-        for (final reply in comment.replies) {
-          row(_commentRow(CsvRowType.reply, reply, comment.id));
-        }
+        writeComment(comment, id, CsvRowType.comment);
       }
       if (reap.request.advanced['live_chat'] == true) {
         for (final (index, message) in reap.liveChat.indexed) {
@@ -292,21 +296,23 @@ String _videoMarkdown(Reap reap) {
     }
   }
   if (reap.comments.isNotEmpty) {
-    final reaped =
-        reap.comments.fold<int>(0, (n, c) => n + 1 + c.replies.length);
+    final reaped = _commentCount(reap.comments);
     final total = reap.video.commentCount;
-    final ofTotal =
-        total != null && total > reaped ? ' of ${_grouped(total)}' : '';
+    final ofTotal = total != null && total > reaped
+        ? ' of ${_grouped(total)}'
+        : '';
     output.write('\n## Comments (${_grouped(reaped)}$ofTotal)\n');
     for (final comment in reap.comments) {
       _writeComment(output, comment, '');
-      for (final reply in comment.replies) {
-        _writeComment(output, reply, '  ');
-      }
     }
   }
   return output.toString().trimRight();
 }
+
+int _commentCount(List<Comment> comments) => comments.fold(
+  comments.length,
+  (count, comment) => count + _commentCount(comment.replies),
+);
 
 void _writeComment(StringBuffer output, Comment comment, String indent) {
   final metadata = [
@@ -318,6 +324,9 @@ void _writeComment(StringBuffer output, Comment comment, String indent) {
   output.writeln('$indent- ${metadata.join(' · ')}');
   for (final line in _plainMarkdown(comment.text).split('\n')) {
     output.writeln('$indent  $line');
+  }
+  for (final reply in comment.replies) {
+    _writeComment(output, reply, '$indent  ');
   }
 }
 
