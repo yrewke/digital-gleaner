@@ -16,6 +16,12 @@ void main() {
     expect(w.base.sublist(w.base.length - 2), ['--js-runtimes', r'quickjs:C:\q\qjs.exe']);
   });
 
+  test('Android ffmpeg location comes last in the base args', () {
+    const a = ArgsConfig(cacheDir: '/c', ffmpegLocation: '/cache');
+    expect(a.base.sublist(a.base.length - 2), ['--ffmpeg-location', '/cache']);
+    expect(c.base, isNot(contains('--ffmpeg-location')));
+  });
+
   test('probe asks for one entry more than the limit, flat, no download', () {
     final a = probeArgs(c, url);
     expect(a, containsAllInOrder(['-J', '--flat-playlist', '--skip-download', '--playlist-end', '51', url]));

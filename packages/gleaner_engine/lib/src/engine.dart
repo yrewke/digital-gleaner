@@ -52,7 +52,8 @@ Future<String?> smokeTest(YtDlpRunner runner, ArgsConfig config, String expected
     final got = v.stdout.trim();
     if (v.exitCode != 0) return 'yt-dlp --version exit ${v.exitCode}: ${v.stderr.trim()}';
     if (got != expectedVersion) return 'version is "$got", expected "$expectedVersion"';
-    final r = await runner.run([...config.base, '-J', '--skip-download', smokeVideo]);
+    // The no-JS path is what reaps use first, and it is fast on Android.
+    final r = await runner.run([...config.forText(noJs: true), ...youtubeArgs(const [], noJs: true), '-J', '--skip-download', smokeVideo]);
     if (r.exitCode != 0) return mapFailure(r.exitCode, r.stderr).toString();
     final title = (jsonDecode(r.stdout) as Map)['title'];
     return title is String && title.isNotEmpty ? null : 'info JSON has no title';
@@ -137,6 +138,7 @@ final class YtDlpEngine implements GleanerEngine {
 
   @override
   Future<Probe> probe(String url) async {
+    await _updating;
     final trimmed = url.trim();
     if (Uri.tryParse(trimmed)?.hasScheme != true && !trimmed.startsWith('ytsearch')) {
       throw GleanerError(ErrorCode.unsupportedLink, detail: trimmed);
@@ -157,6 +159,7 @@ final class YtDlpEngine implements GleanerEngine {
 
   @override
   Future<CollectionPage> list(ListRequest request) async {
+    await _updating;
     final j = await _json(listArgs(config, request));
     return _filtered(collectionPage(j, url: request.url, tab: request.tab, limit: request.limit), request);
   }
@@ -205,6 +208,7 @@ final class YtDlpEngine implements GleanerEngine {
     }
 
     Future<void> body() async {
+      await _updating; // an automatic update runs first (D-034)
       dir.createSync(recursive: true);
       final s = request.settings;
       final limits = s.limits;
@@ -395,23 +399,42 @@ final class YtDlpEngine implements GleanerEngine {
   bool get jsRuntimeOk => config.denoPath != null || quickJs == null || quickJs!.path != null;
   String? get jsRuntimeProblem => quickJs?.problem;
 
-  /// User action: fetch a missing qjs.exe (pinned, verified) first, so the
-  /// smoke test runs with a JS runtime, then update yt-dlp.
+  /// Automatic update (D-034): on first launch, then when the last
+  /// successful check is older than this. The app starts [update] when
+  /// [updateDue]; probe, list and reap wait for a running update.
+  static const autoUpdateEvery = Duration(days: 30);
+
+  bool get updateDue {
+    final checked = store.read().lastChecked;
+    return checked == null || _clock().toUtc().difference(checked) > autoUpdateEvery;
+  }
+
+  Future<void>? _updating;
+
+  /// User action or automatic (see [updateDue]): fetch a missing qjs.exe
+  /// (pinned, verified) first, then update yt-dlp.
   @override
   Stream<UpdateEvent> update() async* {
-    String? jsProblem;
-    final q = quickJs, h = http;
-    if (q != null && h != null && !jsRuntimeOk) {
-      yield const UpdateProgress(UpdateStage.downloading);
-      jsProblem = await q.fetch(h);
-    }
-    await for (final e in updater.update()) {
-      if (e is UpdateFinished) {
-        _versionFor = null;
-        yield jsProblem == null ? e : UpdateFinished(e.outcome, e.version, [e.detail, 'JS runtime: $jsProblem'].nonNulls.join('; '));
-      } else {
-        yield e;
+    final done = Completer<void>();
+    _updating = done.future;
+    try {
+      String? jsProblem;
+      final q = quickJs, h = http;
+      if (q != null && h != null && !jsRuntimeOk) {
+        yield const UpdateProgress(UpdateStage.downloading);
+        jsProblem = await q.fetch(h);
       }
+      await for (final e in updater.update()) {
+        if (e is UpdateFinished) {
+          _versionFor = null;
+          yield jsProblem == null ? e : UpdateFinished(e.outcome, e.version, [e.detail, 'JS runtime: $jsProblem'].nonNulls.join('; '));
+        } else {
+          yield e;
+        }
+      }
+    } finally {
+      _updating = null;
+      done.complete();
     }
   }
 

@@ -32,7 +32,7 @@ Future<YtDlpEngine> _create(String? dataDir, String? bundledYtDlp) async {
     final paths = await androidInit();
     final store = EngineStore(Directory('${paths.filesDir}/gleaner_engine'));
     // Android's library adds its own QuickJS runtime to every call.
-    return _build(AndroidRunner(), ArgsConfig(cacheDir: '${paths.cacheDir}/yt-dlp'), store,
+    return _build(AndroidRunner(), ArgsConfig(cacheDir: '${paths.cacheDir}/yt-dlp', ffmpegLocation: paths.cacheDir), store,
         const AndroidTarget(), Directory('${paths.cacheDir}/reaps'));
   }
   if (dataDir == null || bundledYtDlp == null) {

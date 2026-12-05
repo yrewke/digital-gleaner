@@ -300,6 +300,37 @@ void main() {
     expect(runner.calls, isEmpty);
   });
 
+  test('updateDue: first launch, then only after 30 days without a check', () {
+    expect(engine.updateDue, isTrue);
+    engine.store.write(EngineState(lastChecked: DateTime.utc(2026, 11, 20)));
+    expect(engine.updateDue, isFalse);
+    engine.store.write(EngineState(lastChecked: DateTime.utc(2026, 11, 1)));
+    expect(engine.updateDue, isTrue);
+  });
+
+  test('probe waits for a running update', () async {
+    final gate = Completer<void>();
+    final store = EngineStore(Directory('${root.path}/data2'));
+    final e = YtDlpEngine(
+      runner: runner,
+      config: const ArgsConfig(cacheDir: '/cache'),
+      store: store,
+      // The release check hangs until the gate opens, so the update keeps running.
+      updater: Updater(http: _NoHttp(gate.future), store: store, target: _NoTarget(), smokeTest: (_) async => null),
+      workDir: Directory('${root.path}/work2'),
+    );
+    final finished = e.update().last;
+    await Future<void>.delayed(Duration.zero);
+    var probed = false;
+    final p = e.probe(zoo).then((_) => probed = true);
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(probed, isFalse);
+    gate.complete();
+    expect((await finished as UpdateFinished).outcome, UpdateOutcome.failed);
+    await p;
+    expect(probed, isTrue);
+  });
+
   test('options are the registry specs', () {
     expect(engine.options.map((o) => o.id), ['chapters', 'translate_to', 'live_chat', 'sponsorblock']);
   });
@@ -314,8 +345,13 @@ void main() {
 }
 
 class _NoHttp implements Http {
+  _NoHttp([this.wait]);
+  final Future<void>? wait;
   @override
-  Future<List<int>> get(Uri url, {void Function(double)? onProgress}) => throw UnimplementedError();
+  Future<List<int>> get(Uri url, {void Function(double)? onProgress}) async {
+    await wait;
+    throw UnimplementedError();
+  }
 }
 
 class _NoTarget implements InstallTarget {

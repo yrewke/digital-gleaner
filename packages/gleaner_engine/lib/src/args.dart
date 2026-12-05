@@ -6,7 +6,7 @@ import 'registry.dart';
 
 /// Settings every call shares.
 final class ArgsConfig {
-  const ArgsConfig({required this.cacheDir, this.jsRuntime, this.denoPath});
+  const ArgsConfig({required this.cacheDir, this.jsRuntime, this.denoPath, this.ffmpegLocation});
 
   /// yt-dlp cache (solved player JS). Speeds up YouTube calls.
   final String cacheDir;
@@ -16,6 +16,12 @@ final class ArgsConfig {
   /// means none: Android's library adds its own QuickJS.
   final String? Function()? jsRuntime;
   final String? denoPath;
+
+  /// Android: youtubedl-android always adds `--ffmpeg-location` to a
+  /// libffmpeg.so we do not ship, and yt-dlp warns on every call. Our args
+  /// come after the library's, so an existing folder without ffmpeg here
+  /// wins and silences it. Gleaner never needs ffmpeg (text only).
+  final String? ffmpegLocation;
 
   List<String> get base => forText(noJs: false);
 
@@ -31,6 +37,7 @@ final class ArgsConfig {
       if (noJs) ...['--no-js-runtimes', '--ignore-no-formats-error'],
       if (!noJs && denoPath != null) ...['--js-runtimes', 'deno:$denoPath'],
       if (js != null) ...['--js-runtimes', js],
+      if (ffmpegLocation != null) ...['--ffmpeg-location', ffmpegLocation!],
     ];
   }
 }
