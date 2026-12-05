@@ -248,6 +248,15 @@ final class ReapQueue {
     }
   });
 
+  /// Moves an item to its final zero-based position without interrupting a reap.
+  Future<void> move(String id, int index) => _edit(() async {
+    final from = _indexOf(id);
+    if (from < 0 || from == index) return;
+    RangeError.checkValidIndex(index, _items);
+    _items.insert(index, _items.removeAt(from));
+    _interruptWait();
+  });
+
   /// Removes an item and cancels its active reap if needed.
   Future<void> remove(String id) => _edit(() async {
     final index = _indexOf(id);

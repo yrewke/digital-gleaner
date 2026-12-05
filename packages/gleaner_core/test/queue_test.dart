@@ -492,4 +492,161 @@ void main() {
       expect(engine.urls, [_video(2).url]);
     },
   );
+
+  test(
+    'restart from the same store preserves active rate limits and order',
+    () {
+      fakeAsync((time) {
+        const retryAfter = Duration(seconds: 20);
+        const elapsedBeforeKill = Duration(seconds: 7);
+        const oneTick = Duration(milliseconds: 1);
+        final finished = _video(1);
+        final limited = _video(2, platform: 'tiktok');
+        final interrupted = _video(3, platform: 'x');
+        final waiting = _video(4, platform: limited.platform);
+        final last = _video(5);
+        final store = MemoryStore();
+        final originalEngine = _Engine(
+          errors: {
+            2: const GleanerError(
+              ErrorCode.rateLimited,
+              retryAfter: retryAfter,
+            ),
+          },
+          // Leave the old worker suspended to model a process kill.
+          gates: {3: Completer<void>()},
+        );
+        final original = _timedQueue(originalEngine, time, store: store);
+        late final List<String> ids;
+        unawaited(
+          original
+              .addAll([
+                finished,
+                limited,
+                interrupted,
+                waiting,
+                last,
+              ], _settings)
+              .then((value) => ids = value),
+        );
+        time.flushMicrotasks();
+        final deadline = original.current.pausedUntil[limited.platform];
+        expect(deadline, DateTime.utc(2026, 12, 4).add(retryAfter));
+        expect(originalEngine.urls, [finished.url, limited.url]);
+
+        unawaited(original.move(ids[2], 1));
+        unawaited(original.move(ids[3], 2));
+        time.elapse(elapsedBeforeKill);
+        final expectedIds = [ids[0], ids[2], ids[3], ids[1], ids[4]];
+        expect(original.current.items.map((item) => item.id), expectedIds);
+        expect(original.current.items.map((item) => item.status), [
+          QueueStatus.done,
+          QueueStatus.running,
+          QueueStatus.waiting,
+          QueueStatus.paused,
+          QueueStatus.waiting,
+        ]);
+        expect(originalEngine.urls, [
+          finished.url,
+          limited.url,
+          interrupted.url,
+        ]);
+
+        final engine = _Engine();
+        final restored = _timedQueue(engine, time, store: store);
+        QueueSnapshot? loaded;
+        final subscription = restored.changes.listen((snapshot) {
+          loaded ??= snapshot;
+        });
+        unawaited(restored.load());
+        time.flushMicrotasks();
+        expect(loaded!.items.map((item) => item.id), expectedIds);
+        expect(loaded!.items.map((item) => item.status), [
+          QueueStatus.done,
+          QueueStatus.waiting,
+          QueueStatus.waiting,
+          QueueStatus.paused,
+          QueueStatus.waiting,
+        ]);
+        expect(loaded!.items[3].error?.retryAfter, retryAfter);
+        expect(loaded!.pausedUntil, {limited.platform: deadline});
+        expect(engine.urls, [interrupted.url]);
+
+        time.elapse(retryAfter - elapsedBeforeKill - oneTick);
+        expect(engine.urls, [interrupted.url]);
+        time.elapse(oneTick);
+        expect(engine.urls, [interrupted.url, waiting.url]);
+        time.elapse(const Duration(seconds: 10));
+        expect(engine.urls, [
+          interrupted.url,
+          waiting.url,
+          limited.url,
+          last.url,
+        ]);
+        expect(restored.current.items.map((item) => item.id), expectedIds);
+        expect(_count(restored.current, QueueStatus.done), expectedIds.length);
+        expect(restored.current.pausedUntil, isEmpty);
+        expect(originalEngine.urls, [
+          finished.url,
+          limited.url,
+          interrupted.url,
+        ]);
+        unawaited(subscription.cancel());
+      });
+    },
+  );
+
+  test('moves and removes by ID while a reap is running', () {
+    fakeAsync((time) {
+      final firstGate = Completer<void>();
+      final nextGate = Completer<void>();
+      final engine = _Engine(gates: {1: firstGate, 2: nextGate});
+      final queue = _timedQueue(engine, time);
+      final videos = [for (var i = 1; i <= 5; i++) _video(i)];
+      late final List<String> ids;
+      unawaited(queue.addAll(videos, _settings).then((value) => ids = value));
+      time.flushMicrotasks();
+      expect(queue.current.items.map((item) => item.id), ids);
+      expect(engine.urls, [videos[0].url]);
+
+      unawaited(expectLater(queue.move(ids[3], ids.length), throwsRangeError));
+      time.flushMicrotasks();
+      expect(queue.current.items.map((item) => item.id), ids);
+
+      unawaited(queue.move(ids[3], 0));
+      unawaited(queue.remove(ids[1]));
+      time.flushMicrotasks();
+      expect(queue.current.items.map((item) => item.id), [
+        ids[3],
+        ids[0],
+        ids[2],
+        ids[4],
+      ]);
+      expect(queue.current.runningIndex, 1);
+      expect(engine.urls, [videos[0].url]);
+
+      firstGate.complete();
+      time.elapse(const Duration(seconds: 10));
+      expect(engine.urls, [videos[0].url, videos[3].url]);
+      expect(queue.current.items.first.status, QueueStatus.running);
+      unawaited(queue.remove(ids[3]));
+      time.flushMicrotasks();
+      nextGate.complete();
+      time.elapse(const Duration(seconds: 20));
+      expect(queue.current.items.map((item) => item.id), [
+        ids[0],
+        ids[2],
+        ids[4],
+      ]);
+      expect(_count(queue.current, QueueStatus.done), 3);
+      expect(engine.urls, [
+        videos[0].url,
+        videos[3].url,
+        videos[2].url,
+        videos[4].url,
+      ]);
+      expect(engine.active, 0);
+      expect(engine.peakActive, 1);
+    });
+  });
 }
