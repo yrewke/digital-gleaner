@@ -6,9 +6,9 @@ import 'tokens.dart';
 
 const _basket = [
   '................',
-  '........g.......',
   '................',
-  '.....g.....g....',
+  '................',
+  '................',
   '................',
   '......gggg......',
   '....gggggggg....',
@@ -23,11 +23,11 @@ const _basket = [
   '................',
 ];
 
-const _heaps = [
-  <String>[],
-  ['.....gggggg.....'],
-  ['....gggggggg....', '..gggggggggggg..'],
-  ['......gggg......', '....gggggggg....', '..gggggggggggg..'],
+final _heaps = [
+  const <String>[],
+  const ['.....gggggg.....'],
+  const ['....gggggggg....', '..gggggggggggg..'],
+  _basket.sublist(5, 8),
 ];
 
 List<String> basketAt(int level, int? drop) {

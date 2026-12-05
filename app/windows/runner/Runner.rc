@@ -89,13 +89,13 @@ BEGIN
     BEGIN
         BLOCK "040904e4"
         BEGIN
-            VALUE "CompanyName", "com.irewak" "\0"
-            VALUE "FileDescription", "digital_gleaner" "\0"
+            VALUE "CompanyName", "IREWAK" "\0"
+            VALUE "FileDescription", "Digital Gleaner" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
             VALUE "InternalName", "digital_gleaner" "\0"
-            VALUE "LegalCopyright", "Copyright (C) 2026 com.irewak. All rights reserved." "\0"
+            VALUE "LegalCopyright", "Copyright (C) 2026 Ahmed Modwi. GPL-3.0-or-later." "\0"
             VALUE "OriginalFilename", "digital_gleaner.exe" "\0"
-            VALUE "ProductName", "digital_gleaner" "\0"
+            VALUE "ProductName", "Digital Gleaner" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END
