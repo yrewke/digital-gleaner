@@ -1,0 +1,8 @@
+tags:
+  golden:
+    skip: Windows golden tests require the goldens preset.
+
+presets:
+  goldens:
+    include_tags: golden
+    run_skipped: true
