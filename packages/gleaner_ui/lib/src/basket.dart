@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'dart:ui' show SemanticsRole;
 
 import 'package:flutter/material.dart';
 
+import 'strings.dart';
 import 'tokens.dart';
 
 const _basket = [
@@ -129,11 +131,22 @@ class PixelBasketProgress extends StatelessWidget {
   Widget build(BuildContext context) {
     final progress = fraction.clamp(0.0, 1.0);
     final level = (progress * 3).floor();
-    if (level == 3) return PixelBasket(level: level, pixelSize: pixelSize);
-
-    return _BasketTicks(
-      builder: (tick) =>
-          PixelBasket(level: level, drop: tick % 7, pixelSize: pixelSize),
+    final still = level == 3 || MediaQuery.disableAnimationsOf(context);
+    return Semantics(
+      role: SemanticsRole.progressBar,
+      label: GStrings.of(context).t('a11y.progress'),
+      minValue: '0',
+      maxValue: '100',
+      value: '${(progress * 100).round()}%',
+      child: still
+          ? PixelBasket(level: level, pixelSize: pixelSize)
+          : _BasketTicks(
+              builder: (tick) => PixelBasket(
+                level: level,
+                drop: tick % 7,
+                pixelSize: pixelSize,
+              ),
+            ),
     );
   }
 }
@@ -157,6 +170,7 @@ class _BasketTicksState extends State<_BasketTicks> {
     if (!TickerMode.of(context) || MediaQuery.disableAnimationsOf(context)) {
       _timer?.cancel();
       _timer = null;
+      _tick = 0;
     } else {
       _timer ??= Timer.periodic(const Duration(milliseconds: 170), (_) {
         setState(() => _tick++);

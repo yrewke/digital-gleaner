@@ -34,7 +34,7 @@ class GButton extends StatelessWidget {
         disabledBackgroundColor: ghost ? null : colors.a3,
         disabledForegroundColor: ghost ? colors.a1 : colors.ink,
         minimumSize: GTokens.touchTarget,
-        padding: const EdgeInsets.symmetric(
+        padding: const EdgeInsetsDirectional.symmetric(
           vertical: GTokens.space10,
           horizontal: GTokens.buttonInset,
         ),

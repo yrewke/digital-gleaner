@@ -28,14 +28,14 @@ class GToggle extends StatelessWidget {
         onPressed: onChanged == null ? null : () => onChanged!(!value),
         style: TextButton.styleFrom(
           minimumSize: GTokens.touchTarget,
-          padding: EdgeInsets.zero,
+          padding: EdgeInsetsDirectional.zero,
           overlayColor: colors.ink,
           shape: const RoundedRectangleBorder(),
         ),
         child: Container(
           width: GTokens.toggleWidth,
           height: GTokens.toggleHeight,
-          padding: const EdgeInsets.all(GTokens.space2),
+          padding: const EdgeInsetsDirectional.all(GTokens.space2),
           decoration: BoxDecoration(
             color: value ? colors.a3 : null,
             border: Border.all(

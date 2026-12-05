@@ -1,7 +1,9 @@
 import 'dart:math' as math;
+import 'dart:ui' show SemanticsRole;
 
 import 'package:flutter/material.dart';
 
+import '../strings.dart';
 import '../tokens.dart';
 
 class GBar extends StatelessWidget {
@@ -17,6 +19,10 @@ class GBar extends StatelessWidget {
     final progress = fraction.clamp(0.0, 1.0);
     final active = (progress * segments).round();
     return Semantics(
+      role: SemanticsRole.progressBar,
+      label: GStrings.of(context).t('a11y.progress'),
+      minValue: '0',
+      maxValue: '100',
       value: '${(progress * 100).round()}%',
       child: LayoutBuilder(
         builder: (context, constraints) {

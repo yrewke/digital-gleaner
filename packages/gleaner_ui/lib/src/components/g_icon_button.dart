@@ -23,6 +23,7 @@ class GIconButton extends StatelessWidget {
     final colors = GTokens.of(context);
     final button = Tooltip(
       message: GTokens.westernDigits(tooltip),
+      excludeFromSemantics: true,
       child: TextButton(
         onPressed: onPressed,
         style:
@@ -31,7 +32,7 @@ class GIconButton extends StatelessWidget {
               disabledForegroundColor: colors.a1,
               overlayColor: colors.ink,
               minimumSize: GTokens.touchTarget,
-              padding: const EdgeInsets.all(GTokens.space6),
+              padding: const EdgeInsetsDirectional.all(GTokens.space6),
               shape: const RoundedRectangleBorder(
                 borderRadius: BorderRadius.all(GTokens.radius8),
               ),
@@ -43,14 +44,17 @@ class GIconButton extends StatelessWidget {
                 return null;
               }),
             ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          spacing: GTokens.space4,
-          children: [
-            GIcon(icon),
-            if (shortcut != null && gHasDesktopShortcuts(context))
-              GShortcutHint(shortcut!),
-          ],
+        child: Semantics(
+          label: GTokens.westernDigits(tooltip),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: GTokens.space4,
+            children: [
+              GIcon(icon),
+              if (shortcut != null && gHasDesktopShortcuts(context))
+                GShortcutHint(shortcut!),
+            ],
+          ),
         ),
       ),
     );

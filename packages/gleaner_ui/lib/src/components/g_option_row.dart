@@ -28,7 +28,7 @@ class GOptionRow extends StatelessWidget {
     return Semantics(
       selected: selected,
       child: GCornerTicks(
-        padding: const EdgeInsets.symmetric(
+        padding: const EdgeInsetsDirectional.symmetric(
           vertical: GTokens.space14,
           horizontal: GTokens.space6,
         ),

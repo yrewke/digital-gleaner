@@ -127,7 +127,9 @@ class _GTypeConfirmState extends State<GTypeConfirm> {
   Widget _slot(BuildContext context, String letter, bool wrong) {
     final colors = GTokens.of(context);
     return Container(
-      width: GTokens.slotWidth,
+      constraints: BoxConstraints(
+        minWidth: MediaQuery.textScalerOf(context).scale(GTokens.slotWidth),
+      ),
       decoration: BoxDecoration(
         border: Border(
           bottom: BorderSide(
@@ -139,7 +141,6 @@ class _GTypeConfirmState extends State<GTypeConfirm> {
       child: Text(
         letter.isEmpty ? ' ' : letter,
         textAlign: TextAlign.center,
-        maxLines: 1,
         style: TextStyle(
           fontFamily: GleanerTheme.latin,
           fontFamilyFallback: const [GleanerTheme.arabicPixel],

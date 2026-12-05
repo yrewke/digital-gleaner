@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../strings.dart';
 import '../tokens.dart';
 import 'g_selection_cursor.dart';
 
@@ -13,10 +14,12 @@ class GTypewriter extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final full = GTokens.westernDigits(text);
+    final direction = GStrings.contentDirection(context, full);
     if (MediaQuery.disableAnimationsOf(context) || full.isEmpty) {
       return Text(
         full,
         style: style,
+        textDirection: direction,
         maxLines: maxLines,
         overflow: maxLines == null ? null : TextOverflow.ellipsis,
       );
@@ -24,6 +27,7 @@ class GTypewriter extends StatelessWidget {
     final letters = full.characters;
     return Semantics(
       label: full,
+      textDirection: direction,
       excludeSemantics: true,
       child: Stack(
         children: [
@@ -32,6 +36,7 @@ class GTypewriter extends StatelessWidget {
             child: Text(
               full,
               style: style,
+              textDirection: direction,
               maxLines: maxLines,
               overflow: maxLines == null ? null : TextOverflow.ellipsis,
             ),
@@ -45,6 +50,7 @@ class GTypewriter extends StatelessWidget {
                   ? Text(
                       full,
                       style: style,
+                      textDirection: direction,
                       maxLines: maxLines,
                       overflow: maxLines == null ? null : TextOverflow.ellipsis,
                     )
@@ -62,6 +68,7 @@ class GTypewriter extends StatelessWidget {
                         ],
                       ),
                       style: style,
+                      textDirection: direction,
                       maxLines: maxLines,
                       overflow: maxLines == null ? null : TextOverflow.ellipsis,
                     ),

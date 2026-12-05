@@ -45,11 +45,11 @@ class GInputField extends StatelessWidget {
       style: Theme.of(context).textTheme.bodyMedium,
       decoration: InputDecoration(
         errorText: error,
-        labelText: label == null ? null : GTokens.westernDigits(label!),
-        hintText: GTokens.westernDigits(hint),
+        labelText: GTokens.westernDigits(label ?? hint),
+        hintText: label == null ? null : GTokens.westernDigits(hint),
         hintTextDirection: Directionality.of(context),
         hintStyle: TextStyle(color: colors.a1),
-        contentPadding: const EdgeInsets.symmetric(
+        contentPadding: const EdgeInsetsDirectional.symmetric(
           vertical: GTokens.space10,
           horizontal: GTokens.space12,
         ),

@@ -25,7 +25,7 @@ class GBadge extends StatelessWidget {
       decoration: BoxDecoration(
         border: Border.all(color: colors.ink, width: GTokens.space2),
       ),
-      padding: const EdgeInsets.symmetric(
+      padding: const EdgeInsetsDirectional.symmetric(
         vertical: GTokens.space2,
         horizontal: GTokens.space8,
       ),
@@ -38,7 +38,7 @@ class GBadge extends StatelessWidget {
             width: GTokens.badgeIconSize,
             height: GTokens.badgeIconSize,
             color: colors.ink,
-            alignment: Alignment.center,
+            alignment: AlignmentDirectional.center,
             child: DefaultTextStyle.merge(
               style: TextStyle(color: colors.bg),
               child: GIcon(icon, size: GTokens.space16),

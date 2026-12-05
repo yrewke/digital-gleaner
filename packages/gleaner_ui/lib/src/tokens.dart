@@ -45,7 +45,7 @@ class GTokens {
   static const slotWidth = 24.0;
   static const badgeIconSize = 22.0;
 
-  static const touchTarget = Size(44, 44);
+  static const touchTarget = Size(48, 48);
 
   static String westernDigits(String text) => text.replaceAllMapped(
     RegExp(r'[\u0660-\u0669\u06F0-\u06F9]'),

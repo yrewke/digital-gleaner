@@ -6,7 +6,7 @@ class GCornerTicks extends StatelessWidget {
   const GCornerTicks({
     super.key,
     required this.child,
-    this.padding = const EdgeInsets.symmetric(
+    this.padding = const EdgeInsetsDirectional.symmetric(
       vertical: GTokens.space14,
       horizontal: GTokens.space4,
     ),

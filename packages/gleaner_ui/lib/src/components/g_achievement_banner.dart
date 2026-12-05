@@ -67,7 +67,7 @@ class _GAchievementBannerState extends State<GAchievementBanner> {
         ].join(' '),
         excludeSemantics: true,
         child: Container(
-          padding: const EdgeInsets.symmetric(
+          padding: const EdgeInsetsDirectional.symmetric(
             vertical: GTokens.space10,
             horizontal: GTokens.space14,
           ),

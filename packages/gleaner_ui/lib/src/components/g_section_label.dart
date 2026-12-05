@@ -9,7 +9,7 @@ class GSectionLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: GTokens.space6),
+    padding: const EdgeInsetsDirectional.only(top: GTokens.space6),
     child: Text(
       GTokens.westernDigits(label),
       style: Theme.of(context).textTheme.bodySmall

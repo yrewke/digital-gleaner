@@ -51,7 +51,7 @@ class _GStagesState extends State<GStages> with SingleTickerProviderStateMixin {
   Widget build(BuildContext context) {
     final colors = GTokens.of(context);
     return Padding(
-      padding: const EdgeInsets.only(top: GTokens.space2),
+      padding: const EdgeInsetsDirectional.only(top: GTokens.space2),
       child: Row(
         spacing: GTokens.space3,
         children: [

@@ -35,14 +35,14 @@ class GChip extends StatelessWidget {
           foregroundColor: pressed
               ? (choice ? colors.ink : colors.bg)
               : colors.a1,
-          disabledForegroundColor: choice
-              ? (pressed ? colors.ink : colors.a1)
-              : null,
+          disabledForegroundColor: pressed
+              ? (choice ? colors.ink : colors.bg)
+              : colors.a1,
           backgroundColor: pressed && !choice
               ? colors.ink
               : colors.bg.withValues(alpha: 0),
           minimumSize: GTokens.touchTarget,
-          padding: const EdgeInsets.symmetric(
+          padding: const EdgeInsetsDirectional.symmetric(
             vertical: GTokens.space4,
             horizontal: GTokens.space12,
           ),

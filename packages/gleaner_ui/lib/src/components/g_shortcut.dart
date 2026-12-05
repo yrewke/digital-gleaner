@@ -27,10 +27,12 @@ class GShortcutHint extends StatelessWidget {
                 : Brightness.dark,
           )
         : GTokens.of(context);
-    return Text(
-      label,
-      textDirection: TextDirection.ltr,
-      style: TextStyle(color: colors.a2, fontSize: GTokens.space16),
+    return ExcludeSemantics(
+      child: Text(
+        label,
+        textDirection: TextDirection.ltr,
+        style: TextStyle(color: colors.a1, fontSize: GTokens.space16),
+      ),
     );
   }
 }

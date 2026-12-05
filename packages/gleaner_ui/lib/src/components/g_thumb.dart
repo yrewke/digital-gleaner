@@ -41,19 +41,23 @@ class GThumb extends StatelessWidget {
                 PositionedDirectional(
                   bottom: GTokens.space4,
                   end: GTokens.space4,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: colors.bg,
-                      borderRadius: const BorderRadius.all(GTokens.radius4),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: GTokens.space4,
+                  start: GTokens.space4,
+                  child: Align(
+                    alignment: AlignmentDirectional.bottomEnd,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: colors.bg,
+                        borderRadius: const BorderRadius.all(GTokens.radius4),
                       ),
-                      child: Text(
-                        GTokens.westernDigits(duration!),
-                        textDirection: TextDirection.ltr,
-                        style: Theme.of(context).textTheme.labelSmall,
+                      child: Padding(
+                        padding: const EdgeInsetsDirectional.symmetric(
+                          horizontal: GTokens.space4,
+                        ),
+                        child: Text(
+                          GTokens.westernDigits(duration!),
+                          textDirection: TextDirection.ltr,
+                          style: Theme.of(context).textTheme.labelSmall,
+                        ),
                       ),
                     ),
                   ),

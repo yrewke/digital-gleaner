@@ -32,7 +32,7 @@ class GSegmented extends StatelessWidget {
                       ? colors.ink
                       : colors.a1,
                   minimumSize: GTokens.touchTarget,
-                  padding: const EdgeInsets.symmetric(
+                  padding: const EdgeInsetsDirectional.symmetric(
                     vertical: GTokens.space6,
                     horizontal: GTokens.space4,
                   ),

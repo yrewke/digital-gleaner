@@ -8,12 +8,14 @@ class GStatusRow extends StatelessWidget {
     this.leading,
     required this.title,
     this.subtitle,
+    this.subtitleDirection,
     this.trailing,
   });
 
   final Widget? leading;
   final String title;
   final String? subtitle;
+  final TextDirection? subtitleDirection;
   final Widget? trailing;
 
   @override
@@ -25,7 +27,7 @@ class GStatusRow extends StatelessWidget {
         border: Border.all(color: colors.a3),
         borderRadius: const BorderRadius.all(GTokens.radius12),
       ),
-      padding: const EdgeInsets.symmetric(
+      padding: const EdgeInsetsDirectional.symmetric(
         vertical: GTokens.space10,
         horizontal: GTokens.space12,
       ),
@@ -41,6 +43,7 @@ class GStatusRow extends StatelessWidget {
                 if (subtitle != null)
                   Text(
                     GTokens.westernDigits(subtitle!),
+                    textDirection: subtitleDirection,
                     style: type.bodySmall?.copyWith(color: colors.a1),
                   ),
               ],

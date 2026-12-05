@@ -13,6 +13,20 @@ class GStrings {
 
   String t(String key) => (locale.languageCode == 'ar' ? ar : en)[key] ?? key;
 
+  static final _firstLetter = RegExp(r'\p{L}', unicode: true);
+  static final _rtlLetter = RegExp(
+    r'[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF\u{10800}-\u{10FFF}\u{1E800}-\u{1EEFF}]',
+    unicode: true,
+  );
+
+  static TextDirection contentDirection(BuildContext context, String text) {
+    final first = _firstLetter.stringMatch(text);
+    if (first == null) return Directionality.of(context);
+    return _rtlLetter.hasMatch(first) ? TextDirection.rtl : TextDirection.ltr;
+  }
+
+  static String isolateLtr(String text) => '\u2066$text\u2069';
+
   String formatNumber(num value) => value.toString();
 
   String groupedCount(int value) => value.toString().replaceAllMapped(
@@ -71,6 +85,8 @@ class GStrings {
   };
 
   static const ar = <String, String>{
+    'a11y.progress': 'التقدّم',
+    'a11y.sheet': 'لوحة',
     'shortcut.enter': '⏎',
     'shortcut.escape': 'ESC',
     'confirm.prompt': 'اكتب «{value}» للتأكيد.',
@@ -387,6 +403,8 @@ class GStrings {
   };
 
   static const en = <String, String>{
+    'a11y.progress': 'Progress',
+    'a11y.sheet': 'Sheet',
     'shortcut.enter': '⏎',
     'shortcut.escape': 'ESC',
     'confirm.prompt': 'Type “{value}” to confirm.',

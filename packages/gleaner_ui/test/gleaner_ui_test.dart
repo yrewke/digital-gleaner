@@ -147,6 +147,127 @@ void main() {
     expect(full.drop, isNull);
   });
 
+  testWidgets('basket loop stops and clears its falling grain', (tester) async {
+    const basket = PixelBasketLoop();
+    await tester.pumpWidget(_host(basket));
+    await tester.pump(const Duration(milliseconds: 340));
+    expect(tester.widget<PixelBasket>(find.byType(PixelBasket)).drop, 2);
+
+    await tester.pumpWidget(_host(basket, reducedMotion: true));
+    await tester.pump(const Duration(seconds: 2));
+    final still = tester.widget<PixelBasket>(find.byType(PixelBasket));
+    expect(still.level, 0);
+    expect(still.drop, isNull);
+  });
+
+  testWidgets('basket progress exposes its value and stays still', (
+    tester,
+  ) async {
+    const basket = PixelBasketProgress(fraction: .7);
+    await tester.pumpWidget(
+      _host(basket, direction: TextDirection.rtl, reducedMotion: true),
+    );
+    final node = tester.getSemantics(find.byWidget(basket));
+    expect(node.label, const GStrings(Locale('ar')).t('a11y.progress'));
+    expect(node.value, '70%');
+    await tester.pump(const Duration(seconds: 2));
+    final still = tester.widget<PixelBasket>(find.byType(PixelBasket));
+    expect(still.level, 2);
+    expect(still.drop, isNull);
+  });
+
+  testWidgets('running stages stop scheduling stripe frames', (tester) async {
+    const stages = GStages(stages: [GStage.on, GStage.run, GStage.off]);
+    await tester.pumpWidget(_host(stages));
+    expect(tester.binding.transientCallbackCount, greaterThan(0));
+    await tester.pumpWidget(_host(stages, reducedMotion: true));
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(tester.binding.transientCallbackCount, 0);
+  });
+
+  testWidgets('reduced motion keeps the selected cursor visible', (
+    tester,
+  ) async {
+    const cursor = GSelectionCursor();
+    final block = find.descendant(
+      of: find.byWidget(cursor),
+      matching: find.byType(ColoredBox),
+    );
+    await tester.pumpWidget(_host(cursor));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(block, findsNothing);
+    await tester.pumpWidget(_host(cursor, reducedMotion: true));
+    await tester.pump(const Duration(seconds: 1));
+    expect(block, findsOneWidget);
+  });
+
+  testWidgets('reduced motion shows the complete typewriter text at once', (
+    tester,
+  ) async {
+    const title = 'Digital Gleaner (الحاصد الرقمي)';
+    await tester.pumpWidget(
+      _host(
+        const GTypewriter(title),
+        reducedMotion: true,
+        direction: TextDirection.rtl,
+      ),
+    );
+    expect(find.byType(TweenAnimationBuilder<double>), findsNothing);
+    expect(
+      tester.widget<Text>(find.text(title)).textDirection,
+      TextDirection.ltr,
+    );
+  });
+
+  testWidgets('reduced motion presents the final banner count immediately', (
+    tester,
+  ) async {
+    const strings = GStrings(Locale('en'));
+    await tester.pumpWidget(
+      _host(
+        GAchievementBanner(
+          title: strings.t('achievement.reap'),
+          label: strings.t('cmts'),
+          count: 78,
+        ),
+        reducedMotion: true,
+      ),
+    );
+    expect(find.text('78'), findsOneWidget);
+    expect(find.byType(TweenAnimationBuilder<double>), findsNothing);
+  });
+
+  testWidgets('reduced motion moves the toggle directly to its new state', (
+    tester,
+  ) async {
+    const strings = GStrings(Locale('ar'));
+    var value = false;
+    await tester.pumpWidget(
+      _host(
+        StatefulBuilder(
+          builder: (context, setState) => GToggle(
+            value: value,
+            label: strings.t('chap'),
+            onChanged: (next) => setState(() => value = next),
+          ),
+        ),
+        direction: TextDirection.rtl,
+        reducedMotion: true,
+      ),
+    );
+    final toggle = find.byType(GToggle);
+    await tester.tap(toggle);
+    await tester.pump();
+    final knob = find.descendant(
+      of: toggle,
+      matching: find.byType(PositionedDirectional),
+    );
+    expect(
+      tester.widget<PositionedDirectional>(knob).start,
+      GTokens.toggleTravel,
+    );
+  });
+
   for (final brightness in Brightness.values) {
     for (final direction in TextDirection.values) {
       testWidgets(

@@ -54,6 +54,9 @@ class GleanerTheme {
       dividerColor: colors.a3,
       focusColor: colors.a3,
       hoverColor: colors.a4,
+      inputDecorationTheme: InputDecorationThemeData(
+        constraints: BoxConstraints(minHeight: GTokens.touchTarget.height),
+      ),
       splashFactory: NoSplash.splashFactory,
       textSelectionTheme: TextSelectionThemeData(
         cursorColor: colors.ink,
