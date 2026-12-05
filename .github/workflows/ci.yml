@@ -70,12 +70,12 @@ jobs:
           flutter pub get
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           dart run tool/fetch_windows_bins.dart ../../app/windows/engine
-      - name: Build Windows debug app
+      - name: Build Windows release app
         working-directory: app
-        run: flutter build windows --debug
+        run: flutter build windows --release
       - name: Verify bundled Windows engine binaries
         shell: pwsh
-        working-directory: app/build/windows/x64/runner/Debug
+        working-directory: app/build/windows/x64/runner/Release
         run: |
           foreach ($file in 'engine/yt-dlp.exe', 'engine/deno.exe', 'engine/deno-LICENSE.txt', 'engine/qjs.exe') {
             if (-not (Test-Path -LiteralPath $file -PathType Leaf)) {
@@ -85,8 +85,58 @@ jobs:
           if (-not (Test-Path -LiteralPath 'engine/_internal' -PathType Container)) {
             throw 'Missing bundled engine directory: engine/_internal'
           }
+      - name: Pack Windows release zip
+        id: windows-package
+        shell: pwsh
+        run: |
+          $pubspec = Get-Content -LiteralPath app/pubspec.yaml -Raw
+          if ($pubspec -notmatch '(?m)^version:[ \t]*[''"]?(?<version>\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)(?:\+[0-9A-Za-z.-]+)?[''"]?[ \t]*(?:#[^\r\n]*)?\r?$') {
+            throw 'Missing or invalid version in app/pubspec.yaml'
+          }
+          $archive = "$env:RUNNER_TEMP/digital-gleaner-$($Matches.version)-windows-x64.zip"
+          $package = New-Item -ItemType Directory -Path "$env:RUNNER_TEMP/digital-gleaner-package"
+          $licenses = New-Item -ItemType Directory -Path "$($package.FullName)/licenses"
+          Copy-Item -LiteralPath packages/gleaner_engine/licenses -Destination "$($licenses.FullName)/engine" -Recurse -Force
+          Copy-Item -LiteralPath packages/gleaner_ui/assets/fonts/licenses -Destination "$($licenses.FullName)/fonts" -Recurse -Force
+          & "$env:SystemRoot/System32/tar.exe" -a -cf $archive -C app/build/windows/x64/runner Release `
+            -C $env:GITHUB_WORKSPACE LICENSE NOTICE -C $package.FullName licenses
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Add-Content -LiteralPath $env:GITHUB_OUTPUT -Value "archive=$archive" -Encoding utf8
+      - name: List and verify Windows release zip
+        shell: pwsh
+        env:
+          WINDOWS_ARCHIVE: ${{ steps.windows-package.outputs.archive }}
+        run: |
+          $entries = @(& "$env:SystemRoot/System32/tar.exe" -tf $env:WINDOWS_ARCHIVE)
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $entries | Write-Output
+          $required = @(
+            'Release/digital_gleaner.exe', 'Release/flutter_windows.dll',
+            'Release/data/app.so', 'Release/data/icudtl.dat',
+            'Release/engine/yt-dlp.exe', 'Release/engine/deno.exe',
+            'Release/engine/deno-LICENSE.txt', 'Release/engine/qjs.exe',
+            'LICENSE', 'NOTICE'
+          )
+          foreach ($source in @(
+            @{ Path = 'app/build/windows/x64/runner/Release'; Prefix = 'Release' },
+            @{ Path = 'packages/gleaner_engine/licenses'; Prefix = 'licenses/engine' },
+            @{ Path = 'packages/gleaner_ui/assets/fonts/licenses'; Prefix = 'licenses/fonts' }
+          )) {
+            $root = (Resolve-Path -LiteralPath $source.Path).Path
+            $required += Get-ChildItem -LiteralPath $root -Recurse -File -Force | ForEach-Object {
+              $relative = $_.FullName.Substring($root.Length + 1).Replace('\', '/')
+              "$($source.Prefix)/$relative"
+            }
+          }
+          foreach ($file in $required) {
+            if ($file -cnotin $entries) { throw "Missing zip entry: $file" }
+          }
+          $internalFiles = $entries | Where-Object {
+            $_.StartsWith('Release/engine/_internal/') -and -not $_.EndsWith('/')
+          }
+          if (-not $internalFiles) { throw 'Missing files under Release/engine/_internal/' }
       - uses: actions/upload-artifact@v7
         with:
-          name: digital-gleaner-windows-debug
-          path: app/build/windows/x64/runner/Debug/
+          name: digital-gleaner-windows-x64
+          path: ${{ steps.windows-package.outputs.archive }}
           if-no-files-found: error
