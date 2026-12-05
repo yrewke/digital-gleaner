@@ -27,6 +27,9 @@ class ExportSheet extends StatefulWidget {
         context: context,
         isScrollControlled: true,
         useSafeArea: true,
+        sheetAnimationStyle: MediaQuery.disableAnimationsOf(context)
+            ? AnimationStyle.noAnimation
+            : null,
         backgroundColor: Colors.transparent,
         barrierColor: GTokens.of(context).bg.withValues(alpha: .55),
         builder: (_) => ExportSheet(pack: pack),
@@ -135,7 +138,7 @@ class _ExportSheetState extends State<ExportSheet> {
               foregroundColor: selected ? colors.ink : colors.a1,
               disabledForegroundColor: selected ? colors.ink : colors.a1,
               minimumSize: GTokens.touchTarget,
-              padding: const EdgeInsets.all(GTokens.space12),
+              padding: const EdgeInsetsDirectional.all(GTokens.space12),
               shape: const GSteppedBorder(),
             ),
             child: Column(
@@ -195,6 +198,7 @@ class _ExportSheetState extends State<ExportSheet> {
         top: false,
         child: SingleChildScrollView(
           child: GSheet(
+            label: strings.t('expT'),
             children: [
               Semantics(
                 header: true,

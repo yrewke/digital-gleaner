@@ -24,6 +24,9 @@ class CommentPresetSheet extends StatefulWidget {
     isScrollControlled: true,
     useSafeArea: true,
     backgroundColor: Colors.transparent,
+    sheetAnimationStyle: MediaQuery.disableAnimationsOf(context)
+        ? AnimationStyle.noAnimation
+        : null,
     builder: (_) => CommentPresetSheet(settings: settings),
   );
 
@@ -79,13 +82,14 @@ class _CommentPresetSheetState extends State<CommentPresetSheet> {
       onEnter: _custom ? _applyCustom : null,
       onEscape: () => Navigator.of(context).maybePop(),
       child: Padding(
-        padding: EdgeInsets.only(
+        padding: EdgeInsetsDirectional.only(
           bottom: MediaQuery.viewInsetsOf(context).bottom,
         ),
         child: SafeArea(
           top: false,
           child: SingleChildScrollView(
             child: GSheet(
+              label: strings.t('cpT'),
               children: [
                 Text(
                   strings.t('cpT'),

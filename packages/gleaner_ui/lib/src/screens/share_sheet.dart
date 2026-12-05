@@ -38,6 +38,7 @@ class _ShareSheetState extends State<ShareSheet> {
         top: false,
         child: SingleChildScrollView(
           child: GSheet(
+            label: strings.t('s1'),
             children: [
               GButton(
                 label: strings.t('cancel'),
@@ -101,8 +102,7 @@ class _ShareSheetState extends State<ShareSheet> {
         children: [
           Text(
             page.title.isEmpty ? strings.t('col') : page.title,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+            textDirection: GStrings.contentDirection(context, page.title),
           ),
           GButton(
             label: strings.t('openCollection'),

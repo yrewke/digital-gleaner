@@ -45,6 +45,9 @@ class _AboutScreenState extends State<AboutScreen> {
   Future<void> _showLicence(String name, Future<String> text) =>
       showDialog<void>(
         context: context,
+        animationStyle: MediaQuery.disableAnimationsOf(context)
+            ? AnimationStyle.noAnimation
+            : null,
         builder: (dialog) {
           final strings = GStrings.of(dialog);
           return AlertDialog(
@@ -143,7 +146,9 @@ class _AboutScreenState extends State<AboutScreen> {
             title: strings.t('about'),
             children: [
               Padding(
-                padding: const EdgeInsets.symmetric(vertical: GTokens.space12),
+                padding: const EdgeInsetsDirectional.symmetric(
+                  vertical: GTokens.space12,
+                ),
                 child: Row(
                   spacing: GTokens.space14,
                   children: [
@@ -192,7 +197,10 @@ class _AboutScreenState extends State<AboutScreen> {
                 ),
               ),
               if (sourceUrl.isNotEmpty)
-                GOptionRow(label: strings.t('about.source'), hint: sourceUrl),
+                GOptionRow(
+                  label: strings.t('about.source'),
+                  hint: GStrings.isolateLtr(sourceUrl),
+                ),
               const SizedBox(height: GTokens.space12),
               GSectionLabel(strings.t('lic')),
               for (final entry in services.licenseTexts.entries)
@@ -232,7 +240,9 @@ class _AboutScreenState extends State<AboutScreen> {
               const SizedBox(height: GTokens.space12),
               GSectionLabel(strings.t('about.diagnostics')),
               Padding(
-                padding: const EdgeInsets.symmetric(vertical: GTokens.space8),
+                padding: const EdgeInsetsDirectional.symmetric(
+                  vertical: GTokens.space8,
+                ),
                 child: SelectableText(diagnostics),
               ),
               GButton(

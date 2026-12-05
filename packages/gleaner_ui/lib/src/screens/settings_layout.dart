@@ -33,7 +33,7 @@ class SettingsLayout extends StatelessWidget {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 640),
             child: Padding(
-              padding: const EdgeInsets.all(GTokens.space16),
+              padding: const EdgeInsetsDirectional.all(GTokens.space16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 spacing: GTokens.space12,

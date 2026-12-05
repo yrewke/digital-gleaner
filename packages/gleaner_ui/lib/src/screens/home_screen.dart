@@ -131,7 +131,9 @@ class _HomeScreenState extends State<HomeScreen> {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 640),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: GTokens.space16),
+              padding: const EdgeInsetsDirectional.symmetric(
+                horizontal: GTokens.space16,
+              ),
               child: Column(
                 children: [
                   Row(
@@ -172,7 +174,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             queue.counts[QueueStatus.running]! +
                             queue.counts[QueueStatus.paused]!;
                         return ListView(
-                          padding: const EdgeInsets.symmetric(
+                          padding: const EdgeInsetsDirectional.symmetric(
                             vertical: GTokens.space12,
                           ),
                           children: [
@@ -180,7 +182,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                 _clipboardUrl == null &&
                                 services.history.entries.isEmpty)
                               Padding(
-                                padding: const EdgeInsets.only(
+                                padding: const EdgeInsetsDirectional.only(
                                   bottom: GTokens.space12,
                                 ),
                                 child: GTypewriter(
@@ -234,6 +236,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                 leading: const GIcon('clipboard'),
                                 title: strings.t('clip'),
                                 subtitle: url,
+                                subtitleDirection: TextDirection.ltr,
                                 trailing: GButton(
                                   label: strings.t('paste'),
                                   onPressed: _probing
@@ -269,7 +272,7 @@ class _HomeScreenState extends State<HomeScreen> {
                               GSectionLabel(strings.t('recent')),
                               for (final entry in services.history.entries)
                                 Padding(
-                                  padding: const EdgeInsets.only(
+                                  padding: const EdgeInsetsDirectional.only(
                                     top: GTokens.space8,
                                   ),
                                   child: InkWell(

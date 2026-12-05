@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gleaner_core/gleaner_core.dart';
 import 'package:gleaner_core/testing.dart';
 import 'package:gleaner_ui/gleaner_ui.dart';
+import 'package:gleaner_ui/src/screens/collection_date_sheet.dart';
 
 const _videoUrl = 'https://www.youtube.com/watch?v=gleaner0001';
 const _collectionUrl = 'https://www.youtube.com/@gleaner-example';
@@ -146,9 +147,11 @@ Future<GleanerServices> _mount(
   DateTime Function()? now,
   Future<void> Function(Duration)? wait,
   ExportSink? exportSink,
+  ThemeChoice theme = ThemeChoice.dark,
+  Size viewport = const Size(360, 760),
 }) async {
   tester.view.devicePixelRatio = 1;
-  tester.view.physicalSize = const Size(360, 760);
+  tester.view.physicalSize = viewport;
   addTearDown(tester.view.resetDevicePixelRatio);
   addTearDown(tester.view.resetPhysicalSize);
   final store = MemoryStore();
@@ -165,7 +168,7 @@ Future<GleanerServices> _mount(
       child: GleanerScope(
         services: services,
         child: MaterialApp(
-          theme: GleanerTheme.build(theme: ThemeChoice.dark),
+          theme: GleanerTheme.build(theme: theme),
           locale: strings.locale,
           supportedLocales: const [Locale('ar'), Locale('en')],
           localizationsDelegates: GlobalMaterialLocalizations.delegates,
@@ -181,7 +184,10 @@ Future<GleanerServices> _mount(
     Directionality.of(context),
     strings.locale.languageCode == 'ar' ? TextDirection.rtl : TextDirection.ltr,
   );
-  expect(Theme.of(context).brightness, Brightness.dark);
+  expect(
+    Theme.of(context).brightness,
+    theme == ThemeChoice.dark ? Brightness.dark : Brightness.light,
+  );
   expect(tester.takeException(), isNull);
   return services;
 }
@@ -197,6 +203,173 @@ Future<Object> _pendingExports(WidgetTester tester) {
 }
 
 void main() {
+  final surfaces = <String, FutureOr<Widget> Function(FakeGleanerEngine)>{
+    'home': (_) => const HomeScreen(),
+    'video': (_) => VideoScreen(video: sampleReap().video),
+    'collection': (engine) async => CollectionScreen(
+      page: (await engine.probe(_collectionUrl) as CollectionProbe).page,
+    ),
+    'queue': (_) => const QueueScreen(),
+    'result': (_) => ResultScreen(reaps: [sampleReap()], appVersion: '1'),
+    'settings': (_) => const SettingsScreen(),
+    'about': (_) => const AboutScreen(appVersion: '1'),
+    'advanced': (_) => const AdvancedScreen(platform: 'youtube'),
+    'share': (_) => const ShareSheet(url: _videoUrl),
+    'export': (_) => ExportSheet(pack: samplePack()),
+    'comment presets': (_) => const CommentPresetSheet(
+      settings: ReapSettings(
+        preset: CommentPreset.custom,
+        customLimits: CommentLimits(),
+      ),
+    ),
+    'collection date': (_) => const CollectionDateSheet(date: null),
+    'gallery': (_) => const Scaffold(body: BrandGallery()),
+  };
+  for (final locale in [const Locale('ar'), const Locale('en')]) {
+    for (final theme in ThemeChoice.values) {
+      for (final MapEntry(key: name, value: build) in surfaces.entries) {
+        testWidgets(
+          'accessibility $name ${locale.languageCode}/${theme.name}',
+          (tester) async {
+            tester.platformDispatcher.accessibilityFeaturesTestValue =
+                const FakeAccessibilityFeatures(disableAnimations: true);
+            addTearDown(
+              tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+            );
+            final engine = _OptionsEngine();
+            final home = await build(engine);
+            final strings = GStrings(locale);
+            Future<void> mount() async {
+              await _mount(
+                tester,
+                strings,
+                engine: engine,
+                home: home,
+                theme: theme,
+                viewport: const Size(360, 640),
+              );
+            }
+
+            if (home is ExportSheet) {
+              await tester.runAsync(() async {
+                await mount();
+                await _pendingExports(tester);
+              });
+              await tester.pumpAndSettle();
+            } else {
+              await mount();
+            }
+            if (home is QueueScreen) {
+              final services = GleanerScope.of(
+                tester.element(find.byWidget(home)),
+              );
+              await services.queue.pause();
+              await services.queue.add(
+                sampleReap().video,
+                const ReapSettings(),
+              );
+              await tester.pumpAndSettle();
+            }
+            addTearDown(
+              tester.platformDispatcher.clearTextScaleFactorTestValue,
+            );
+            for (final scale in [1.5, 2.0]) {
+              tester.platformDispatcher.textScaleFactorTestValue = scale;
+              await tester.pumpAndSettle();
+              final context = tester.element(find.byWidget(home));
+              expect(MediaQuery.textScalerOf(context).scale(10), 10 * scale);
+              expect(tester.takeException(), isNull);
+            }
+            Future<void> check() async {
+              expect(tester.takeException(), isNull);
+              await expectLater(
+                tester,
+                meetsGuideline(androidTapTargetGuideline),
+              );
+              await expectLater(
+                tester,
+                meetsGuideline(labeledTapTargetGuideline),
+              );
+              await expectLater(tester, meetsGuideline(textContrastGuideline));
+            }
+
+            await check();
+            if (home is CollectionScreen || home is QueueScreen) {
+              final title = find.text(sampleReap().video.title);
+              await tester.scrollUntilVisible(
+                title,
+                120,
+                scrollable: find.byType(Scrollable).first,
+              );
+              await tester.pumpAndSettle();
+              await check();
+            }
+            if (home is ResultScreen) {
+              for (final key in ['trans', 'cmts', 'chap']) {
+                final tab = find.widgetWithText(TextButton, strings.t(key));
+                await tester.ensureVisible(tab.first);
+                await tester.tap(tab.first);
+                await tester.pumpAndSettle();
+                await check();
+              }
+            }
+          },
+        );
+      }
+    }
+  }
+
+  testWidgets('accessibility keeps URLs left-to-right on Arabic Home', (
+    tester,
+  ) async {
+    const url = 'https://www.youtube.com/watch?v=gleaner0001&list=sample_01';
+    const strings = GStrings(Locale('ar'));
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      return call.method == 'Clipboard.getData' ? {'text': url} : null;
+    });
+    addTearDown(
+      () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+    );
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await _mount(tester, strings, engine: FakeGleanerEngine());
+    expect(
+      tester.widget<Text>(find.text(url)).textDirection,
+      TextDirection.ltr,
+    );
+    final input = find.byType(TextField);
+    await tester.enterText(input, url);
+    await tester.pump();
+    expect(tester.widget<TextField>(input).textDirection, TextDirection.ltr);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('accessibility narrow date sheet accepts a typed date', (
+    tester,
+  ) async {
+    const strings = GStrings(Locale('en'));
+    const date = '12/03/2025';
+    final engine = _CollectionEngine();
+    final probe = await engine.probe(_collectionUrl) as CollectionProbe;
+    await _mount(
+      tester,
+      strings,
+      engine: engine,
+      home: CollectionScreen(page: probe.page),
+      viewport: const Size(320, 640),
+    );
+    await tester.tap(find.text(strings.t('sinceDate')));
+    await tester.pumpAndSettle();
+    expect(find.byType(InputDatePickerFormField), findsOneWidget);
+    await tester.enterText(find.byType(TextFormField), date);
+    final apply = find.text(strings.t('apply'));
+    await tester.ensureVisible(apply);
+    await tester.tap(apply);
+    await tester.pumpAndSettle();
+    expect(engine.requests.last.since, DateTime.utc(2025, 12, 3));
+    expect(tester.takeException(), isNull);
+  });
+
   for (final locale in [const Locale('ar'), const Locale('en')]) {
     final strings = GStrings(locale);
     group(locale.languageCode, () {

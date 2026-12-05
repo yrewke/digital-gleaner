@@ -47,7 +47,7 @@ class VideoScreen extends StatelessWidget {
                 ),
                 Expanded(
                   child: ListView(
-                    padding: const EdgeInsets.all(GTokens.space16),
+                    padding: const EdgeInsetsDirectional.all(GTokens.space16),
                     children: [VideoReapPanel(video: video)],
                   ),
                 ),
@@ -99,8 +99,7 @@ class VideoPreview extends StatelessWidget {
         else
           Text(
             GTokens.westernDigits(video.title),
-            maxLines: compact ? 3 : null,
-            overflow: compact ? TextOverflow.ellipsis : null,
+            textDirection: GStrings.contentDirection(context, video.title),
             style: type.titleLarge,
           ),
         if (video.channel != null || video.viewCount != null)
@@ -339,7 +338,7 @@ class _VideoReapPanelState extends State<VideoReapPanel> {
           ],
         ),
         GStages(stages: states.values.toList()),
-        GBar(fraction: fraction),
+        ExcludeSemantics(child: GBar(fraction: fraction)),
         if (item.status == QueueStatus.waiting ||
             item.status == QueueStatus.running)
           Text(

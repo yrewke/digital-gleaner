@@ -78,11 +78,14 @@ class _AdvancedScreenState extends State<AdvancedScreen> {
     final strings = GStrings.of(context);
     final allowed = await showDialog<bool>(
       context: context,
+      animationStyle: MediaQuery.disableAnimationsOf(context)
+          ? AnimationStyle.noAnimation
+          : null,
       builder: (dialog) => Dialog(
         backgroundColor: GTokens.of(dialog).bg,
         constraints: const BoxConstraints(maxWidth: 420),
         child: Padding(
-          padding: const EdgeInsets.all(GTokens.space20),
+          padding: const EdgeInsetsDirectional.all(GTokens.space20),
           child: GTypeConfirm(
             header: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -93,7 +96,12 @@ class _AdvancedScreenState extends State<AdvancedScreen> {
                   _label(strings, spec),
                   style: Theme.of(dialog).textTheme.titleLarge,
                 ),
-                Text(strings.withValue('advanced.privacy', host)),
+                Text(
+                  strings.withValue(
+                    'advanced.privacy',
+                    GStrings.isolateLtr(host),
+                  ),
+                ),
               ],
             ),
             word: strings.t('advanced.confirmWord'),
@@ -126,6 +134,9 @@ class _AdvancedScreenState extends State<AdvancedScreen> {
     final current = _values[spec.id]! as String;
     final value = await showDialog<String>(
       context: context,
+      animationStyle: MediaQuery.disableAnimationsOf(context)
+          ? AnimationStyle.noAnimation
+          : null,
       builder: (dialog) => SimpleDialog(
         title: Text(_label(strings, spec)),
         children: [
@@ -133,7 +144,7 @@ class _AdvancedScreenState extends State<AdvancedScreen> {
             InkWell(
               onTap: () => Navigator.pop(dialog, tag),
               child: Padding(
-                padding: const EdgeInsets.symmetric(
+                padding: const EdgeInsetsDirectional.symmetric(
                   horizontal: GTokens.space16,
                 ),
                 child: GOptionRow(
@@ -187,9 +198,12 @@ class _AdvancedScreenState extends State<AdvancedScreen> {
       if (spec.type == OptionType.language) _language(strings, value as String),
       if (spec.hintKey case final key?) strings.t(key),
       if (spec.platforms case final platforms?)
-        strings.withValue('advanced.platforms', platforms.join(', ')),
+        strings.withValue(
+          'advanced.platforms',
+          GStrings.isolateLtr(platforms.join(', ')),
+        ),
       if (spec.sendsDataTo case final host?)
-        strings.withValue('advanced.privacy', host),
+        strings.withValue('advanced.privacy', GStrings.isolateLtr(host)),
       if (spec.min case final min?) strings.withValue('advanced.min', min),
       if (spec.max case final max?) strings.withValue('advanced.max', max),
     ].join('\n');
@@ -232,7 +246,9 @@ class _AdvancedScreenState extends State<AdvancedScreen> {
           ),
       if (_fields[spec.id] case final controller?)
         Padding(
-          padding: const EdgeInsets.symmetric(vertical: GTokens.space8),
+          padding: const EdgeInsetsDirectional.symmetric(
+            vertical: GTokens.space8,
+          ),
           child: GInputField(
             key: ValueKey(spec.id),
             label: label,

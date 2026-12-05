@@ -72,7 +72,7 @@ class _QueueScreenState extends State<QueueScreen> {
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 640),
               child: Padding(
-                padding: const EdgeInsets.all(GTokens.space16),
+                padding: const EdgeInsetsDirectional.all(GTokens.space16),
                 child: StreamBuilder<QueueSnapshot>(
                   stream: queue.changes,
                   builder: (context, snapshot) {
@@ -100,6 +100,62 @@ class _QueueScreenState extends State<QueueScreen> {
                     final error =
                         _error ??
                         (snapshot.hasError ? ErrorCode.unknown : null);
+                    final header = Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      spacing: GTokens.space10,
+                      children: [
+                        Row(
+                          spacing: GTokens.space8,
+                          children: [
+                            GIconButton(
+                              icon: 'chevron-left',
+                              tooltip: strings.t('back'),
+                              shortcut: strings.t('shortcut.escape'),
+                              onPressed: () => Navigator.of(context).maybePop(),
+                            ),
+                            Expanded(
+                              child: Text(
+                                strings.t('fq'),
+                                style: Theme.of(context).textTheme.titleLarge,
+                              ),
+                            ),
+                            GIconButton(
+                              icon: state.isPaused ? 'play' : 'pause',
+                              tooltip: strings.t(
+                                state.isPaused ? 'resumeQueue' : 'pauseQueue',
+                              ),
+                              onPressed: _busy
+                                  ? null
+                                  : () => _act(
+                                      state.isPaused
+                                          ? queue.resume
+                                          : queue.pause,
+                                    ),
+                            ),
+                          ],
+                        ),
+                        GStatusRow(
+                          leading: showLoop
+                              ? const PixelBasketLoop()
+                              : PixelBasket(level: done > 0 ? 3 : 0),
+                          title:
+                              '${strings.formatNumber(done)}/${strings.formatNumber(count)}'
+                              ' · ${strings.t(state.isPaused ? 'queuePaused' : 'fqRun')}',
+                          subtitle:
+                              '${strings.formatNumber(pending)} ${strings.t('fqN')}',
+                        ),
+                        Text(
+                          strings.t('queue.keepOpen'),
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(color: GTokens.of(context).a1),
+                        ),
+                        if (error != null)
+                          Semantics(
+                            liveRegion: true,
+                            child: Text(strings.error(error)),
+                          ),
+                      ],
+                    );
                     return GActionShortcuts(
                       onEnter: reaps.length > 1 ? openResults : null,
                       onEscape: () => Navigator.of(context).maybePop(),
@@ -107,64 +163,16 @@ class _QueueScreenState extends State<QueueScreen> {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         spacing: GTokens.space10,
                         children: [
-                          Row(
-                            spacing: GTokens.space8,
-                            children: [
-                              GIconButton(
-                                icon: 'chevron-left',
-                                tooltip: strings.t('back'),
-                                shortcut: strings.t('shortcut.escape'),
-                                onPressed: () =>
-                                    Navigator.of(context).maybePop(),
-                              ),
-                              Expanded(
-                                child: Text(
-                                  strings.t('fq'),
-                                  style: Theme.of(context).textTheme.titleLarge,
-                                ),
-                              ),
-                              GIconButton(
-                                icon: state.isPaused ? 'play' : 'pause',
-                                tooltip: strings.t(
-                                  state.isPaused ? 'resumeQueue' : 'pauseQueue',
-                                ),
-                                onPressed: _busy
-                                    ? null
-                                    : () => _act(
-                                        state.isPaused
-                                            ? queue.resume
-                                            : queue.pause,
-                                      ),
-                              ),
-                            ],
-                          ),
-                          GStatusRow(
-                            leading: showLoop
-                                ? const PixelBasketLoop()
-                                : PixelBasket(level: done > 0 ? 3 : 0),
-                            title:
-                                '${strings.formatNumber(done)}/${strings.formatNumber(count)}'
-                                ' · ${strings.t(state.isPaused ? 'queuePaused' : 'fqRun')}',
-                            subtitle:
-                                '${strings.formatNumber(pending)} ${strings.t('fqN')}',
-                          ),
-                          Text(
-                            strings.t('queue.keepOpen'),
-                            style: Theme.of(context).textTheme.bodySmall
-                                ?.copyWith(color: GTokens.of(context).a1),
-                          ),
-                          if (error != null)
-                            Semantics(
-                              liveRegion: true,
-                              child: Text(strings.error(error)),
-                            ),
                           Expanded(
-                            child: count == 0
-                                ? Align(
-                                    alignment: AlignmentDirectional.topStart,
+                            child: CustomScrollView(
+                              slivers: [
+                                SliverToBoxAdapter(child: header),
+                                if (count == 0)
+                                  SliverToBoxAdapter(
                                     child: Text(strings.t('emptyQueue')),
                                   )
-                                : ListView.builder(
+                                else
+                                  SliverList.builder(
                                     itemCount: count,
                                     itemBuilder: (context, index) {
                                       final item = state.items[index];
@@ -188,6 +196,8 @@ class _QueueScreenState extends State<QueueScreen> {
                                       );
                                     },
                                   ),
+                              ],
+                            ),
                           ),
                           if (reaps.length > 1)
                             GButton(
@@ -283,7 +293,9 @@ class _QueueRow extends StatelessWidget {
                 Navigator.of(context)
                     .pushNamed<void>('/result', arguments: result),
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: GTokens.space8),
+        padding: const EdgeInsetsDirectional.symmetric(
+          vertical: GTokens.space8,
+        ),
         child: Row(
           spacing: GTokens.space12,
           children: [
@@ -304,8 +316,10 @@ class _QueueRow extends StatelessWidget {
                 children: [
                   Text(
                     GTokens.westernDigits(video.title),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
+                    textDirection: GStrings.contentDirection(
+                      context,
+                      video.title,
+                    ),
                   ),
                   Row(
                     spacing: GTokens.space4,

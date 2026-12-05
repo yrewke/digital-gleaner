@@ -211,17 +211,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
             GSectionLabel(strings.t('dStore')),
             FutureBuilder<String>(
               future: _defaultFolder,
-              builder: (context, snapshot) => InkWell(
-                onTap: picker == null ? null : () => _pickFolder(picker),
-                child: GOptionRow(
-                  label: strings.t('folder'),
-                  hint:
-                      config.saveFolder ??
-                      snapshot.data ??
-                      strings.t('settings.unknown'),
-                  trailing: const GIcon('folder', size: 16),
-                ),
-              ),
+              builder: (context, snapshot) {
+                final path = config.saveFolder ?? snapshot.data;
+                return InkWell(
+                  onTap: picker == null ? null : () => _pickFolder(picker),
+                  child: GOptionRow(
+                    label: strings.t('folder'),
+                    hint: path == null
+                        ? strings.t('settings.unknown')
+                        : GStrings.isolateLtr(path),
+                    trailing: const GIcon('folder', size: 16),
+                  ),
+                );
+              },
             ),
             const SizedBox(height: GTokens.space12),
             GSectionLabel(strings.t('upd')),

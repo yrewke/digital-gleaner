@@ -75,7 +75,7 @@ class _ResultScreenState extends State<ResultScreen> {
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 640),
               child: Padding(
-                padding: const EdgeInsets.all(GTokens.space16),
+                padding: const EdgeInsetsDirectional.all(GTokens.space16),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   spacing: GTokens.space14,
@@ -90,24 +90,34 @@ class _ResultScreenState extends State<ResultScreen> {
                           onPressed: () => Navigator.of(context).maybePop(),
                         ),
                         Expanded(
-                          child: Semantics(
-                            header: true,
-                            child: widget.fresh
-                                ? GTypewriter(
-                                    video.title,
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .titleLarge,
-                                    maxLines: 2,
-                                  )
-                                : Text(
-                                    GTokens.westernDigits(video.title),
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .titleLarge,
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
+                          child: ConstrainedBox(
+                            constraints: BoxConstraints(
+                              maxHeight: MediaQuery.sizeOf(context).height / 4,
+                            ),
+                            child: SingleChildScrollView(
+                              primary: false,
+                              child: Semantics(
+                                header: true,
+                                child: widget.fresh
+                                    ? GTypewriter(
+                                        video.title,
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .titleLarge,
+                                      )
+                                    : Text(
+                                        GTokens.westernDigits(video.title),
+                                        textDirection:
+                                            GStrings.contentDirection(
+                                              context,
+                                              video.title,
+                                            ),
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .titleLarge,
+                                      ),
+                              ),
+                            ),
                           ),
                         ),
                       ],
@@ -163,7 +173,7 @@ class _ResultScreenState extends State<ResultScreen> {
                           ),
                           if (widget.fresh && comments != null)
                             Align(
-                              alignment: Alignment.bottomCenter,
+                              alignment: AlignmentDirectional.bottomCenter,
                               child: GAchievementBanner(
                                 title: strings.t('achievement.reap'),
                                 label: strings.t('cmts'),
@@ -222,13 +232,19 @@ class _ResultScreenState extends State<ResultScreen> {
             ),
             if (video.channel case final channel?)
               Expanded(
-                child: Text(GTokens.westernDigits(channel), style: muted),
+                child: Text(
+                  GTokens.westernDigits(channel),
+                  textDirection: GStrings.contentDirection(context, channel),
+                  style: muted,
+                ),
               ),
           ],
         ),
         if (video.viewCount != null || video.likeCount != null)
           Padding(
-            padding: const EdgeInsets.symmetric(vertical: GTokens.space8),
+            padding: const EdgeInsetsDirectional.symmetric(
+              vertical: GTokens.space8,
+            ),
             child: Wrap(
               spacing: GTokens.space8,
               runSpacing: GTokens.space4,
@@ -248,7 +264,10 @@ class _ResultScreenState extends State<ResultScreen> {
         if (reap?.description case final description?
             when description.isNotEmpty) ...[
           GSectionLabel(strings.t('description')),
-          SelectableText(GTokens.westernDigits(description)),
+          SelectableText(
+            GTokens.westernDigits(description),
+            textDirection: GStrings.contentDirection(context, description),
+          ),
         ],
         if (reap != null && reap.chapters.isNotEmpty) ...[
           GSectionLabel(strings.t('chap')),
@@ -258,7 +277,7 @@ class _ResultScreenState extends State<ResultScreen> {
         if (reap != null)
           for (final warning in reap.warnings)
             Padding(
-              padding: const EdgeInsets.only(top: GTokens.space8),
+              padding: const EdgeInsetsDirectional.only(top: GTokens.space8),
               child: Text(strings.t('warn.${warning.code.name}'), style: muted),
             ),
         if (entry != null) ...[
@@ -346,26 +365,15 @@ class _TimedLine extends StatelessWidget {
   final Duration time;
   final String text;
 
-  static final _firstLetter = RegExp(r'\p{L}', unicode: true);
-  static final _rtlLetter = RegExp(
-    r'[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF\u{10800}-\u{10FFF}\u{1E800}-\u{1EEFF}]',
-    unicode: true,
-  );
-
   @override
   Widget build(BuildContext context) {
-    final first = _firstLetter.stringMatch(text);
-    final direction = first == null
-        ? Directionality.of(context)
-        : _rtlLetter.hasMatch(first)
-        ? TextDirection.rtl
-        : TextDirection.ltr;
+    final direction = GStrings.contentDirection(context, text);
     String pad(int number) => number.toString().padLeft(2, '0');
     final stamp =
         '${pad(time.inHours)}:${pad(time.inMinutes % 60)}:'
         '${pad(time.inSeconds % 60)}';
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: GTokens.space6),
+      padding: const EdgeInsetsDirectional.symmetric(vertical: GTokens.space6),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: GTokens.space10,
@@ -435,7 +443,7 @@ class _ResultComments extends StatelessWidget {
                   bottom: GTokens.space6,
                 ),
                 child: GCornerTicks(
-                  padding: const EdgeInsets.symmetric(
+                  padding: const EdgeInsetsDirectional.symmetric(
                     horizontal: GTokens.space6,
                     vertical: GTokens.space8,
                   ),
@@ -446,6 +454,10 @@ class _ResultComments extends StatelessWidget {
                         Text(metadata.join(' · '), style: muted),
                       Text(
                         GTokens.westernDigits(comment.text),
+                        textDirection: GStrings.contentDirection(
+                          context,
+                          comment.text,
+                        ),
                         style: type.labelMedium,
                       ),
                     ],
