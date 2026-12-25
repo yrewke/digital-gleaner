@@ -78,6 +78,7 @@ final class YtDlpEngine implements GleanerEngine {
     this.reader,
     this.readerUpdater,
     this.onDiagnostic,
+    this.checkPlaceholder = false,
     File? archive,
     DateTime Function()? clock,
   })  : registry = registry ?? optionRegistry,
@@ -89,6 +90,17 @@ final class YtDlpEngine implements GleanerEngine {
   /// TikTok videos. Null: yt-dlp reads them too.
   final YtDlpRunner? reader;
   final Updater? readerUpdater;
+
+  /// For a YouTube video that is private, removed or restricted, the JS-free call
+  /// succeeds with a made-up title and nothing else. True: ask again with JS,
+  /// which gives the real reason. The app does not set it yet (D-044).
+  final bool checkPlaceholder;
+
+  void _refusePlaceholder(Map<String, Object?> info) {
+    if (checkPlaceholder && info['title'] == 'youtube video #${info['id']}') {
+      throw const GleanerError(ErrorCode.unknown, detail: 'only a placeholder title from JS-free extraction');
+    }
+  }
 
   /// Real reasons behind a silent fallback or a warning, for diagnostics.
   final void Function(String detail)? onDiagnostic;
@@ -174,6 +186,7 @@ final class YtDlpEngine implements GleanerEngine {
     Map<String, Object?> j;
     try {
       j = await _json(probeArgs(config, trimmed, noJs: noJs));
+      if (noJs) _refusePlaceholder(j);
     } on GleanerError catch (e) {
       if (!noJs || !_canRetryWithJs(e)) rethrow;
       j = await _json(probeArgs(config, trimmed));
@@ -306,6 +319,8 @@ final class YtDlpEngine implements GleanerEngine {
         } on Object catch (e) {
           throw GleanerError(ErrorCode.unknown, detail: 'bad info JSON from yt-dlp: $e');
         }
+
+        if (noJs) _refusePlaceholder(info);
 
         final plan = planTracks(info, s, registry);
         // Retry with JS only when the no-JS info says text exists but it did

@@ -31,6 +31,7 @@ Code writing is done. Build and test now. The manager runs builds and tests, fin
 ```
 packages/gleaner_core/     pure Dart: models, VTT parser, comment tree, pack builder, JSON/MD/CSV exporters, foreground queue, option registry
 packages/gleaner_engine/   one Dart interface; adapters: android (platform channel to Python in its own process), desktop (yt-dlp binary and the reader's Python via Process); updater
+packages/gleaner_cli/      gleaner.exe: command line and MCP server, pure Dart, on gleaner_engine's desktop part
 packages/gleaner_ui/       brand kit (tokens, fonts, pixel basket, components) and all screens
 app/                       thin Flutter app shell: wiring, share intent, navigation
 design/                    HTML screen design (reference only)

@@ -7,6 +7,10 @@ import 'helpers.dart';
 ErrorCode code(String stderr, [int exit = 1]) => mapFailure(exit, stderr).code;
 
 void main() {
+  test('YouTube\'s second wording for a missing video', () {
+    expect(mapFailure(1, 'ERROR: [youtube] aaaaaaaaaaa: This video is unavailable').code, ErrorCode.unavailable);
+  });
+
   test('real yt-dlp error lines map to codes', () {
     expect(code("ERROR: Unable to download video subtitles for 'en-de': HTTP Error 429: Too Many Requests"), ErrorCode.rateLimited);
     expect(code("ERROR: [youtube] abc: Sign in to confirm you're not a bot. Use --cookies-from-browser"), ErrorCode.rateLimited);

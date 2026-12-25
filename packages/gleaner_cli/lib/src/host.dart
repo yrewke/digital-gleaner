@@ -39,6 +39,7 @@ final class Host {
         bundledYtDlp: '${engineDir()}\\yt-dlp.exe',
         privateDir: dir,
         guard: Call.adopt,
+        checkPlaceholder: true,
         onDiagnostic: onDiagnostic,
       );
       // Repairs an update that was cut off. If the lock is taken, the update
@@ -74,7 +75,7 @@ final class Host {
   }
 
   Future<UpdateFinished> update(void Function(UpdateProgress) onProgress) async {
-    var result = const UpdateFinished(UpdateOutcome.failed, 'unknown', 'another copy of gleaner is updating now');
+    var result = UpdateFinished(UpdateOutcome.failed, engine.store.read().active, 'another copy of gleaner is updating now');
     await _locked(wait: true, () async {
       await for (final e in engine.update()) {
         switch (e) {

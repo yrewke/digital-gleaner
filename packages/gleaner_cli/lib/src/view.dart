@@ -82,7 +82,8 @@ Map<String, Object?> commentView(Comment c, {int? textChars}) => _filled({
 
 /// "X of Y" with the reason for the difference, so a short or empty list is
 /// never read as "no more comments".
-({int read, int? total, String text}) commentCount(Reap r) {
+({int read, int? total, String text}) commentCount(Got<Reap> got) {
+  final r = got.value;
   final read = r.comments.fold(r.comments.length, (n, c) => n + c.replies.length);
   final total = r.video.commentCount;
   final limits = r.request.limits;
@@ -96,6 +97,8 @@ Map<String, Object?> commentView(Comment c, {int? textChars}) => _filled({
     why = 'comments are turned off, or the platform did not give any';
   } else if (total != null && read >= total) {
     why = 'all';
+  } else if (got.partial != null) {
+    why = 'cut short by the time limit';
   } else if ((limits.top != null && r.comments.length >= limits.top!) ||
       (limits.repliesPer != null && r.comments.any((c) => c.replies.length >= limits.repliesPer!))) {
     why = 'the limits of this request; ask for more to get more';

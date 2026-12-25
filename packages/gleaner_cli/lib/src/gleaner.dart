@@ -39,7 +39,7 @@ final class Gleaner {
     final top = settings.limits.top;
     if (limit == null || top == 0) return Got(await call.step(left(), () => _reap(url, settings, call)));
     try {
-      return Got(await call.step(left()! * 0.7, () => _reap(url, settings, call)));
+      return Got(await call.step(limit - _reserve(limit), () => _reap(url, settings, call)));
     } on Stopped catch (e) {
       if (!e.timedOut) rethrow;
     }
@@ -56,6 +56,12 @@ final class Gleaner {
       'The full read did not finish in time (limit ${limit.inSeconds} s). This is a smaller one: '
       '${fewer == 0 ? 'comments were not read' : 'at most $fewer comments, no replies'}.',
     );
+  }
+
+  /// Time kept for the smaller second read, which takes about 10 to 20 s.
+  static Duration _reserve(Duration limit) {
+    const usual = Duration(seconds: 25);
+    return limit ~/ 2 < usual ? limit ~/ 2 : (limit * 0.3 > usual ? limit * 0.3 : usual);
   }
 
   Future<Reap> _reap(String url, ReapSettings settings, Call call) {
@@ -95,7 +101,7 @@ final class Gleaner {
     final max = request.limit;
     if (limit == null || (max != null && max <= 10)) return Got(await call.step(limit, () => engine.list(request)));
     try {
-      return Got(await call.step(limit * 0.6, () => engine.list(request)));
+      return Got(await call.step(limit - _reserve(limit), () => engine.list(request)));
     } on Stopped catch (e) {
       if (!e.timedOut) rethrow;
     }

@@ -18,6 +18,8 @@ gleaner_ui  ──►  gleaner_engine (interface)  ──►  readers: yt-dlp, T
 - The interface `GleanerEngine` (and `OptionEntry`) lives in `gleaner_core/lib/src/engine.dart`, so the queue, the UI and tests use it as pure Dart with a fake engine. `gleaner_engine` holds the adapters (Android, desktop), the registry entries and the updater, and re-exports the interface. It is the only code that builds yt-dlp arguments or reads yt-dlp output. It uses core's VTT parser and comment tree builder to turn yt-dlp output into core models.
 - `gleaner_ui` and `app/` see only core models and the `GleanerEngine` interface. They never import an adapter class directly except in `app/` wiring. Screens take a `GleanerEngine` and are built and tested against `FakeGleanerEngine` (core, `lib/testing.dart`).
 
+- `gleaner_cli` is a second program on the same interface, without Flutter: the command line and the MCP server (`docs/CLI-MCP.md`). It imports `package:gleaner_engine/desktop.dart`, which builds the desktop engine and has no Flutter import. Like `app/`, it holds no yt-dlp or TikTok logic. `dart compile exe` in CI fails if a Flutter import gets into that path.
+
 The test of this rule: a new reader, or a yt-dlp update that renames a flag or a JSON field changes files under `packages/gleaner_engine/` only.
 
 ## 2. Engine interface
@@ -50,6 +52,7 @@ Rules every adapter keeps:
 - Text that could not be read is never shown as absent. When the platform counter says there is more than the engine holds, the reap has `partialComments`.
 - The engine is stateless between calls except for its archive and yt-dlp install. Queueing, pacing and backoff belong to core's queue (section 7), not the engine.
 - Text only: the engine never requests video, audio or image downloads and never runs FFmpeg. Thumbnails are URLs.
+- Several programs may use an engine at once (D-044). Each has its own data folder or takes the update lock; reap folders of the command line program are its own, never `gleaner_reaps`, which the app empties at start. A version folder is deleted only when no program runs from it.
 - Network only to the source platform, plus `sendsDataTo` hosts of options the user turned on.
 
 Engine decisions from the P0-B spike (`spikes/engine/REPORT.md`, 2026-12-04):
@@ -70,7 +73,7 @@ Engine decisions from the P0-B spike (`spikes/engine/REPORT.md`, 2026-12-04):
 | `preset` | `standard` | `none`, `light`, `standard`, `full`, `custom` |
 | `customLimits` | null | required when `preset` is `custom` |
 | `transcriptLangs` | `['orig', 'en']` | `orig` = the video's own language; others are BCP 47 tags. Owner decision 2026-12-04: original plus English by default (English helps when the pack goes to an AI). Settings switch "Original language only" sets `['orig']`. When the original is English, the engine fetches it once (no duplicate transcript). |
-| `advanced` | `{}` | option id to value; missing ids take the spec default; unknown ids are ignored |
+| `advanced` | `{}` | option id to value; missing ids take the spec default; unknown ids are ignored. `comment_sort` (`top`, `new`; YouTube) is known to the engine but not in the registry: the command line uses it, the app does not show it |
 
 Comment presets (owner decision, `GLEANER.md`): `none` 0/0, `light` 100/0, `standard` 1000/10, `full` all/all. `CommentLimits` uses null for "all".
 
@@ -81,8 +84,9 @@ Comment presets (owner decision, `GLEANER.md`): `none` 0/0, `light` 100/0, `stan
 All in `gleaner_core/lib/src/models.dart`. Summary:
 
 - `VideoSummary`: id, url, platform (lowercase, display only), title, channel, channelId, duration, viewCount, likeCount, commentCount (platform total), uploadDate, thumbnailUrl, isLive.
-- `CollectionPage`: url, kind (channel, playlist, search), title, tab, availableTabs, entries (flat `VideoSummary`), hasMore.
-- `Reap`: video, reapedAt, engineVersion, producedBy (null = yt-dlp), request (`ReapSettings`), description, transcripts, chapters, comments (tree), liveChat, sponsorSegments, warnings.
+- `CollectionPage`: url, kind (channel, playlist, search), title, tab, availableTabs, entries (flat `VideoSummary`), hasMore, followerCount.
+- `Reap`: video, reapedAt, engineVersion, producedBy (null = yt-dlp), request (`ReapSettings`), description, transcripts, chapters, comments (tree), liveChat, sponsorSegments, warnings, extras.
+- `VideoExtras`: channelUrl, handle, followerCount, repostCount, saveCount, tags, captionLangs, autoCaptionLangs, sound. Whatever the platform gave; not in the pack.
 - `Transcript`: lang, kind (manual, automatic, translated), name, cues. `Cue`: start, end, plain text with VTT tags and rolling duplicates removed.
 - `Comment`: id, parentId (null for top level), text, author, authorId, likes, timestamp, isPinned, isByUploader, replies. Two levels only.
 - `ChatMessage`: offset, text, author, timestamp. `Chapter`: start, end, title. `SponsorSegment`: start, end, category.

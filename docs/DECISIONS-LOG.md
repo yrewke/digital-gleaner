@@ -249,7 +249,24 @@ Columns: date, decision, why, alternatives, who decided, Ahmed review (Needs Ahm
 - **Who:** engine worker. **Ahmed:** FYI.
 
 ### D-042 · 2026-12-25 · Reader updates: mechanism ready, no source yet
-- **Decision:** the update button can update the reader like yt-dlp: `gleaner-reader.zip` and `SHA2-256SUMS` from a release, checksum, offline smoke test, rollback. `tool/pack_reader.py release` builds both files. `readerReleaseApi` in `create.dart` is null, so nothing is contacted and nothing is published.
+- **Decision:** the update button can update the reader like yt-dlp: `gleaner-reader.zip` and `SHA2-256SUMS` from a release, checksum, offline smoke test, rollback. `tool/pack_reader.py release` builds both files. `readerReleaseApi` in `create_desktop.dart` is null, so nothing is contacted and nothing is published.
 - **To turn it on:** a public address that answers like GitHub's "latest release". This repo's own "latest" is the app release, so it needs a separate small repo. The app must not accept a reader that needs newer Python packages than the bundled ones; the smoke test catches that.
 - **Also fixed:** on Windows the smoke test of a new yt-dlp started the old binary, because the new version was not recorded yet, so every real update would have rolled back. Main still has this fault.
 - **Who:** engine worker. **Ahmed:** decide whether and where to host it.
+
+### D-043 · 2026-12-25 · Command line program and MCP server in one `gleaner.exe`
+- **Decision:** new pure Dart package `packages/gleaner_cli`, compiled with `dart compile exe`, shipped with the same `engine/` folder as the Windows app. `gleaner mcp` is the server. It succeeds the Python server and keeps its six tool names; `save_pack` is new (a full pack into a file). Manual: `docs/CLI-MCP.md`.
+- **Why a compiled Dart program:** it can call the engine itself, so there is no second copy of any logic. Start to `tools/list` measured on the development laptop: about 0.1 s warm. The engine starts with the first tool call.
+- **MCP by hand, no package:** the needed part is small, and it has to speak both the handshake versions up to 2025-11-25 and 2026-07-28, which has none.
+- **Time limits:** an MCP call has 150 s. The engine gives comments only at the end of a run, so a run that is stopped has nothing to hand over. The last part of the limit (30%, at least 25 s) is kept for a smaller second read: 20 comments without replies, or 10 list entries, marked `partial`.
+- **Two calls at a time** in one server. More would start many programs on a small computer and get the connection limited.
+- **Other choices, easy to change:** own data folder, not the app's, because the app does not take the update lock; no automatic update, only `gleaner update`; reaps are not recorded; `transcript` gives the original language only, where the app also gives English, because a second language doubles the text a model reads.
+- **Who:** CLI worker. **Ahmed:** decide when to switch Claude to it, and whether it joins the releases.
+
+### D-044 · 2026-12-25 · Engine: ready for more than one program
+- **Split:** `create_desktop.dart` holds the desktop wiring, `lib/desktop.dart` exports it without Flutter. `createEngine` calls it; the app gets the same engine as before.
+- **Cancel ends the whole tree:** `DesktopRunner` takes a `ProcessGuard`. The command line program puts every run into a Windows job object, so a JS runtime started by yt-dlp ends too, also when `gleaner.exe` itself is killed. The app passes no guard and works as before: there, a cancelled reap can leave a JS runtime running until it finishes by itself.
+- **Versions in use are never deleted:** `deleteIfUnused` checks first. Found while testing: Windows lets a folder be renamed and half deleted while a program runs from it, so the check opens the `.exe` for writing, which Windows refuses while it runs. Applies to the app as well. It does not cover a downloaded reader version, which has no `.exe`; there is no source for those yet (D-042).
+- **Placeholder titles:** for a missing or private YouTube video the JS-free call succeeds with the title "youtube video #<id>" and nothing else, and the app reports a good reap. `checkPlaceholder` asks again with JS and gets the real reason. The command line sets it; **the app does not yet**, because this branch must not change it. Recommended for the app: one argument in `createEngine`. "This video is unavailable" now counts as `unavailable` everywhere.
+- **New optional data:** `Reap.extras` and `CollectionPage.followerCount`, for `info`. The TikTok reader passes on reposts, saves, followers and sound that it already had (reader version 2026.12.25.1). Packs are unchanged.
+- **Who:** CLI worker. **Ahmed:** no review needed, except the placeholder switch for the app.

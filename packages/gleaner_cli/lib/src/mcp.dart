@@ -332,7 +332,7 @@ final class McpServer {
   Future<Json> comments(Args a, Call call) async {
     final limits = CommentLimits(top: a.number('max'), repliesPer: a.number('max_replies'));
     final got = await _reap(a, commentSettings(limits, a.text('sort')), call, _limit(a));
-    final r = got.value, count = commentCount(r);
+    final r = got.value, count = commentCount(got);
     final head = {
       ..._head(got),
       if (a.text('sort') == 'new' && r.video.platform != 'youtube') 'sort_ignored': 'Only YouTube comments can be sorted.',
@@ -370,7 +370,7 @@ final class McpServer {
       'transcripts': [
         for (final t in r.transcripts) {'lang': t.lang, 'kind': t.kind.name, 'lines': t.cues.length},
       ],
-      'comments_read': commentCount(r).text,
+      'comments_read': commentCount(got).text,
     };
   }
 }

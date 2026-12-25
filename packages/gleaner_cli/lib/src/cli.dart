@@ -333,7 +333,7 @@ final class _Comments extends _Command {
   Future<int> run() async {
     final limits = CommentLimits(top: count('max', min: 1), repliesPer: count('replies'));
     final got = await (await _start()).reap(target, commentSettings(limits, args.option('sort')!), shell.call, limit: limit);
-    final reap = got.value, n = commentCount(reap);
+    final reap = got.value, n = commentCount(got);
     if (asJson) {
       shell.json({
         ...videoView(reap.video),
@@ -435,7 +435,7 @@ final class _Reap extends _Command {
       shell.err('Saved: ${file.absolute.path}');
     }
     final code = finish(got);
-    if (settings.preset != _noComments) shell.err('Comments: ${commentCount(got.value).text}');
+    if (settings.preset != _noComments) shell.err('Comments: ${commentCount(got).text}');
     return code;
   }
 }

@@ -10,7 +10,7 @@ final _rules = <(RegExp, ErrorCode)>[
   // Strong sign-in reasons first: members-only can arrive as "Video unavailable. ...members...".
   (RegExp(r'confirm your age|age.restricted|inappropriate for some users|members.only|channel.s members|Join this channel|Log in for access', caseSensitive: false), ErrorCode.needsSignIn),
   // Before the weak sign-in rule: "Private video. Sign in if you've been granted access ... --cookies".
-  (RegExp(r'Private video|Video unavailable|has been removed|removed by the uploader|no longer available|available in your country|not available from your location|geo.?restrict|Premieres in|live event will begin|HTTP Error 404|does not exist', caseSensitive: false), ErrorCode.unavailable),
+  (RegExp(r'Private video|Video (?:is )?unavailable|has been removed|removed by the uploader|no longer available|available in your country|not available from your location|geo.?restrict|Premieres in|live event will begin|HTTP Error 404|does not exist', caseSensitive: false), ErrorCode.unavailable),
   (RegExp(r'requires? (?:authentication|login)|login required|--cookies|\bsign in\b', caseSensitive: false), ErrorCode.needsSignIn),
   (RegExp(r'getaddrinfo|Name or service not known|Temporary failure in name resolution|Failed to resolve|No route to host|timed out|Network is unreachable|Connection (?:refused|reset|aborted)|urlopen error|Unable to download (?:webpage|API page)|\bSSL\b', caseSensitive: false), ErrorCode.network),
   (RegExp(r'Traceback \(most recent call last\)|ModuleNotFoundError|SyntaxError|ImportError|No such file or directory|not recognized as an internal', caseSensitive: false), ErrorCode.engineBroken),

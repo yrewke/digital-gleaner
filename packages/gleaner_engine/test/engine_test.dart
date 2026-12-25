@@ -106,6 +106,22 @@ void main() {
     expect(runner.calls.single, containsAll(['-J', '--flat-playlist', '--no-js-runtimes', zoo]));
   });
 
+  test('a placeholder title is asked again with JS when the caller wants that', () async {
+    runner.answerFor = (args) {
+      if (!args.contains('--no-js-runtimes')) return const RunResult(1, '', 'ERROR: [youtube] jNQXAC9IVRw: Video unavailable');
+      const info = '{"id": "jNQXAC9IVRw", "title": "youtube video #jNQXAC9IVRw", "extractor_key": "Youtube"}';
+      if (args.contains('-J')) return const RunResult(0, info, '');
+      File('${args[args.indexOf('-o') + 1].replaceAll('/r.%(ext)s', '')}/r.info.json').writeAsStringSync(info);
+      return const RunResult(0, '', '');
+    };
+    final strict = YtDlpEngine(
+        runner: runner, config: engine.config, store: engine.store, updater: engine.updater, workDir: engine.workDir, checkPlaceholder: true);
+    final unavailable = throwsA(isA<GleanerError>().having((e) => e.code, 'code', ErrorCode.unavailable));
+    await expectLater(strict.probe(zoo), unavailable);
+    await expectLater(strict.reap(const ReapRequest(zoo)).drain<void>(), unavailable);
+    expect((await engine.probe(zoo) as VideoProbe).video.title, startsWith('youtube video #'));
+  });
+
   test('probe retries once with JS after a failed no-JS run', () async {
     runner.answerFor = (args) => args.contains('--no-js-runtimes') ? const RunResult(1, '', 'extraction failed') : null;
     expect(await engine.probe(zoo), isA<VideoProbe>());
