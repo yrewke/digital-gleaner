@@ -3,7 +3,8 @@
 
 import 'package:gleaner_core/gleaner_core.dart';
 
-final _page = RegExp(r'Downloading comment.*?\((\d+)/~?(\d+)\)');
+// yt-dlp's page line, or the reader's own line.
+final _page = RegExp(r'(?:Downloading comment.*?\(|^\[gleaner\] comments )(\d+)/~?(\d+)');
 final _extracted = RegExp(r'Extracted (\d+) comments');
 
 /// Comment counts from a line, or null. [wanted] caps the total shown,

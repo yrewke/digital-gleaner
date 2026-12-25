@@ -16,6 +16,7 @@ import 'package:gleaner_engine/gleaner_engine.dart';
 import 'package:gleaner_engine/src/android.dart';
 import 'package:gleaner_engine/src/engine.dart' show smokeTest;
 import 'package:gleaner_engine/src/pins.dart';
+import 'package:gleaner_engine/src/python.dart';
 import 'package:gleaner_engine/src/runner.dart';
 import 'package:gleaner_engine/src/updater.dart';
 
@@ -231,9 +232,8 @@ Future<void> main() async {
 
   // ---- update ------------------------------------------------------------
   final store = EngineStore(Directory('${box.path}/store'));
-  final updated = AndroidRunner('yt_dlp', libs: () => [
-        if (store.running != bundled) AndroidTarget.libIn(store.versionDir(store.running)),
-      ]);
+  final updated = AndroidRunner('yt_dlp', libs: () => pythonLibs(store));
+  final target = PythonTarget('yt-dlp', AndroidRunner('gleaner_unpack'));
   Future<String> version() async => (await updated.run(['--version'])).stdout.trim();
   // YouTube refuses CI addresses, so this smoke test uses the local server.
   Future<String?> localSmoke(String want) async {
@@ -244,7 +244,7 @@ Future<void> main() async {
   }
 
   Future<UpdateFinished> update(Http http, Future<String?> Function(String) smoke) async =>
-      await Updater(http: http, store: store, target: const AndroidTarget(), smokeTest: smoke).update().last as UpdateFinished;
+      await Updater(http: http, store: store, target: target, smokeTest: smoke).update().last as UpdateFinished;
 
   final http = _Recorded(IoHttp());
   await check('damaged download is refused', () async {
@@ -267,7 +267,7 @@ Future<void> main() async {
     return '$ytDlpTag to $now';
   });
   await check('manual rollback', () async {
-    await Updater(http: http, store: store, target: const AndroidTarget(), smokeTest: localSmoke).rollBack();
+    await Updater(http: http, store: store, target: target, smokeTest: localSmoke).rollBack();
     expect(await version() == ytDlpTag, 'version is ${await version()}');
     return '';
   });

@@ -167,11 +167,14 @@ List<ChatMessage> liveChat(String jsonLines) {
 }
 
 /// The comments warning, if any, for a reap that asked for comments.
-ReapWarning? commentsWarning(Json j, CommentLimits limits) {
+/// [readable] is false when yt-dlp cannot read this platform's comments: an
+/// empty list then says nothing about the video.
+ReapWarning? commentsWarning(Json j, CommentLimits limits, {bool readable = true}) {
   if (limits.isNone) return null;
   final got = _list(j['comments']).length;
   if (got == 0) {
     final count = _int(j['comment_count']);
+    if (!readable) return count == 0 ? null : ReapWarning(WarningCode.partialComments, '0 of ${count ?? 'unknown'}');
     return count == null || count == 0 ? const ReapWarning(WarningCode.commentsDisabled) : const ReapWarning(WarningCode.partialComments, '0');
   }
   return null;

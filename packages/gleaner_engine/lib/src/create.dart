@@ -9,7 +9,9 @@ import 'args.dart';
 import 'desktop.dart';
 import 'engine.dart';
 import 'pins.dart';
+import 'python.dart';
 import 'quickjs.dart';
+import 'reader.dart';
 import 'runner.dart';
 import 'updater.dart';
 
@@ -21,27 +23,36 @@ import 'updater.dart';
 /// then a deno 2.3+ on PATH, then qjs.exe next to [bundledYtDlp] (checked
 /// against the pinned hash). Nothing is fetched at start (privacy rule); a
 /// missing qjs.exe is fetched only when the user runs update().
-Future<YtDlpEngine> createEngine({String? dataDir, String? bundledYtDlp}) async {
-  final engine = await _create(dataDir, bundledYtDlp);
+///
+/// [onDiagnostic] gets the real reason when one reader silently replaces
+/// another or a result is incomplete.
+Future<YtDlpEngine> createEngine({String? dataDir, String? bundledYtDlp, void Function(String detail)? onDiagnostic}) async {
+  final engine = await _create(dataDir, bundledYtDlp, onDiagnostic);
   await engine.recover();
   return engine;
 }
 
-Future<YtDlpEngine> _create(String? dataDir, String? bundledYtDlp) async {
+/// Where reader updates come from. No release exists yet (D-042), so the update
+/// button checks yt-dlp only. To turn it on, set this to an address that
+/// answers like GitHub's "latest release", with [readerAsset] and SHA2-256SUMS.
+const String? readerReleaseApi = null;
+
+Future<YtDlpEngine> _create(String? dataDir, String? bundledYtDlp, void Function(String)? onDiagnostic) async {
   if (Platform.isAndroid) {
     final paths = await androidInit();
     final store = EngineStore(Directory('${paths.filesDir}/gleaner_engine'));
-    List<String> libs() {
-      final active = store.running;
-      return [if (active != bundled) AndroidTarget.libIn(store.versionDir(active))];
-    }
-
+    final readerStore = EngineStore(Directory('${store.root.path}/reader'));
+    final unpacker = AndroidRunner('gleaner_unpack');
     return _build(
-      AndroidRunner('yt_dlp', libs: libs),
+      AndroidRunner('yt_dlp', libs: () => pythonLibs(store)),
       ArgsConfig(cacheDir: '${paths.cacheDir}/yt-dlp', jsRuntime: () => 'quickjs:${paths.nativeLibraryDir}/libqjs.so'),
       store,
-      const AndroidTarget(),
+      PythonTarget('yt-dlp', unpacker),
       Directory('${paths.cacheDir}/reaps'),
+      reader: AndroidRunner('gleaner_reader', libs: () => pythonLibs(readerStore)),
+      readerStore: readerStore,
+      unpacker: unpacker,
+      onDiagnostic: onDiagnostic,
     );
   }
   if (dataDir == null || bundledYtDlp == null) {
@@ -59,6 +70,12 @@ Future<YtDlpEngine> _create(String? dataDir, String? bundledYtDlp) async {
     return active == bundled ? bundledYtDlp : WindowsTarget.exeIn(store.versionDir(active));
   }
 
+  // The reader's own Python sits next to yt-dlp (tool/fetch_windows_bins.dart).
+  final readerStore = EngineStore(Directory('$dataDir/engine/reader'));
+  DesktopRunner python(String module, {List<String> Function()? libs}) => DesktopRunner(
+        () => '$engineDir/reader/python.exe',
+        before: () => ['-X', 'utf8', '-m', 'gleaner_host', module, ...?libs?.call(), '--'],
+      );
   return _build(
     DesktopRunner(exe),
     ArgsConfig(cacheDir: '$dataDir/engine/cache', denoPath: denoPath, jsRuntime: () => quickJs.jsRuntimeArg),
@@ -66,6 +83,10 @@ Future<YtDlpEngine> _create(String? dataDir, String? bundledYtDlp) async {
     const WindowsTarget(),
     Directory('${Directory.systemTemp.path}/gleaner_reaps'),
     quickJs: quickJs,
+    reader: python('gleaner_reader', libs: () => pythonLibs(readerStore)),
+    readerStore: readerStore,
+    unpacker: python('gleaner_unpack'),
+    onDiagnostic: onDiagnostic,
   );
 }
 
@@ -104,21 +125,35 @@ Future<String?> _findDeno(String engineDir, File stamp) async {
   return null;
 }
 
-YtDlpEngine _build(YtDlpRunner runner, ArgsConfig config, EngineStore store, InstallTarget target, Directory work, {QuickJs? quickJs}) {
+YtDlpEngine _build(
+  YtDlpRunner runner,
+  ArgsConfig config,
+  EngineStore store,
+  InstallTarget target,
+  Directory work, {
+  QuickJs? quickJs,
+  required YtDlpRunner reader,
+  required EngineStore readerStore,
+  required YtDlpRunner unpacker,
+  void Function(String)? onDiagnostic,
+}) {
   final http = IoHttp();
-  final updater = Updater(
-    http: http,
-    store: store,
-    target: target,
-    smokeTest: (version) => smokeTest(runner, config, version),
-  );
   return YtDlpEngine(
     runner: runner,
     config: config,
     store: store,
-    updater: updater,
+    updater: Updater(http: http, store: store, target: target, smokeTest: (version) => smokeTest(runner, config, version)),
     workDir: work,
     quickJs: quickJs,
     http: http,
+    reader: reader,
+    readerUpdater: Updater(
+      http: http,
+      store: readerStore,
+      target: PythonTarget(readerAsset, unpacker),
+      smokeTest: (version) => readerSmokeTest(reader, version),
+      releaseApi: readerReleaseApi,
+    ),
+    onDiagnostic: onDiagnostic,
   );
 }

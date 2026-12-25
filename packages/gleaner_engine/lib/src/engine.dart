@@ -1,5 +1,7 @@
-// GleanerEngine on top of yt-dlp. Platform free: the runner and the update
-// target are injected (see create.dart), so tests use a fake runner.
+// GleanerEngine: one engine, several readers inside it (D-039). yt-dlp reads
+// every platform; TikTok videos go to their own reader first and fall back to
+// yt-dlp. Callers never learn which one ran. Platform free: runners and update
+// targets are injected (see create.dart), so tests use fake runners.
 
 import 'dart:async';
 import 'dart:convert';
@@ -15,6 +17,7 @@ import 'plan.dart';
 import 'progress.dart';
 import 'quick.dart' as quick;
 import 'quickjs.dart';
+import 'reader.dart';
 import 'registry.dart';
 import 'runner.dart';
 import 'updater.dart';
@@ -72,12 +75,22 @@ final class YtDlpEngine implements GleanerEngine {
     List<OptionEntry>? registry,
     this.quickJs,
     this.http,
+    this.reader,
+    this.readerUpdater,
+    this.onDiagnostic,
     DateTime Function()? clock,
   })  : registry = registry ?? optionRegistry,
         archive = ReapArchive(File('${store.root.path}/reaped.txt')),
         _clock = clock ?? DateTime.now;
 
   final YtDlpRunner runner;
+
+  /// TikTok videos. Null: yt-dlp reads them too.
+  final YtDlpRunner? reader;
+  final Updater? readerUpdater;
+
+  /// Real reasons behind a silent fallback or a warning, for diagnostics.
+  final void Function(String detail)? onDiagnostic;
   final ArgsConfig config;
   final EngineStore store;
   final Updater updater;
@@ -96,6 +109,7 @@ final class YtDlpEngine implements GleanerEngine {
 
   String? _versionFor; // active tag the cached version belongs to
   String? _version;
+  String? _readerVersion;
 
   /// Call once at start, before the first call: removes reap folders left by
   /// a killed app (HiOS kills background apps) and finishes a cut-off update.
@@ -112,16 +126,17 @@ final class YtDlpEngine implements GleanerEngine {
       }
     }
     if (await updater.recover()) _versionFor = null;
+    await readerUpdater?.recover();
   }
 
   @override
   List<OptionSpec> get options => [for (final e in registry) e.spec];
 
   /// Runs to the end; failures become [GleanerError].
-  Future<Map<String, Object?>> _json(List<String> args) async {
+  Future<Map<String, Object?>> _json(List<String> args, [YtDlpRunner? by]) async {
     final RunResult r;
     try {
-      r = await runner.run(args);
+      r = await (by ?? runner).run(args);
     } on RunnerStartException catch (e) {
       throw GleanerError(ErrorCode.engineBroken, detail: e.message);
     }
@@ -129,9 +144,13 @@ final class YtDlpEngine implements GleanerEngine {
     try {
       return (jsonDecode(r.stdout) as Map).cast();
     } on Object catch (e) {
-      throw GleanerError(ErrorCode.unknown, detail: 'bad JSON from yt-dlp: $e');
+      throw GleanerError(ErrorCode.unknown, detail: 'bad JSON: $e');
     }
   }
+
+  YtDlpRunner? _readerFor(String url) => quick.isTikTokVideo(url) ? reader : null;
+
+  void _fellBack(Object error) => onDiagnostic?.call('$readerName failed, yt-dlp takes over: ${error is GleanerError ? error.detail : error}');
 
   @override
   VideoSummary? quickSummary(String url) => quick.quickSummary(url);
@@ -142,6 +161,13 @@ final class YtDlpEngine implements GleanerEngine {
     final trimmed = url.trim();
     if (Uri.tryParse(trimmed)?.hasScheme != true && !trimmed.startsWith('ytsearch')) {
       throw GleanerError(ErrorCode.unsupportedLink, detail: trimmed);
+    }
+    if (_readerFor(trimmed) case final reader?) {
+      try {
+        return VideoProbe(videoSummary(await _json(readerProbeArgs(trimmed), reader)));
+      } on Object catch (e) {
+        _fellBack(e);
+      }
     }
     final noJs = quick.isYouTube(trimmed);
     Map<String, Object?> j;
@@ -190,10 +216,10 @@ final class YtDlpEngine implements GleanerEngine {
       }
     }
 
-    Future<RunResult> runStep(List<String> args, {void Function(String)? onLine}) async {
+    Future<RunResult> runStep(List<String> args, {void Function(String)? onLine, YtDlpRunner? by}) async {
       final RunHandle h;
       try {
-        h = await runner.start(args);
+        h = await (by ?? runner).start(args);
       } on RunnerStartException catch (e) {
         throw GleanerError(ErrorCode.engineBroken, detail: e.message);
       }
@@ -224,6 +250,37 @@ final class YtDlpEngine implements GleanerEngine {
         if (p != null) {
           commentsSeen = true;
           out.add(p);
+        }
+      }
+
+      if (_readerFor(request.url) case final reader?) {
+        try {
+          final run = await runStep(readerReapArgs(request, dir.path), onLine: onLine, by: reader);
+          if (run.exitCode != 0) throw mapFailure(run.exitCode, run.stderr);
+          final (:reap, :problems) = readerReap(
+            (jsonDecode(File(infoJsonPath(dir.path)).readAsStringSync()) as Map).cast(),
+            s,
+            reapedAt: _clock().toUtc(),
+            vtt: (lang) => File('${dir.path}/r.$lang.vtt').readAsStringSync(),
+            registry: registry,
+          );
+          problems.forEach(onDiagnostic ?? (_) {});
+          out.add(const ReapProgress(ReapStage.description));
+          if (reap.transcripts.isNotEmpty) {
+            out.add(ReapProgress(ReapStage.transcript, done: reap.transcripts.length, total: reap.transcripts.length));
+          }
+          if (!limits.isNone && !commentsSeen) out.add(const ReapProgress(ReapStage.comments, done: 0, total: 0));
+          archive.add(archiveKey(reap.video.platform, reap.video.id));
+          out.add(const ReapProgress(ReapStage.done));
+          out.add(ReapDone(reap));
+          return;
+        } on Object catch (e) {
+          if (cancelled) rethrow;
+          _fellBack(e);
+          dir.deleteSync(recursive: true);
+          dir.createSync();
+          commentTotal = null;
+          commentsSeen = false;
         }
       }
 
@@ -322,7 +379,7 @@ final class YtDlpEngine implements GleanerEngine {
         }
       }
 
-      final cw = commentsWarning(info, limits);
+      final cw = commentsWarning(info, limits, readable: !quick.isTikTokVideo(request.url));
       if (cw != null) warnings.add(cw);
       if (!limits.isNone && !commentsSeen) out.add(ReapProgress(ReapStage.comments, done: 0, total: 0));
 
@@ -366,6 +423,17 @@ final class YtDlpEngine implements GleanerEngine {
     return out.stream;
   }
 
+  /// The reader's version, or null when there is none or it does not start.
+  Future<String?> _activeReaderVersion() async {
+    if (reader == null) return null;
+    try {
+      final r = await reader!.run(const ['--version']);
+      return r.exitCode == 0 ? r.stdout.trim() : null;
+    } on RunnerStartException {
+      return null;
+    }
+  }
+
   Future<String?> _activeVersion() async {
     final active = store.read().active;
     if (active != bundled) return active;
@@ -384,6 +452,7 @@ final class YtDlpEngine implements GleanerEngine {
   Future<EngineStatus> status() async {
     final s = store.read();
     final v = await _activeVersion();
+    if (reader != null) _readerVersion ??= await _activeReaderVersion();
     return EngineStatus(
       version: v ?? 'unknown',
       ready: v != null && s.lastSmokeTestOk != false,
@@ -392,6 +461,10 @@ final class YtDlpEngine implements GleanerEngine {
       lastSmokeTestOk: s.lastSmokeTestOk,
       jsRuntimeOk: jsRuntimeOk,
       jsRuntimeProblem: jsRuntimeOk ? null : jsRuntimeProblem,
+      parts: [
+        'yt-dlp ${v ?? 'does not start'}',
+        if (reader != null) '$readerName ${_readerVersion ?? 'does not start'}',
+      ],
     );
   }
 
@@ -412,7 +485,8 @@ final class YtDlpEngine implements GleanerEngine {
   Future<void>? _updating;
 
   /// User action or automatic (see [updateDue]): fetch a missing qjs.exe
-  /// (pinned, verified) first, then update yt-dlp.
+  /// (pinned, verified) first, then update yt-dlp and the reader. One result
+  /// for all of them: a failure wins over "updated", which wins over "up to date".
   @override
   Stream<UpdateEvent> update() async* {
     final done = Completer<void>();
@@ -424,14 +498,29 @@ final class YtDlpEngine implements GleanerEngine {
         yield const UpdateProgress(UpdateStage.downloading);
         jsProblem = await q.fetch(h);
       }
-      await for (final e in updater.update()) {
-        if (e is UpdateFinished) {
-          _versionFor = null;
-          yield jsProblem == null ? e : UpdateFinished(e.outcome, e.version, [e.detail, 'JS runtime: $jsProblem'].nonNulls.join('; '));
-        } else {
-          yield e;
+      final done = <UpdateFinished>[];
+      for (final u in [updater, ?readerUpdater]) {
+        await for (final e in u.update()) {
+          if (e is UpdateFinished) {
+            done.add(e);
+          } else {
+            yield e;
+          }
         }
       }
+      _versionFor = null;
+      _readerVersion = null;
+      const worstFirst = [UpdateOutcome.failed, UpdateOutcome.rolledBack, UpdateOutcome.updated, UpdateOutcome.upToDate];
+      final details = [
+        for (final (i, e) in done.indexed)
+          if (e.detail case final d?) i == 0 ? d : '$readerName: $d',
+        if (jsProblem != null) 'JS runtime: $jsProblem',
+      ];
+      yield UpdateFinished(
+        worstFirst.firstWhere((o) => done.any((e) => e.outcome == o)),
+        done.first.version,
+        details.isEmpty ? null : details.join('; '),
+      );
     } finally {
       _updating = null;
       done.complete();
@@ -441,7 +530,9 @@ final class YtDlpEngine implements GleanerEngine {
   /// Diagnostics "roll back": switch to the kept previous version.
   Future<EngineStatus> rollBack() async {
     await updater.rollBack();
+    await readerUpdater?.rollBack();
     _versionFor = null;
+    _readerVersion = null;
     return status();
   }
 }

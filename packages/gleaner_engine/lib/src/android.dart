@@ -2,12 +2,10 @@
 // only starts, streams and kills runs; Dart does everything else.
 
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter/services.dart';
 
 import 'runner.dart';
-import 'updater.dart';
 
 const _method = MethodChannel('gleaner_engine');
 const _events = EventChannel('gleaner_engine/lines');
@@ -74,35 +72,4 @@ final class _AndroidHandle implements RunHandle {
 
   @override
   Future<void> kill() => _method.invokeMethod<void>('kill', {'id': _id});
-}
-
-/// Android install: a zip of Python code, unpacked into its version folder.
-/// The runner puts that folder first on Python's path ([libsIn]).
-final class AndroidTarget implements InstallTarget {
-  const AndroidTarget([this.assetName = 'yt-dlp']);
-
-  @override
-  final String assetName;
-
-  @override
-  Future<void> install(List<int> bytes, Directory dir) async {
-    final zip = File('${dir.path}/asset.zip')..writeAsBytesSync(bytes, flush: true);
-    try {
-      final r = await AndroidRunner('gleaner_unpack').run([zip.path, dir.path]);
-      if (r.exitCode != 0) throw FileSystemException('unpack failed: ${r.stderr}', dir.path);
-    } finally {
-      zip.deleteSync();
-    }
-  }
-
-  /// The runner reads the active version from the store on each start.
-  @override
-  Future<void> activate(Directory? dir) async {}
-
-  /// Path entry for [dir]. App versions before D-038 kept yt-dlp's release
-  /// file unopened; Python can still import from it, only slower.
-  static String libIn(Directory dir) {
-    final old = File('${dir.path}/yt-dlp');
-    return old.existsSync() ? old.path : dir.path;
-  }
 }

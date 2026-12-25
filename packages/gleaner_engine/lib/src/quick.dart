@@ -16,6 +16,17 @@ bool isYouTube(String url) {
           host == 'youtube-nocookie.com' || host.endsWith('.youtube-nocookie.com'));
 }
 
+final _tiktokVideo = RegExp(r'^/(?:@[^/]*/(?:video|photo)/\d+|t/[^/]+|v/\d+)');
+
+/// One TikTok video or photo post, share links included. Profiles are not.
+bool isTikTokVideo(String url) {
+  final u = Uri.tryParse(url.trim());
+  if (u == null) return false;
+  final host = u.host.toLowerCase();
+  if (host == 'vm.tiktok.com' || host == 'vt.tiktok.com') return u.path.length > 1;
+  return (host == 'tiktok.com' || host.endsWith('.tiktok.com')) && _tiktokVideo.hasMatch(u.path);
+}
+
 /// Null when [url] is not a single video this function recognises.
 VideoSummary? quickSummary(String url) {
   final u = Uri.tryParse(url.trim());

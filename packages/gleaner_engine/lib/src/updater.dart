@@ -1,4 +1,4 @@
-// Runtime yt-dlp updater, same logic on Android and Windows:
+// Runtime updater for yt-dlp and the reader, same logic on Android and Windows:
 // check latest release -> download asset + SHA2-256SUMS -> verify -> install
 // into versions/<tag> -> activate -> smoke test -> keep or roll back.
 // Platform differences live in [InstallTarget].
@@ -149,12 +149,16 @@ String? expectedSha256(String sums, String assetName) {
 }
 
 final class Updater {
-  Updater({required this.http, required this.store, required this.target, required this.smokeTest, DateTime Function()? clock})
+  Updater({required this.http, required this.store, required this.target, required this.smokeTest, this.releaseApi = latestReleaseApi, DateTime Function()? clock})
       : _clock = clock ?? DateTime.now;
 
   final Http http;
   final EngineStore store;
   final InstallTarget target;
+
+  /// Answers like GitHub's "latest release". Null when this part has no update
+  /// source yet: [update] then has nothing to do.
+  final String? releaseApi;
 
   /// Runs against the active yt-dlp. Returns null on pass, else the reason.
   final Future<String?> Function(String expectedVersion) smokeTest;
@@ -164,10 +168,15 @@ final class Updater {
 
   Stream<UpdateEvent> update() async* {
     var state = store.read();
+    final source = releaseApi;
+    if (source == null) {
+      yield UpdateFinished(UpdateOutcome.upToDate, state.active);
+      return;
+    }
     yield const UpdateProgress(UpdateStage.checking);
     final Release release;
     try {
-      final body = await http.get(Uri.parse(latestReleaseApi));
+      final body = await http.get(Uri.parse(source));
       release = parseRelease((jsonDecode(utf8.decode(body)) as Map).cast(), target.assetName);
     } on Object catch (e) {
       yield UpdateFinished(UpdateOutcome.failed, state.active, 'check failed: $e');

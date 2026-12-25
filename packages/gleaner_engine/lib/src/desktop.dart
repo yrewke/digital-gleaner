@@ -1,4 +1,4 @@
-// Desktop adapter: yt-dlp binary through Process. Windows today; the same
+// Desktop adapter: programs through Process. Windows today; the same
 // code works on Linux and macOS with their release assets.
 
 import 'dart:async';
@@ -11,16 +11,21 @@ import 'updater.dart';
 final class DesktopRunner implements YtDlpRunner {
   /// [executable] is read on every start, so an update or rollback takes
   /// effect on the next call.
-  DesktopRunner(this.executable);
+  DesktopRunner(this.executable, {this.before = _none});
   final String Function() executable;
+
+  /// Arguments in front of every call, e.g. which Python module to run. Read
+  /// on every start too.
+  final List<String> Function() before;
+  static List<String> _none() => const [];
 
   @override
   Future<RunHandle> start(List<String> args) async {
     final exe = executable();
-    if (!File(exe).existsSync()) throw RunnerStartException('yt-dlp not found at $exe');
+    if (!File(exe).existsSync()) throw RunnerStartException('not found: $exe');
     try {
-      final p = await Process.start(exe, args, environment: const {'PYTHONIOENCODING': 'utf-8'});
-      unawaited(p.stdin.close()); // yt-dlp never reads stdin; never let it wait on one
+      final p = await Process.start(exe, [...before(), ...args], environment: const {'PYTHONIOENCODING': 'utf-8'});
+      unawaited(p.stdin.close()); // no run reads stdin; never let one wait on it
       return _ProcessHandle(p);
     } on ProcessException catch (e) {
       throw RunnerStartException(e.message);
