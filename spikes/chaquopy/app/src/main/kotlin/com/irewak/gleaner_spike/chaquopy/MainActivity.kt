@@ -8,6 +8,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
 import android.text.InputType
+import android.util.Log
 import android.view.WindowManager
 import android.widget.Button
 import android.widget.EditText
@@ -123,8 +124,13 @@ class MainActivity : Activity() {
     }
 
     private fun copyReport() {
-        getSystemService(ClipboardManager::class.java)
-            .setPrimaryClip(ClipData.newPlainText("Gleaner Chaquopy spike report", output.text.toString()))
-        Toast.makeText(this, "Report copied (${output.text.length} characters)", Toast.LENGTH_SHORT).show()
+        val report = output.text.toString()
+        val clipboard = getSystemService(ClipboardManager::class.java)
+        clipboard.setPrimaryClip(ClipData.newPlainText("Gleaner Chaquopy spike report", report))
+        // Read it back: the toast must not claim a copy that Android cut short.
+        val copied = clipboard.primaryClip?.getItemAt(0)?.text?.toString()
+        val message = if (copied == report) "Report copied (${report.length} characters)" else "COPY FAILED: use text selection"
+        Log.i("spike", message)
+        Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
     }
 }

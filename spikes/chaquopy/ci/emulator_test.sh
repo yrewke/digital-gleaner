@@ -1,6 +1,6 @@
 #!/bin/bash
 # Install each APK on the CI emulator, run all steps twice, print both reports,
-# then press Copy report and paste it back to prove the clipboard holds it all.
+# then press Copy report (the app reads the clipboard back and logs the result).
 # The emulator is x86_64 and translates the arm64 code, so times mean little,
 # and TikTok or YouTube may refuse the runner's data-centre address.
 # Asserted: Python, yt-dlp, cffi, curl_cffi and one request work; copy works.
@@ -49,19 +49,7 @@ for apk in "$@"; do
   wait_done || status=1
   adb exec-out screencap -p > "$name.png"
   tap "Copy report"
-  sleep 1
-  tap "https://www.youtube.com"
-  sleep 1
-  adb shell input keyevent KEYCODE_PASTE
   sleep 2
-  adb shell uiautomator dump /sdcard/ui.xml >/dev/null
-  adb exec-out cat /sdcard/ui.xml > ui.xml
-  if python3 - <<'PY'
-import sys, xml.etree.ElementTree as ET
-field = next(n.get("text") for n in ET.parse("ui.xml").iter("node") if n.get("class") == "android.widget.EditText")
-print("pasted", len(field), "characters")
-sys.exit(not ("Gleaner Chaquopy spike" in field and "ALL STEPS DONE" in field))
-PY
-  then echo "COPY OK"; else echo "COPY FAILED"; status=1; fi
+  adb logcat -d -s spike:I | grep "Report copied" || { echo "COPY FAILED"; status=1; }
 done
 exit $status
