@@ -44,12 +44,16 @@ final class EngineState {
       );
 }
 
-/// Deletes [dir] unless a program is using a file in it. Windows refuses to
-/// rename such a folder, so a program that runs from it never loses half its
-/// files. Returns false when the folder stays.
+/// Deletes [dir] unless it is in use, so a program that runs from it never
+/// loses half its files. Returns false when the folder stays. On Windows a
+/// running program cannot be opened for writing, and a folder with an open file
+/// cannot be renamed; other systems keep deleted files alive by themselves.
 bool deleteIfUnused(Directory dir) {
   final Directory gone;
   try {
+    for (final f in dir.listSync().whereType<File>()) {
+      if (Platform.isWindows && f.path.endsWith('.exe')) f.openSync(mode: FileMode.append).closeSync();
+    }
     gone = dir.renameSync('${dir.path}.old');
   } on FileSystemException {
     return !dir.existsSync();

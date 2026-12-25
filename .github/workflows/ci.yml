@@ -207,3 +207,48 @@ jobs:
           name: digital-gleaner-windows-x64
           path: ${{ steps.windows-package.outputs.archive }}
           if-no-files-found: error
+
+  # The command line program and MCP server, with the same engine folder.
+  cli:
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v6
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.50.0'
+          cache: true
+          # Package lock files are not committed, so pubspec.yaml is part of the key.
+          pub-cache-key: pub-:os:-:arch:-${{ hashFiles('**/pubspec.lock', '**/pubspec.yaml') }}
+      - name: Cache Windows engine binaries
+        id: windows-engine-cache
+        uses: actions/cache@v5
+        with:
+          path: app/windows/engine/
+          key: windows-x64-engine-${{ hashFiles('packages/gleaner_engine/lib/src/pins.dart', 'packages/gleaner_engine/licenses/deno.txt', 'packages/gleaner_engine/tool/*', 'packages/gleaner_engine/python/*.py', 'packages/gleaner_engine/third_party/**') }}
+      - name: Fetch Windows engine binaries
+        if: steps.windows-engine-cache.outputs.cache-hit != 'true'
+        working-directory: packages/gleaner_engine
+        shell: pwsh
+        run: |
+          flutter pub get
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dart run tool/fetch_windows_bins.dart ../../app/windows/engine
+      - name: Analyze and test
+        working-directory: packages/gleaner_cli
+        shell: bash
+        run: |
+          dart pub get
+          dart analyze
+          dart test
+      - name: Package and check from outside
+        working-directory: packages/gleaner_cli
+        shell: bash
+        run: |
+          dart run tool/package.dart ../../app/windows/engine build/gleaner-cli
+          dart run tool/smoke.dart build/gleaner-cli
+      - uses: actions/upload-artifact@v7
+        with:
+          name: gleaner-cli-windows-x64
+          path: packages/gleaner_cli/build/gleaner-cli
+          if-no-files-found: error

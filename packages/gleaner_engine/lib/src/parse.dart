@@ -118,7 +118,8 @@ VideoExtras videoExtras(Json j) {
   final sound = [_str(j['artist']) ?? (artists.isEmpty ? null : _str(artists.first)), _str(j['track'])].nonNulls.join(' - ');
   return VideoExtras(
     channelUrl: _str(j['channel_url']) ?? _str(j['uploader_url']),
-    handle: _str(j['uploader_id']) ?? _str(j['uploader']),
+    // YouTube has the name of the link in uploader_id, TikTok in uploader.
+    handle: '${j['uploader_id']}'.startsWith('@') ? j['uploader_id'] as String : _str(j['uploader']),
     followerCount: _int(j['channel_follower_count']),
     repostCount: _int(j['repost_count']),
     saveCount: _int(j['save_count']),

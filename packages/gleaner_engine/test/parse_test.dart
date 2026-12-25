@@ -136,4 +136,23 @@ void main() {
     expect(parseYmd('2024-02-29'), isNull);
     expect(parseYmd(null), isNull);
   });
+
+  test('extras: link name, counts, sound, caption languages without machine translations', () {
+    final x = videoExtras({
+      'uploader': 'sample.cook',
+      'uploader_id': '700',
+      'channel_follower_count': 12,
+      'repost_count': 3,
+      'save_count': 4,
+      'artist': 'Sample Band',
+      'track': 'Song',
+      'tags': ['bread', 5],
+      'subtitles': {'ar': <Object>[], 'live_chat': <Object>[]},
+      'automatic_captions': {'ar-orig': <Object>[], 'fr': <Object>[]},
+    });
+    expect([x.handle, x.followerCount, x.repostCount, x.saveCount, x.sound], ['sample.cook', 12, 3, 4, 'Sample Band - Song']);
+    expect([x.tags, x.captionLangs, x.autoCaptionLangs], [['bread'], ['ar'], ['ar']]);
+    expect(videoExtras({'uploader': 'Sample Cook', 'uploader_id': '@sample'}).handle, '@sample');
+    expect([videoExtras({}).handle, videoExtras({}).sound], [null, null]);
+  });
 }

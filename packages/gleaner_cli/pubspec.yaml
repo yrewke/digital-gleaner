@@ -1,0 +1,22 @@
+name: gleaner_cli
+description: Command line program and MCP server for Digital Gleaner, on the app's own engine.
+publish_to: none
+version: 0.1.0
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  args: ^2.7.0
+  ffi: ^2.1.4
+  gleaner_core:
+    path: ../gleaner_core
+  gleaner_engine:
+    path: ../gleaner_engine
+
+dev_dependencies:
+  flutter_lints: ^6.0.0
+  test: ^1.32.0
+
+executables:
+  gleaner:
