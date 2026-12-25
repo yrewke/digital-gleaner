@@ -3,23 +3,19 @@ package com.irewak.gleaner_engine
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
-import com.yausername.youtubedl_android.YoutubeDL
-import com.yausername.youtubedl_android.YoutubeDLException
-import com.yausername.youtubedl_android.YoutubeDLRequest
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
-import java.io.File
 import java.util.concurrent.Executors
 
 /**
- * Runs yt-dlp through youtubedl-android. Nothing else: Dart builds every
+ * Runs Python modules through Chaquopy. Nothing else: Dart builds every
  * argument, parses every output and owns the updater. Keep it that way, so a
  * yt-dlp change never needs Kotlin changes.
  *
- * Methods: init, run(id, args), kill(id), activate(path).
- * Events on gleaner_engine/lines: {id, line} for each stdout line of a run.
+ * Methods: init, run(id, module, args, libs), kill(id).
+ * Events on gleaner_engine/lines: {id, line} for each output line of a run.
  */
 class GleanerEnginePlugin : FlutterPlugin, MethodChannel.MethodCallHandler, EventChannel.StreamHandler {
     private lateinit var context: Context
@@ -52,10 +48,13 @@ class GleanerEnginePlugin : FlutterPlugin, MethodChannel.MethodCallHandler, Even
         pool.execute {
             try {
                 val value: Any? = when (call.method) {
-                    "init" -> init()
-                    "run" -> run(call.argument<String>("id")!!, call.argument<List<String>>("args")!!)
-                    "kill" -> YoutubeDL.getInstance().destroyProcessById(call.argument<String>("id")!!)
-                    "activate" -> activate(call.argument<String>("path"))
+                    "init" -> mapOf(
+                        "filesDir" to context.filesDir.absolutePath,
+                        "cacheDir" to context.cacheDir.absolutePath,
+                        "nativeLibraryDir" to context.applicationInfo.nativeLibraryDir,
+                    )
+                    "run" -> run(call)
+                    "kill" -> runs(context).kill(call.argument<String>("id")!!)
                     else -> {
                         main.post { result.notImplemented() }
                         return@execute
@@ -69,43 +68,23 @@ class GleanerEnginePlugin : FlutterPlugin, MethodChannel.MethodCallHandler, Even
         }
     }
 
-    private fun init(): Map<String, Any> {
-        YoutubeDL.getInstance().init(context) // no-op after the first call
-        return mapOf("filesDir" to context.filesDir.absolutePath, "cacheDir" to context.cacheDir.absolutePath)
+    /** Never throws for a failed run: returns its exit code and stderr. */
+    private fun run(call: MethodCall): Map<String, Any> {
+        val id = call.argument<String>("id")!!
+        val outcome = runs(context).run(
+            id,
+            call.argument<String>("module")!!,
+            call.argument<List<String>>("args")!!,
+            call.argument<List<String>>("libs")!!,
+        ) { line -> main.post { sink?.success(mapOf("id" to id, "line" to line)) } }
+        return mapOf("exitCode" to outcome.exitCode, "out" to outcome.out, "err" to outcome.err)
     }
 
-    /** Never throws for a yt-dlp failure: returns its exit code and stderr. */
-    private fun run(id: String, args: List<String>): Map<String, Any> {
-        YoutubeDL.getInstance().init(context)
-        val request = YoutubeDLRequest(emptyList<String>()).addCommands(args)
-        return try {
-            val r = YoutubeDL.getInstance().execute(request, id, false) { _, _, line ->
-                main.post { sink?.success(mapOf("id" to id, "line" to line)) }
-            }
-            mapOf("exitCode" to r.exitCode, "out" to r.out, "err" to r.err)
-        } catch (e: YoutubeDL.CanceledException) {
-            mapOf("exitCode" to 130, "out" to "", "err" to "cancelled")
-        } catch (e: YoutubeDLException) {
-            // The library throws on exit > 0 with stderr as the message.
-            mapOf("exitCode" to 1, "out" to "", "err" to (e.message ?: ""))
-        }
-    }
+    private companion object {
+        // One pair of Python processes for the app, even with several Flutter engines.
+        private var shared: PythonRuns? = null
 
-    /** The library always runs this file. Null path restores the bundled yt-dlp. */
-    private fun activate(path: String?) {
-        val dir = File(context.noBackupFilesDir, "${YoutubeDL.baseName}/${YoutubeDL.ytdlpDirName}")
-        val target = File(dir, YoutubeDL.ytdlpBin)
-        if (path == null) {
-            dir.deleteRecursively()
-            YoutubeDL.getInstance().init_ytdlp(context, dir)
-            return
-        }
-        dir.mkdirs()
-        val tmp = File(dir, "${YoutubeDL.ytdlpBin}.tmp")
-        File(path).copyTo(tmp, overwrite = true)
-        if (!tmp.renameTo(target)) {
-            target.delete()
-            check(tmp.renameTo(target)) { "could not activate $path" }
-        }
+        @Synchronized
+        fun runs(context: Context) = shared ?: PythonRuns(context).also { shared = it }
     }
 }

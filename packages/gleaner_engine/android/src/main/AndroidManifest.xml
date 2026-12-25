@@ -1,3 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
+    <application>
+        <!-- Python runs in processes of its own, so cancelling can kill them. -->
+        <service android:name=".PythonServiceA" android:process=":engine1" android:exported="false" />
+        <service android:name=".PythonServiceB" android:process=":engine2" android:exported="false" />
+    </application>
 </manifest>

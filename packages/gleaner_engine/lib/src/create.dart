@@ -31,9 +31,18 @@ Future<YtDlpEngine> _create(String? dataDir, String? bundledYtDlp) async {
   if (Platform.isAndroid) {
     final paths = await androidInit();
     final store = EngineStore(Directory('${paths.filesDir}/gleaner_engine'));
-    // Android's library adds its own QuickJS runtime to every call.
-    return _build(AndroidRunner(), ArgsConfig(cacheDir: '${paths.cacheDir}/yt-dlp', ffmpegLocation: paths.cacheDir), store,
-        const AndroidTarget(), Directory('${paths.cacheDir}/reaps'));
+    List<String> libs() {
+      final active = store.running;
+      return [if (active != bundled) AndroidTarget.libIn(store.versionDir(active))];
+    }
+
+    return _build(
+      AndroidRunner('yt_dlp', libs: libs),
+      ArgsConfig(cacheDir: '${paths.cacheDir}/yt-dlp', jsRuntime: () => 'quickjs:${paths.nativeLibraryDir}/libqjs.so'),
+      store,
+      const AndroidTarget(),
+      Directory('${paths.cacheDir}/reaps'),
+    );
   }
   if (dataDir == null || bundledYtDlp == null) {
     throw ArgumentError('dataDir and bundledYtDlp are required on desktop');
@@ -46,7 +55,7 @@ Future<YtDlpEngine> _create(String? dataDir, String? bundledYtDlp) async {
     cacheDir: Directory('$dataDir/engine/quickjs'),
   )..locate();
   String exe() {
-    final active = store.read().active;
+    final active = store.running;
     return active == bundled ? bundledYtDlp : WindowsTarget.exeIn(store.versionDir(active));
   }
 

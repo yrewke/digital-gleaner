@@ -56,14 +56,55 @@ jobs:
             ~/.gradle/wrapper
           key: gradle-${{ runner.os }}-${{ hashFiles('app/android/**/*.gradle*', 'app/android/**/gradle-wrapper.properties', 'app/android/gradle.properties', 'packages/gleaner_engine/android/**/*.gradle*') }}
           restore-keys: gradle-${{ runner.os }}-
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13' # must match the version in gleaner_engine's build.gradle.kts
       - name: Build Android ARM64 debug APK
         working-directory: app
         run: flutter build apk --debug --target-platform android-arm64 --split-per-abi
+      - name: Check the native libraries
+        run: |
+          unzip -l app/build/app/outputs/flutter-apk/app-arm64-v8a-debug.apk | awk '/\.so$/ {print $4}' > libs.txt
+          cat libs.txt
+          for lib in libqjs libchaquopy_java libpython3.13; do grep -q "lib/arm64-v8a/$lib.so" libs.txt; done
+          ! grep -v "lib/arm64-v8a/" libs.txt
+      - name: Build the engine check for the emulator
+        working-directory: app
+        run: |
+          flutter build apk --profile --target-platform android-arm64 --split-per-abi -t integration_test/android_engine_main.dart
+          cp build/app/outputs/flutter-apk/app-arm64-v8a-profile.apk engine-check.apk
+      - uses: actions/upload-artifact@v7
+        with:
+          name: engine-check
+          path: app/engine-check.apk
+          if-no-files-found: error
       - uses: actions/upload-artifact@v7
         with:
           name: digital-gleaner-android-arm64-debug
           path: app/build/app/outputs/flutter-apk/app-arm64-v8a-debug.apk
           if-no-files-found: error
+
+  emulator:
+    needs: android
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v8
+        with:
+          name: engine-check
+      - name: Allow KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Check the engine on an Android 12 emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 31
+          target: google_apis
+          arch: x86_64
+          script: bash app/tool/emulator_test.sh engine-check.apk
 
   windows:
     needs: test

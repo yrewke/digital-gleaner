@@ -6,22 +6,16 @@ import 'registry.dart';
 
 /// Settings every call shares.
 final class ArgsConfig {
-  const ArgsConfig({required this.cacheDir, this.jsRuntime, this.denoPath, this.ffmpegLocation});
+  const ArgsConfig({required this.cacheDir, this.jsRuntime, this.denoPath});
 
   /// yt-dlp cache (solved player JS). Speeds up YouTube calls.
   final String cacheDir;
 
   /// `--js-runtimes` value, e.g. `quickjs:C:\...\qjs.exe`, read on every
   /// call (the runtime can appear after an update). Null or a null result
-  /// means none: Android's library adds its own QuickJS.
+  /// means none.
   final String? Function()? jsRuntime;
   final String? denoPath;
-
-  /// Android: youtubedl-android always adds `--ffmpeg-location` to a
-  /// libffmpeg.so we do not ship, and yt-dlp warns on every call. Our args
-  /// come after the library's, so an existing folder without ffmpeg here
-  /// wins and silences it. Gleaner never needs ffmpeg (text only).
-  final String? ffmpegLocation;
 
   List<String> get base => forText(noJs: false);
 
@@ -33,11 +27,12 @@ final class ArgsConfig {
       '--no-color',
       '--cache-dir',
       cacheDir,
-      // Clears both yt-dlp's default Deno and Android's prepended QuickJS.
+      // Else yt-dlp tests TikTok formats by downloading media bytes (text only).
+      '--no-check-formats',
+      // Clears yt-dlp's default Deno.
       if (noJs) ...['--no-js-runtimes', '--ignore-no-formats-error'],
       if (!noJs && denoPath != null) ...['--js-runtimes', 'deno:$denoPath'],
       if (js != null) ...['--js-runtimes', js],
-      if (ffmpegLocation != null) ...['--ffmpeg-location', ffmpegLocation!],
     ];
   }
 }

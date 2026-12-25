@@ -8,18 +8,12 @@ const url = 'https://www.youtube.com/watch?v=jNQXAC9IVRw';
 
 void main() {
   test('base args: no user config, cache dir, optional JS runtime', () {
-    expect(c.base, ['--ignore-config', '--no-progress', '--no-color', '--cache-dir', '/cache']);
+    expect(c.base, ['--ignore-config', '--no-progress', '--no-color', '--cache-dir', '/cache', '--no-check-formats']);
     String? js;
     final w = ArgsConfig(cacheDir: 'C:/c', jsRuntime: () => js);
     expect(w.base, isNot(contains('--js-runtimes')));
     js = r'quickjs:C:\q\qjs.exe'; // appears after update() fetched it
     expect(w.base.sublist(w.base.length - 2), ['--js-runtimes', r'quickjs:C:\q\qjs.exe']);
-  });
-
-  test('Android ffmpeg location comes last in the base args', () {
-    const a = ArgsConfig(cacheDir: '/c', ffmpegLocation: '/cache');
-    expect(a.base.sublist(a.base.length - 2), ['--ffmpeg-location', '/cache']);
-    expect(c.base, isNot(contains('--ffmpeg-location')));
   });
 
   test('probe asks for one entry more than the limit, flat, no download', () {

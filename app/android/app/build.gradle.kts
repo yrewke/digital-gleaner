@@ -20,7 +20,7 @@ android {
         applicationId = "com.irewak.digital_gleaner"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
-        // youtubedl-android (Python, QuickJS) needs API 24+.
+        // Python and curl_cffi in gleaner_engine need API 24+.
         minSdk = maxOf(24, flutter.minSdkVersion)
         targetSdk = flutter.targetSdkVersion
         // Uses the version code from pubspec.yaml. When using split APKs, 1000 * ABI_VERSION
@@ -31,7 +31,7 @@ android {
         versionName = flutter.versionName
     }
 
-    // Python and QuickJS from youtubedl-android run as files from jniLibs; they must be extracted.
+    // QuickJS runs as a program from the native library folder, so it must be extracted.
     packaging {
         jniLibs {
             useLegacyPackaging = true
