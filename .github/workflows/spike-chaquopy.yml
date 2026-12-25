@@ -42,8 +42,8 @@ jobs:
         run: |
           pip install cibuildwheel==4.4.0
           export ANDROID_HOME="$ANDROID_SDK_ROOT"
-          # PKG_CONFIG=false stops cffi from finding the runner's own x86_64 libffi.
-          export CIBW_ENVIRONMENT="PKG_CONFIG=false CFLAGS='-I$PWD/libffi/include' LDFLAGS='-L$PWD/libffi/lib'"
+          # cibuildwheel sets its own CFLAGS and PKG_CONFIG; this path is the hook it leaves open.
+          export CIBW_ENVIRONMENT="PKG_CONFIG_PATH=$PWD/libffi/lib/pkgconfig"
           cibuildwheel --output-dir wheels src/cffi-2.1.1.tar.gz
           ls -l wheels
       - uses: actions/upload-artifact@v7

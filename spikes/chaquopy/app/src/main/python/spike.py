@@ -86,8 +86,8 @@ class _Log:
         self.sink = sink
 
     def debug(self, msg):
-        # "impersonat": says which target a request used; the rest is noise
-        if "impersonat" in msg.lower():
+        # keep only the line that names the target; the rest is noise
+        if "Impersonation target" in msg:
             self.sink.append(msg)
 
     def info(self, msg):
