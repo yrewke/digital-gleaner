@@ -1,0 +1,115 @@
+name: Chaquopy spike
+
+# Throwaway workflow for spikes/chaquopy. It never runs on main.
+on:
+  push:
+    branches: [spike/chaquopy]
+    paths: ['spikes/chaquopy/**', '.github/workflows/spike-chaquopy.yml', '!**/README.md']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: spikes/chaquopy
+
+jobs:
+  cffi:
+    # PyPI has no Android wheel for cffi 2.1.1, so build it from PyPI's own sdist.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.14'
+      - name: Get the cffi source and a static libffi for Android
+        run: |
+          pip download --no-deps --no-binary :all: cffi==2.1.1 -d src
+          mkdir libffi
+          curl -fsSL https://github.com/beeware/cpython-android-source-deps/releases/download/libffi-3.4.4-3/libffi-3.4.4-3-aarch64-linux-android.tar.gz | tar xz -C libffi
+          find libffi -type f
+      - name: Build the wheel
+        env:
+          CIBW_PLATFORM: android
+          CIBW_ARCHS: arm64_v8a
+          CIBW_BUILD: cp314-*
+          CIBW_TEST_SKIP: '*'
+          ANDROID_API_LEVEL: '24'
+        run: |
+          pip install cibuildwheel==4.4.0
+          export ANDROID_HOME="$ANDROID_SDK_ROOT"
+          # PKG_CONFIG=false stops cffi from finding the runner's own x86_64 libffi.
+          export CIBW_ENVIRONMENT="PKG_CONFIG=false CFLAGS='-I$PWD/libffi/include' LDFLAGS='-L$PWD/libffi/lib'"
+          cibuildwheel --output-dir wheels src/cffi-2.1.1.tar.gz
+          ls -l wheels
+      - uses: actions/upload-artifact@v7
+        with:
+          name: cffi-android-wheel
+          path: spikes/chaquopy/wheels/*.whl
+          if-no-files-found: error
+
+  apk:
+    needs: cffi
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { py: '3.14', cffi: '2.1.1' }    # the APK to install
+          - { py: '3.13', cffi: '1.17.1' }   # comparison: Chaquopy's own cffi, pin bypassed
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: cffi-android-wheel
+          path: spikes/chaquopy/wheels
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.py }}
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: '9.9.4'
+      - name: Build the APK
+        run: |
+          gradle :app:assembleDebug -Ppy=${{ matrix.py }} -Pcffi=${{ matrix.cffi }} --stacktrace
+          mv app/build/outputs/apk/debug/app-debug.apk gleaner-chaquopy-spike-py${{ matrix.py }}.apk
+          ls -l *.apk
+      - name: Check that every native library is arm64
+        run: python ci/verify_apk.py gleaner-chaquopy-spike-py${{ matrix.py }}.apk
+      - uses: actions/upload-artifact@v7
+        with:
+          name: gleaner-chaquopy-spike-py${{ matrix.py }}
+          path: spikes/chaquopy/gleaner-chaquopy-spike-py${{ matrix.py }}.apk
+          if-no-files-found: error
+
+  emulator:
+    needs: apk
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: gleaner-chaquopy-spike-py*
+          merge-multiple: true
+          path: spikes/chaquopy/apk
+      - name: Allow KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Load everything on an Android 12 emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 31
+          target: google_apis
+          arch: x86_64
+          working-directory: spikes/chaquopy
+          script: bash ci/emulator_test.sh apk/*.apk

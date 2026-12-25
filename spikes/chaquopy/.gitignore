@@ -1,0 +1,10 @@
+.venv/
+.gradle/
+build/
+wheels/
+local.properties
+__pycache__/
+*.apk
+/src/
+/libffi/
+out/
