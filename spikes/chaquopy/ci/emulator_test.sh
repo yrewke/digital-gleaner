@@ -7,12 +7,18 @@
 id=com.irewak.gleaner_spike.chaquopy
 status=0
 
+crash_log() {
+  sleep 5
+  adb logcat -d -b crash | tail -150
+  adb logcat -d | grep -E "ActivityManager.*($id|lowmemory)|lmkd|Fatal signal|libndk_translation" | tail -30
+}
+
 wait_done() {
   for _ in $(seq 100); do
     sleep 3
     adb shell run-as $id cat files/report.txt > report.txt 2>/dev/null
     grep -q "ALL STEPS DONE" report.txt && break
-    adb shell pidof $id >/dev/null || { echo "PROCESS DIED"; break; }
+    adb shell pidof $id >/dev/null || { echo "PROCESS DIED"; crash_log; break; }
   done
   cat report.txt
   grep -q "^\[PASS\] 1\." report.txt && grep -q "^\[PASS\] 2\." report.txt

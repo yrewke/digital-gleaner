@@ -217,12 +217,55 @@ def step_tiktok_reader(lines, youtube, tiktok):
                 and replies and replies["replies"])
 
 
+# ---- step 6 ---------------------------------------------------------------
+
+def step_stability(lines, youtube, tiktok):
+    """Many curl_cffi sessions against a server inside this process.
+
+    No outside traffic. Added because the app process died once on the CI
+    emulator inside a curl_cffi step; last, so a crash here loses nothing.
+    """
+    import threading
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+    from curl_cffi import requests as curl_requests
+    body = b"x" * 200_000
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self):
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *args):
+            pass
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    url = f"http://127.0.0.1:{server.server_port}/"
+
+    def loop():
+        for _ in range(100):
+            session = curl_requests.Session(impersonate="chrome")
+            for _ in range(3):
+                assert session.get(url, timeout=30).content == body
+            session.close()
+        return True
+    try:
+        done, _ = _timed(lines, "100 sessions, 300 local requests", loop)
+    finally:
+        server.shutdown()
+        server.server_close()
+    return bool(done)
+
+
 STEPS = [
     ("1. Python, yt-dlp and versions", step_versions),
     ("2. curl_cffi and impersonation", step_curl_cffi),
     ("3. yt-dlp: YouTube metadata and subtitles", step_youtube),
     ("4. yt-dlp: TikTok metadata", step_tiktok_ytdlp),
     ("5. TikTok reader: transcript, comments, replies", step_tiktok_reader),
+    ("6. curl_cffi stability, local requests only", step_stability),
 ]
 
 
