@@ -43,3 +43,18 @@ cd app                     && flutter pub get && flutter analyze && flutter test
 
 - Log every fix that changed behaviour in `docs/DECISIONS-LOG.md`.
 - Update `team/BOARD.md`: P0-B result, E-1 test result, T-1 and T-2 results.
+
+## 5. Phone checklist for `feature/one-engine` (no ADB needed)
+
+Install `digital-gleaner-one-engine.apk`. If Android refuses because of the signature, uninstall the old Gleaner first; that clears its history.
+
+1. Open the app. Settings shows "أداة الحصاد" with version 2026.11.23. The first start may take some seconds.
+2. TikTok: share a video with a few hundred comments to Gleaner, choose the full preset, reap. Expect details, transcript, comments with replies, and "X of Y".
+3. YouTube: share a video, choose Standard, reap. Expect transcript and comments.
+4. Cancel: start a full reap, press cancel while comments are counting. It must stop within about 2 seconds, and the next reap must start normally.
+5. Cancel without a network: start a reap, turn on flight mode, press cancel. Same result. Turn flight mode off.
+6. Save JSON, MD and CSV once, and open one of them.
+7. Settings, check for an update. Expect a newer version and no error. Then repeat step 2.
+8. Leave the app during a reap for a minute and come back. The queue continues.
+
+If anything looks wrong: Settings, About, press Copy ("نسخ") under diagnostics, and paste the text into the chat. It holds versions, the phone's engine state and the last 20 reasons.

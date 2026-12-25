@@ -27,7 +27,7 @@ Options that contact another service ask for permission before you first enable 
 
 ## Supported sites
 
-Gleaner uses yt-dlp, so site support depends on the installed version. Tests on Windows covered YouTube text and TikTok video details. Available text varies by site and video. See the [engine test report](spikes/engine/REPORT.md).
+Gleaner uses yt-dlp for most sites and its own reader for TikTok videos. Site support depends on the installed version. Tests on Windows covered YouTube text, and TikTok details, captions and comments. Available text varies by site and video. See the [engine test report](spikes/engine/REPORT.md).
 
 ## Licence
 

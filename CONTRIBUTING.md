@@ -5,7 +5,7 @@ Use Flutter 3.50.0 as pinned in [CI](.github/workflows/ci.yml). See the [README]
 ## Repository layout
 
 - `packages/gleaner_core` contains Dart models, text parsers, exports, settings, history and the queue.
-- `packages/gleaner_engine` wraps yt-dlp on Android and Windows and manages engine updates.
+- `packages/gleaner_engine` wraps yt-dlp and the TikTok reader on Android and Windows and manages engine updates.
 - `packages/gleaner_ui` contains the brand components and Flutter screens.
 - `app` wires the packages together and handles platform integration.
 

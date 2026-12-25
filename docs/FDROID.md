@@ -17,10 +17,10 @@ For Ahmed. Nothing has been submitted. Check each item against the current [F-Dr
 - [ ] With `--split-per-abi`, Flutter offsets the version code per ABI (arm64 becomes 2001, not 1). Decide the version code scheme, then name the changelog file to match.
 - [ ] Confirm the application ID `com.irewak.digital_gleaner` (still marked TODO in Gradle) and the app label (`digital_gleaner` in the manifest). The ID cannot change after publication.
 
-## yt-dlp and Python through youtubedl-android
+## yt-dlp and Python through Chaquopy
 
-- [ ] `io.github.junkfood02.youtubedl-android:library:0.18.1` (GPL-3.0) comes from Maven Central with prebuilt native binaries: CPython 3.12, QuickJS, yt-dlp and Termux libraries (OpenSSL, libffi, zlib, sqlite and others).
-- [ ] F-Droid expects binaries to be built from source or to come from sources it trusts. Ask the F-Droid reviewers whether this library is accepted, or what must be built from source. This is the largest risk.
+- [ ] The Chaquopy Gradle plugin 17.2.0 (MIT) comes from Maven Central and downloads a prebuilt CPython 3.13 for Android. The Python packages come from PyPI and Chaquopy's package index; curl_cffi, cffi and libffi are prebuilt native code. QuickJS-ng is built from source.
+- [ ] F-Droid expects binaries to be built from source or to come from sources it trusts. Ask the F-Droid reviewers whether these are accepted, or what must be built from source. This is the largest risk.
 - [ ] The app can update yt-dlp at runtime from GitHub releases, only when the user checks for an update. Downloading executable code is something F-Droid reviews closely. Be ready to explain it, or to disable it in an F-Droid build flavour.
 
 ## Licences

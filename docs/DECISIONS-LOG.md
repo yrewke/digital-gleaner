@@ -218,3 +218,38 @@ Columns: date, decision, why, alternatives, who decided, Ahmed review (Needs Ahm
 - **Decision:** `team/codex-queue.sh` (`codex exec` loop) is deleted. Codex tasks go through Digital Space Codeg with a Gleaner-only team config, its own port and its own Codex thread, kept outside this public repo (it holds local paths and a token). Codex stops at 95% of its 5-hour window and writes `team/reports/codex-handover.md`.
 - **Why:** Ahmed's global rule of 2026-12-05: Codex and OpenCode workers only through Codeg `team.mjs`, one config per project, never another project's thread.
 - **Who:** Ahmed (rule), manager (setup). **Ahmed:** FYI.
+
+### D-038 · 2026-12-25 · Android: Chaquopy in a killable process replaces youtubedl-android
+- **Decision:** Android runs Python through Chaquopy 17.2.0 (MIT), with yt-dlp, curl_cffi and the TikTok reader in the same Python. Python lives in two service processes, `:engine1` and `:engine2`, one run each at a time. Cancel kills the process. QuickJS-ng is built from source and passed to yt-dlp as before, so the JS retry of D-029 stays.
+- **Why:** curl_cffi, which both readers need for TikTok, has Android wheels that work here and not in youtubedl-android. Cancel evidence, CI emulator run 51800423975: asking a blocked call to stop with an exception ended a Python loop and a curl read at once, but a plain socket read was still blocked after 8 seconds. Killing the process passed 12 of 12 (Python loop, socket read, curl read, QuickJS), each in about 1.0 to 1.2 seconds, with no files coming back and no QuickJS left over. One second of that was our own wait and is now gone. A cancelled reap through the engine removed its folder, and a link check in the other process survived.
+- **Update evidence, same run:** a damaged download was refused by its SHA-256, a failing smoke test went back to the bundled version, the real yt-dlp 2026.12.12 replaced the bundled 2026.11.23 without an app update, and a manual rollback worked.
+- **Python 3.13, not 3.14:** curl_cffi asks for cffi 2.1.1, which has no Android wheel. Chaquopy's cffi 1.17.1 for Python 3.13 works with it, needs no build of our own, and had 0 emulator deaths in 9 runs. Python 3.14 with a self-built cffi died in 2 of 8, inside the emulator's ARM translator.
+- **Limits:** arm64 only, because curl_cffi publishes no other Android wheels. Not yet run on a phone: youtubedl-android stays on `main` until Ahmed has tested the branch build.
+- **Alternatives:** cooperative stop in one process (fails the 2-second rule), keeping youtubedl-android (no TikTok comments).
+- **Who:** engine worker. **Ahmed:** approved the plan; phone test pending.
+
+### D-039 · 2026-12-25 · One engine, several readers inside it
+- **Decision:** replaces "only yt-dlp talks to platforms". Single TikTok videos use a second reader (an unchanged part of omkarcloud/tiktok-scraper plus our own wrapper) for details, transcript, comments and replies. Everything else, TikTok profiles included, stays on yt-dlp. The reader writes yt-dlp's field names, so the same parser reads both. If it fails, yt-dlp does the reap; if comments or transcript are then missing, the reap succeeds with the existing `partialComments` or `noTranscript` warning, and the real reason goes to diagnostics.
+- **Comment refill:** TikTok says "no more pages" too early and gives no error. While the held count is below the platform counter and the preset asks for more, the reader walks again, at most 3 more passes within 90 seconds, and merges by comment id. It stops when a pass adds nothing. Nothing that is held is dropped. A remaining gap shows as "X of Y" with `partialComments`.
+- **UI:** the user sees one tool. "yt-dlp" is gone from settings, hints and errors, which now say "أداة الحصاد" and "reaping engine" (the names `strings.dart` already used). Real names stay in diagnostics, licences and packs. The Comments tab now shows the `partialComments` text, because an empty list without it looked like "no comments". The raw reason of a failed update moved from Settings to diagnostics, since it names the tools.
+- **Golden images updated:** About (the label) and the export sheet (the JSON byte count grew by the new `produced_by` line).
+- **Who:** Ahmed (the rule and the second source), engine worker (the rest). **Ahmed:** decided.
+
+### D-040 · 2026-12-25 · Windows: the reader ships with python.org's embeddable Python
+- **Decision:** `engine/reader/` holds Python 3.14.11 (embeddable), curl_cffi, cffi, certifi and the reader, all pinned by SHA-256 and assembled by `tool/fetch_windows_bins.dart`. The user needs no Python; the folder ignores an installed one.
+- **Measured** on the development laptop, medians of 15 alternating starts: bare start 0.12 to 0.14 s against 0.25 s for a PyInstaller folder; start with all imports and one signed request 0.60 s against 0.58 to 0.59 s after storing the standard library uncompressed and precompiling (0.65 to 0.79 s before). Size 36 MB on disk against 30 MB.
+- **Why:** the speeds are equal for real work and better for a bare start, and the reader's own code stays plain files, so an update replaces a small zip instead of a whole frozen build.
+- **Alternatives:** PyInstaller folder; adding the reader to the yt-dlp build (not possible without building yt-dlp ourselves).
+- **Who:** engine worker. **Ahmed:** no review needed.
+
+### D-041 · 2026-12-25 · Pack version 1 gains `produced_by`
+- **Decision:** each video has `produced_by` (tool and version) right after `yt_dlp`. `yt_dlp` is null when yt-dlp did not read the video. The Markdown "Reaped" line uses the same name. The version stays 1.
+- **Why:** `yt_dlp` must not claim data that another reader produced. An added key is the smallest change, and `null` already means "absent" in this format.
+- **Risk:** a consumer that requires `yt_dlp` to be a string fails on TikTok videos. None is known.
+- **Who:** engine worker. **Ahmed:** FYI.
+
+### D-042 · 2026-12-25 · Reader updates: mechanism ready, no source yet
+- **Decision:** the update button can update the reader like yt-dlp: `gleaner-reader.zip` and `SHA2-256SUMS` from a release, checksum, offline smoke test, rollback. `tool/pack_reader.py release` builds both files. `readerReleaseApi` in `create.dart` is null, so nothing is contacted and nothing is published.
+- **To turn it on:** a public address that answers like GitHub's "latest release". This repo's own "latest" is the app release, so it needs a separate small repo. The app must not accept a reader that needs newer Python packages than the bundled ones; the smoke test catches that.
+- **Also fixed:** on Windows the smoke test of a new yt-dlp started the old binary, because the new version was not recorded yet, so every real update would have rolled back. Main still has this fault.
+- **Who:** engine worker. **Ahmed:** decide whether and where to host it.

@@ -14,7 +14,7 @@ Read these before writing code:
 ## Hard rules
 
 1. **Flutter only.** One codebase for Android and Windows.
-2. **yt-dlp must stay updatable without GUI changes.** The UI never sees yt-dlp flags or raw yt-dlp output. Only `gleaner_engine` talks to yt-dlp, and the engine maps typed Dart requests to flags and parses yt-dlp JSON (`-J`, `info.json`). yt-dlp updates itself at runtime: Android through youtubedl-android's updater, Windows by downloading the release binary and checking `SHA2-256SUMS`. Keep the last working version and roll back if a smoke test fails.
+2. **One engine, several readers inside it; all updatable without GUI changes.** yt-dlp is the main reader, and a TikTok reader handles TikTok videos (D-039). The user must never notice separate tools. The UI never sees a reader's name, flags or raw output. Only `gleaner_engine` talks to the readers, and the engine maps typed Dart requests to flags and parses yt-dlp JSON (`-J`, `info.json`). yt-dlp is updated at runtime from its official release, checked against `SHA2-256SUMS`. Keep the last working version and roll back if a smoke test fails.
 3. **Advanced options are a data registry.** One list entry per option (id, label keys, yt-dlp flag mapping, type). The UI renders from the list. A new yt-dlp option means one new entry.
 4. **Privacy.** No telemetry, analytics or crash upload. Network only to the source platform, plus SponsorBlock when the user turns it on (off by default). No accounts or cookies by default.
 5. **Text only.** No video, audio or image download, and no FFmpeg.
@@ -30,7 +30,7 @@ Code writing is done. Build and test now. The manager runs builds and tests, fin
 
 ```
 packages/gleaner_core/     pure Dart: models, VTT parser, comment tree, pack builder, JSON/MD/CSV exporters, foreground queue, option registry
-packages/gleaner_engine/   one Dart interface; adapters: android (platform channel to youtubedl-android), desktop (yt-dlp binary via Process); updater
+packages/gleaner_engine/   one Dart interface; adapters: android (platform channel to Python in its own process), desktop (yt-dlp binary and the reader's Python via Process); updater
 packages/gleaner_ui/       brand kit (tokens, fonts, pixel basket, components) and all screens
 app/                       thin Flutter app shell: wiring, share intent, navigation
 design/                    HTML screen design (reference only)

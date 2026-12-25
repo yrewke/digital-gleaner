@@ -8,16 +8,17 @@ Change rule: any change to a public type here needs the manager's review and an 
 ## 1. Layers
 
 ```
-gleaner_ui  ──►  gleaner_engine (interface)  ──►  yt-dlp
+gleaner_ui  ──►  gleaner_engine (interface)  ──►  readers: yt-dlp, TikTok reader
      │                 │
      └──────►  gleaner_core  ◄──┘
 ```
 
 - `gleaner_core` is pure Dart. It owns every model, the option registry shape, the pack format and the exporters. No Flutter, no `dart:io` in the public API, no yt-dlp words.
+- One engine, several readers inside it (D-039). The engine picks a reader from the URL: single TikTok videos go to the TikTok reader (`python/gleaner_reader.py`), everything else to yt-dlp. If the TikTok reader fails, the engine continues with yt-dlp and tells nobody but the diagnostics log. Core, UI and `app/` must never branch on a reader, and no setting, label or error text names one.
 - The interface `GleanerEngine` (and `OptionEntry`) lives in `gleaner_core/lib/src/engine.dart`, so the queue, the UI and tests use it as pure Dart with a fake engine. `gleaner_engine` holds the adapters (Android, desktop), the registry entries and the updater, and re-exports the interface. It is the only code that builds yt-dlp arguments or reads yt-dlp output. It uses core's VTT parser and comment tree builder to turn yt-dlp output into core models.
 - `gleaner_ui` and `app/` see only core models and the `GleanerEngine` interface. They never import an adapter class directly except in `app/` wiring. Screens take a `GleanerEngine` and are built and tested against `FakeGleanerEngine` (core, `lib/testing.dart`).
 
-The test of this rule: a yt-dlp update that renames a flag or a JSON field changes files under `packages/gleaner_engine/` only.
+The test of this rule: a new reader, or a yt-dlp update that renames a flag or a JSON field changes files under `packages/gleaner_engine/` only.
 
 ## 2. Engine interface
 
@@ -40,22 +41,23 @@ abstract interface class GleanerEngine {
 | `list(req)` | `CollectionPage` | `-J --flat-playlist`, tab chosen by URL suffix (`/videos`, `/shorts`, `/streams`), `--playlist-end` for `limit`, date and duration filters with `--match-filters` or `--dateafter`, `skipReaped` with the engine's own archive file. |
 | `reap(req)` | stream of `ReapProgress`, then `ReapDone` | `--skip-download`, `--write-subs --write-auto-subs --sub-format vtt`, `--write-comments` with `--extractor-args youtube:max_comments=...`, registry flags. Never `-f` for a media download. On success, add the id to the archive. |
 | `options` | `List<OptionSpec>` | Specs only. Flags stay in the engine's `OptionEntry` list. |
-| `status()` | `EngineStatus` | Active and previous yt-dlp versions, last smoke test, `jsRuntimeOk` and `jsRuntimeProblem` (QuickJS missing or hash mismatch: yt-dlp runs degraded; Settings and diagnostics show it and suggest "Check for update"). |
-| `update()` | stream of `UpdateProgress`, then `UpdateFinished` | Android: youtubedl-android updater. Windows: release binary plus `SHA2-256SUMS` check. Smoke test after install; roll back to the kept version if it fails. |
+| `status()` | `EngineStatus` | Active and previous yt-dlp versions, `parts` (real names and versions of all readers, for diagnostics only), last smoke test, `jsRuntimeOk` and `jsRuntimeProblem` (QuickJS missing or hash mismatch: yt-dlp runs degraded; Settings and diagnostics show it and suggest "Check for update"). |
+| `update()` | stream of `UpdateProgress`, then `UpdateFinished` | One button and one result for every reader. Each reader: official release file plus `SHA2-256SUMS` check, install into `versions/<tag>`, smoke test, rollback to the kept version if it fails. The TikTok reader has no release source yet, so only yt-dlp is checked (D-042). |
 
 Rules every adapter keeps:
 - The only exception type that leaves the engine is `GleanerError`. Futures throw it; streams emit it as an error.
-- Cancelling a `reap` subscription kills the yt-dlp process within 2 seconds and leaves no partial files.
+- Cancelling a `reap` subscription kills the running process within 2 seconds and leaves no partial files, also while it waits for the network. On Android the process is one of two service processes that hold Python (D-038).
+- Text that could not be read is never shown as absent. When the platform counter says there is more than the engine holds, the reap has `partialComments`.
 - The engine is stateless between calls except for its archive and yt-dlp install. Queueing, pacing and backoff belong to core's queue (section 7), not the engine.
 - Text only: the engine never requests video, audio or image downloads and never runs FFmpeg. Thumbnails are URLs.
 - Network only to the source platform, plus `sendsDataTo` hosts of options the user turned on.
 
 Engine decisions from the P0-B spike (`spikes/engine/REPORT.md`, 2026-12-04):
 - Dart owns argument building, JSON parsing, error mapping and progress parsing (pure, testable). Kotlin and the Windows runner only start the process and stream stdout/stderr lines.
-- One Dart updater for both platforms (not the youtubedl-android updater): download, `SHA2-256SUMS` check, install into `versions/<tag>`, smoke test, keep the previous version, roll back on failure.
-- Windows uses the onedir `yt-dlp_win.zip` build (faster start). Android uses youtubedl-android 0.18.1 with bundled QuickJS.
+- One Dart updater for both platforms and all readers: download, `SHA2-256SUMS` check, install into `versions/<tag>`, smoke test, keep the previous version, roll back on failure.
+- Windows uses the onedir `yt-dlp_win.zip` build (faster start). Android runs yt-dlp in Chaquopy's Python 3.13 with a bundled QuickJS (D-038). The TikTok reader runs in the same Python on Android and in its own small Python on Windows (D-040).
 - YouTube JS runtime: QuickJS on both platforms. Windows ships `qjs.exe` next to yt-dlp and passes `--js-runtimes quickjs:<path>` (owner approval 2026-12-04). No Deno dependency.
-- Third-party licences shown on the About screen: yt-dlp (Unlicense), QuickJS (MIT), youtubedl-android and its bundled Python (licences from their repos, copied into `packages/gleaner_engine/licenses/` by the engine engineer), and the brand fonts (`packages/gleaner_ui/assets/fonts/licenses/`).
+- Third-party licences shown on the About screen: everything listed in `packages/gleaner_engine/licenses/README.md`, and the brand fonts (`packages/gleaner_ui/assets/fonts/licenses/`).
 - `transcriptLangs` map to exact tracks only, never wildcards like `en.*` (they pull every translated track and trigger HTTP 429). `orig` = the video's original track (e.g. `ar-orig`). `en` (in the default `['orig', 'en']`) = the manual English track if one exists, else the single automatic English translation of the original. If the original is English, fetch it once. If English is unavailable, add `ReapWarning(translationUnavailable)`; the reap still succeeds.
 - Calls are slow on weak hardware (14 to 60 s per call on the dev laptop). The UI must show progress from the first second and never block on `probe`.
 
@@ -80,7 +82,7 @@ All in `gleaner_core/lib/src/models.dart`. Summary:
 
 - `VideoSummary`: id, url, platform (lowercase, display only), title, channel, channelId, duration, viewCount, likeCount, commentCount (platform total), uploadDate, thumbnailUrl, isLive.
 - `CollectionPage`: url, kind (channel, playlist, search), title, tab, availableTabs, entries (flat `VideoSummary`), hasMore.
-- `Reap`: video, reapedAt, engineVersion, request (`ReapSettings`), description, transcripts, chapters, comments (tree), liveChat, sponsorSegments, warnings.
+- `Reap`: video, reapedAt, engineVersion, producedBy (null = yt-dlp), request (`ReapSettings`), description, transcripts, chapters, comments (tree), liveChat, sponsorSegments, warnings.
 - `Transcript`: lang, kind (manual, automatic, translated), name, cues. `Cue`: start, end, plain text with VTT tags and rolling duplicates removed.
 - `Comment`: id, parentId (null for top level), text, author, authorId, likes, timestamp, isPinned, isByUploader, replies. Two levels only.
 - `ChatMessage`: offset, text, author, timestamp. `Chapter`: start, end, title. `SponsorSegment`: start, end, category.
@@ -119,6 +121,7 @@ UTF-8, 2-space indent, keys in the order shown. `_note_for_ai` is always the fir
       "thumbnail_url": "https://...",
       "reaped_at": "2026-12-03T18:09:41Z",
       "yt_dlp": "2026.11.23",
+      "produced_by": "yt-dlp 2026.11.23",
       "options": { "comment_preset": "standard", "comments_top": 1000, "replies_per_comment": 10, "transcript_langs": ["orig", "en"], "advanced": { "chapters": true } },
       "description": "...",
       "chapters": [ { "start": 0.0, "end": 42.5, "title": "Intro" } ],
@@ -131,6 +134,8 @@ UTF-8, 2-space indent, keys in the order shown. `_note_for_ai` is always the fir
   ]
 }
 ```
+
+`produced_by` names the tool that read the video, with its version. `yt_dlp` is that version only when the tool was yt-dlp, else `null`: a TikTok video read by the TikTok reader has `"yt_dlp": null, "produced_by": "tiktok-reader 2026.12.25"`. `produced_by` was added to version 1 on 2026-12-25 (D-041); older packs do not have it, so readers must accept a pack without it.
 
 In `options`, `comments_top` and `replies_per_comment` are `null` for "all".
 
@@ -160,7 +165,7 @@ For reading. Per video:
 - Channel: <channel>
 - Link: <url>
 - Published: 2009-10-25 · Duration: 3:33 · Views: 1,000
-- Reaped: 2026-12-03 18:09 UTC with yt-dlp 2026.11.23
+- Reaped: 2026-12-03 18:09 UTC with yt-dlp 2026.11.23 (the `produced_by` value)
 
 ## Description
 <description as plain text>

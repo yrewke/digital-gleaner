@@ -13,10 +13,14 @@ All notable changes to Digital Gleaner are recorded here. The format follows Kee
 - Set comment limits, choose transcript languages, and opt in to SponsorBlock.
 - Choose Arabic or English, light or dark theme, and the interface font style in Settings.
 - Check the yt-dlp version and install updates from Settings. Failed smoke tests roll back the update.
+- Get captions, comments and replies from TikTok videos. Missing comments are requested again, and any gap is shown as "X of Y".
+- Add `produced_by` to packs: the tool and version that read each video.
 - Download a Windows x64 release ZIP with bundled engine binaries or an ARM64 Android debug APK from CI.
 
 ### Changed
 
+- Run the Android engine in its own process, so cancelling stops it at once even during a network wait.
+- Call the engine the harvest tool everywhere in the interface. Tool names stay in diagnostics, licences and packs.
 - Apply Digital Gleaner's branded controls across the app and add its icon and name to the Windows executable.
 - Try YouTube text collection without JavaScript first. Retry with JavaScript when needed, using bundled Deno on Windows when available.
 - Prepare export files in the background so the interface stays responsive.
@@ -25,6 +29,7 @@ All notable changes to Digital Gleaner are recorded here. The format follows Kee
 
 ### Fixed
 
+- Windows engine updates no longer roll back every time: the smoke test now starts the new version.
 - Keep Arabic and English screens usable at large text sizes and improve keyboard and screen-reader support for branded controls.
 - Start the Windows queue when the system has yet to report a window lifecycle state.
 - Recover the engine after the app closes during text collection or an update.
