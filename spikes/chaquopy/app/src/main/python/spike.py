@@ -11,7 +11,6 @@ import sys
 import time
 import traceback
 
-TIKTOK_TARGET = "chrome-131:android-14"
 RUNS = 0            # how often run_step(1) ran in this process: run 1 is cold
 
 
@@ -100,16 +99,15 @@ class _Log:
         pass    # the same error is raised; its traceback is in the report
 
 
-def _ydl(log, impersonate=None):
+def _ydl(log):
     import yt_dlp
-    from yt_dlp.networking.impersonate import ImpersonateTarget
     return yt_dlp.YoutubeDL({
         "logger": _Log(log),
         "verbose": True,
         "skip_download": True,
+        "writesubtitles": True,               # TikTok lists its tracks only when this is on
         "ignore_no_formats_error": True,      # only text is wanted
         "check_formats": False,               # else TikTok formats are probed by fetching media bytes
-        "impersonate": ImpersonateTarget.from_str(impersonate) if impersonate else None,
         "noplaylist": True,
         "socket_timeout": 30,
         "cachedir": os.path.join(os.environ.get("SPIKE_HOME") or os.environ["HOME"], "yt-dlp-cache"),
@@ -163,9 +161,9 @@ def step_youtube(lines, youtube, tiktok):
     return first and second
 
 
-def _tiktok_once(lines, label, url, impersonate):
+def _tiktok_once(lines, label, url):
     log = []
-    with _ydl(log, impersonate) as ydl:
+    with _ydl(log) as ydl:
         info, _ = _timed(lines, label, lambda: ydl.extract_info(url, download=False))
     lines.extend(f"     {line}" for line in log)
     if info is None:
@@ -177,12 +175,11 @@ def _tiktok_once(lines, label, url, impersonate):
 
 
 def step_tiktok_ytdlp(lines, youtube, tiktok):
-    # On the laptop yt-dlp's own choice (newest Chrome) got HTTP 403 in some
-    # runs while an Android Chrome target worked, so the report shows both.
-    default = _tiktok_once(lines, "metadata, yt-dlp's default target", tiktok, None)
-    fixed = _tiktok_once(lines, f"metadata, target {TIKTOK_TARGET}", tiktok, TIKTOK_TARGET)
-    lines.append(f"default target: {'works' if default else 'FAILS'}; {TIKTOK_TARGET}: {'works' if fixed else 'FAILS'}")
-    return default or fixed
+    # TikTok answered some laptop runs with HTTP 403 and the next one normally,
+    # so one failure gets one retry. Both attempts stay in the report.
+    if _tiktok_once(lines, "metadata, attempt 1", tiktok):
+        return True
+    return _tiktok_once(lines, "metadata, attempt 2", tiktok)
 
 
 # ---- step 5 ---------------------------------------------------------------

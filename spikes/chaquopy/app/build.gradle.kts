@@ -28,6 +28,7 @@ chaquopy {
             // Every package is therefore listed here by hand.
             options("--no-deps", "--find-links", rootProject.file("wheels").path)
             install("cffi==$cffi")
+            if (cffi == "1.17.1") install("chaquopy-libffi") // our cffi wheel has libffi inside
             install("pycparser")
             install("curl_cffi==0.17.1") // yt-dlp accepts curl_cffi below 0.18 only
             install("certifi")
