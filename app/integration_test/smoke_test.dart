@@ -22,6 +22,7 @@ const _url = String.fromEnvironment(
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  WidgetController.hitTestWarningShouldBeFatal = true;
 
   testWidgets('real reap: paste, Light, result, export JSON, MD, CSV', (
     tester,
@@ -57,7 +58,11 @@ void main() {
     }
 
     final reapStart = DateTime.now();
-    await tester.tap(find.text(GStrings.ar['reap']!).last);
+    // On a small screen the button is below the window's edge.
+    final reapButton = find.text(GStrings.ar['reap']!).last;
+    await tester.ensureVisible(reapButton);
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.tap(reapButton);
     await _until(
       tester,
       () =>
