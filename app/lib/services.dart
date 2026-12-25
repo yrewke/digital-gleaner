@@ -17,7 +17,12 @@ Future<GleanerServices> createServices(
 }) async {
   final diagnostics = DiagnosticsLog();
   final observedEngine = _ObservedEngine(
-    engine ?? await createAppEngine(),
+    engine ??
+        await createAppEngine(
+          onDiagnostic: (detail) => diagnostics.record(
+            GleanerError(ErrorCode.unknown, detail: detail),
+          ),
+        ),
     diagnostics,
   );
   final settings = SettingsController(store);
@@ -60,10 +65,15 @@ const _licenseAssets = [
     'packages/gleaner_engine/licenses/yt-dlp-third-party.txt',
   ),
   (
-    'youtubedl-android (GPL-3.0)',
-    'packages/gleaner_engine/licenses/youtubedl-android.txt',
+    'tiktok-scraper (MIT, Apache-2.0)',
+    'packages/gleaner_engine/licenses/tiktok-scraper.txt',
   ),
-  ('Python 3.12 (PSF-2.0)', 'packages/gleaner_engine/licenses/python-3.12.txt'),
+  (
+    'yt-dlp-ejs (Unlicense)',
+    'packages/gleaner_engine/licenses/yt-dlp-ejs.txt',
+  ),
+  ('Chaquopy (MIT)', 'packages/gleaner_engine/licenses/chaquopy.txt'),
+  ('Python (PSF-2.0)', 'packages/gleaner_engine/licenses/python.txt'),
   ('QuickJS-ng (MIT)', 'packages/gleaner_engine/licenses/quickjs-ng.txt'),
 ];
 

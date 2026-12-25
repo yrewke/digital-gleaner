@@ -90,6 +90,8 @@ class _AboutScreenState extends State<AboutScreen> {
       '${strings.t('about.appVersion')} ${widget.appVersion}',
       '${strings.t('upd')} ${status?.version ?? strings.t('settings.unknown')}',
       if (status != null) ...[
+        // The real tool names belong here and in the licences only.
+        ...status.parts,
         strings.withValue('about.ready', flag(status.ready)),
         if (status.previousVersion case final version?)
           strings.withValue('about.previous', version),

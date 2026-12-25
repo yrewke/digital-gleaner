@@ -417,6 +417,9 @@ class _ResultComments extends StatelessWidget {
         GSectionLabel(
           strings.commentCount(rows.length, reap.video.commentCount),
         ),
+        // Without this, a thread that could not be read looks like no comments.
+        if (reap.warnings.any((w) => w.code == WarningCode.partialComments))
+          Text(strings.t('warn.partialComments'), style: muted),
         Expanded(
           child: ListView.builder(
             itemCount: rows.length,

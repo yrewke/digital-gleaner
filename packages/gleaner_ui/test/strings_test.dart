@@ -33,6 +33,20 @@ void main() {
     }
   });
 
+  test('no message names a tool inside the engine', () {
+    for (final dictionary in [GStrings.ar, GStrings.en]) {
+      for (final MapEntry(:key, :value) in dictionary.entries) {
+        // Licence titles keep the real names.
+        if (key == 'yt-dlp third-party licences') continue;
+        expect(
+          value.toLowerCase(),
+          isNot(matches(RegExp('yt-?dlp|scraper|reader'))),
+          reason: key,
+        );
+      }
+    }
+  });
+
   test('values are filled, placeholders match and digits are Western', () {
     final placeholder = RegExp(r'\{\w+\}');
     List<String> found(String value) =>

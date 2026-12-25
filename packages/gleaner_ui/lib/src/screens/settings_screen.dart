@@ -100,7 +100,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _update() async {
-    final engine = GleanerScope.of(context).engine;
+    final services = GleanerScope.of(context);
+    final engine = services.engine;
     setState(() {
       _updating = true;
       _stages.clear();
@@ -109,6 +110,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
     });
     try {
       await for (final event in engine.update()) {
+        // The raw reason names the tools: it goes to diagnostics, not here.
+        if (event case UpdateFinished(:final detail?)) {
+          services.diagnostics.record(
+            GleanerError(ErrorCode.unknown, detail: 'update: $detail'),
+          );
+        }
         if (!mounted) continue;
         setState(() {
           switch (event) {
@@ -271,7 +278,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   'update.outcome.${outcome.outcome.name}',
                   outcome.version,
                 ),
-                subtitle: outcome.detail,
               ),
             if (_updateError case final error?)
               GStatusRow(

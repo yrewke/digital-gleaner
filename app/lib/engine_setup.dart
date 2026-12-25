@@ -22,13 +22,14 @@ const _useFake = bool.fromEnvironment('GLEANER_FAKE_ENGINE');
 /// `<exe dir>/engine/yt-dlp.exe`, where the Windows build bundles yt-dlp.
 String bundledYtDlpPath() => p.join(File(Platform.resolvedExecutable).parent.path, 'engine', 'yt-dlp.exe');
 
-Future<GleanerEngine> createAppEngine() async {
+/// [onDiagnostic] gets engine details the user interface does not show.
+Future<GleanerEngine> createAppEngine({void Function(String detail)? onDiagnostic}) async {
   if (kDebugMode && _useFake) return FakeGleanerEngine();
   try {
-    if (Platform.isAndroid) return await createEngine();
+    if (Platform.isAndroid) return await createEngine(onDiagnostic: onDiagnostic);
     if (Platform.isWindows) {
       final support = await getApplicationSupportDirectory();
-      return await createEngine(dataDir: support.path, bundledYtDlp: bundledYtDlpPath());
+      return await createEngine(dataDir: support.path, bundledYtDlp: bundledYtDlpPath(), onDiagnostic: onDiagnostic);
     }
     return UnavailableEngine('unsupported platform: ${Platform.operatingSystem}');
   } on Object catch (e) {

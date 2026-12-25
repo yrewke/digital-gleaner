@@ -583,7 +583,7 @@ void main() {
           );
           expect(find.text(strings.t('credit')), findsOneWidget);
           expect(find.text('${strings.t('ver')} 1.2.3'), findsOneWidget);
-          expect(find.text('yt-dlp 2026.11.23'), findsOneWidget);
+          expect(find.text('${strings.t('upd')} 2026.11.23'), findsOneWidget);
           expect(find.text(strings.t('about.source')), findsNothing);
           for (var i = 0; i < 22; i++) {
             services.diagnostics.record(
@@ -696,6 +696,41 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('Nested reply'), findsOneWidget);
         expect(find.text(strings.commentCount(3, null)), findsOneWidget);
+        expect(find.text(strings.t('warn.partialComments')), findsNothing);
+      });
+
+      testWidgets('comments that could not be read are not "no comments"', (
+        tester,
+      ) async {
+        await _mount(
+          tester,
+          strings,
+          engine: FakeGleanerEngine(),
+          home: ResultScreen(
+            appVersion: '1.0.0',
+            reaps: [
+              Reap(
+                video: const VideoSummary(
+                  id: 'v',
+                  url: 'https://example.com/v',
+                  platform: 'example',
+                  title: 'Unread',
+                  commentCount: 529,
+                ),
+                reapedAt: DateTime.utc(2026, 12, 25),
+                engineVersion: 'test',
+                request: const ReapSettings(),
+                warnings: const [
+                  ReapWarning(WarningCode.partialComments, '0 of 529'),
+                ],
+              ),
+            ],
+          ),
+        );
+        await tester.tap(find.text(strings.t('cmts')));
+        await tester.pumpAndSettle();
+        expect(find.text(strings.commentCount(0, 529)), findsOneWidget);
+        expect(find.text(strings.t('warn.partialComments')), findsOneWidget);
       });
 
       testWidgets('export saves each format and copies Markdown', (
