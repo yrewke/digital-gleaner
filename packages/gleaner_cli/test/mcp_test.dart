@@ -108,6 +108,7 @@ void main() {
       ('comments', {'url': video, 'cookies': 'x'}, 'Unknown argument: cookies'),
       ('search', {'query': 'x', 'platform': 'tiktok'}, 'one of: youtube'),
       ('save_pack', {'url': video, 'folder': 'relative'}, 'full path'),
+      ('save_pack', {'url': video, 'folder': r'\\server\share'}, 'full path'),
     ]) {
       final r = await tool(name, args);
       expect([r.bad, r.data['message']], [true, contains(says)], reason: '$name $args');

@@ -357,7 +357,10 @@ final class McpServer {
 
   Future<Json> save(Args a, Call call) async {
     final folder = a.text('folder').trim();
-    if (folder.isNotEmpty && !File(folder).isAbsolute) throw const BadArguments('"folder" must be a full path.');
+    // No network folders: opening one signs in to a server that a page may have named.
+    if (folder.isNotEmpty && !(Platform.isWindows ? RegExp(r'^[A-Za-z]:[\\/]').hasMatch(folder) : File(folder).isAbsolute)) {
+      throw const BadArguments('"folder" must be a full path on this computer, like C:\\Packs.');
+    }
     final settings = ReapSettings(preset: CommentPreset.values.byName(a.text('comments')), transcriptLangs: _langs(a));
     final got = await _reap(a, settings, call, _limit(a));
     final r = got.value;
