@@ -1,5 +1,6 @@
 // Fetches the pinned Windows binaries for bundling into the Windows build:
-// the onedir yt-dlp_win.zip (unpacked), deno.exe and qjs.exe.
+// the onedir yt-dlp_win.zip (unpacked), deno.exe, qjs.exe and the reader with
+// its own Python (reader/).
 //
 //   dart run tool/fetch_windows_bins.dart <out-dir>   (from packages/gleaner_engine)
 //
@@ -40,18 +41,37 @@ Future<void> main(List<String> args) async {
   final zip = await fetch(ytDlpWinZipUrl, ytDlpWinZipSha256);
   final qjs = await fetch(quickJsUrl, quickJsSha256);
   final deno = await fetch(denoWinZipUrl, denoWinZipSha256);
+  final python = await fetch(pythonWinZipUrl, pythonWinZipSha256);
+  final wheels = [for (final (url, sha) in pythonWheels) (url.split('/').last, await fetch(url, sha))];
 
   // Unpack into a fresh temp folder, then move into place, so a failure
   // never leaves a half-filled <out-dir>.
   final tmp = Directory.systemTemp.createTempSync('gleaner_bins_');
   try {
     final unpacked = Directory('${tmp.path}/out')..createSync();
-    for (final (name, bytes, exe) in [('yt-dlp_win.zip', zip, 'yt-dlp.exe'), ('deno.zip', deno, 'deno.exe')]) {
+    Directory('${unpacked.path}/reader').createSync();
+    for (final (name, bytes, exe) in [
+      ('yt-dlp_win.zip', zip, 'yt-dlp.exe'),
+      ('deno.zip', deno, 'deno.exe'),
+      ('python.zip', python, 'reader/python.exe'),
+    ]) {
       final zipFile = File('${tmp.path}/$name')..writeAsBytesSync(bytes);
-      final r = await Process.run('tar', ['-xf', zipFile.path, '-C', unpacked.path]);
+      final r = await Process.run('tar', ['-xf', zipFile.path, '-C', File('${unpacked.path}/$exe').parent.path]);
       if (r.exitCode != 0 || !File('${unpacked.path}/$exe').existsSync()) {
         throw StateError('Unpack failed for $name: ${r.stderr}');
       }
+    }
+    for (final (name, bytes) in wheels) {
+      File('${tmp.path}/$name').writeAsBytesSync(bytes);
+    }
+    // The shipped Python assembles and then tests its own folder.
+    final readerPython = '${unpacked.path}/reader/python.exe';
+    for (final args in [
+      ['tool/pack_reader.py', 'windows', '${unpacked.path}/reader', for (final (name, _) in wheels) '${tmp.path}/$name'],
+      ['-m', 'gleaner_host', 'gleaner_reader', '--', '--self-test'],
+    ]) {
+      final r = await Process.run(readerPython, args);
+      if (r.exitCode != 0) throw StateError('reader: ${r.stdout}${r.stderr}');
     }
     final denoExe = File('${unpacked.path}/deno.exe');
     if (sha256.convert(denoExe.readAsBytesSync()).toString() != denoExeSha256) {
@@ -69,7 +89,7 @@ Future<void> main(List<String> args) async {
   } finally {
     if (tmp.existsSync()) tmp.deleteSync(recursive: true);
   }
-  stdout.writeln('yt-dlp $ytDlpTag, Deno $denoTag and QuickJS-ng $quickJsTag ready in ${out.path}');
+  stdout.writeln('yt-dlp $ytDlpTag, Deno $denoTag, QuickJS-ng $quickJsTag and the reader ready in ${out.path}');
 }
 
 Future<void> _copyTree(Directory from, Directory to) async {
