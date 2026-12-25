@@ -222,8 +222,9 @@ def step_tiktok_reader(lines, youtube, tiktok):
 def step_stability(lines, youtube, tiktok):
     """Many curl_cffi sessions against a server inside this process.
 
-    No outside traffic. Added because the app process died once on the CI
-    emulator inside a curl_cffi step; last, so a crash here loses nothing.
+    No outside traffic. Added after the app process died in step 5 on the CI
+    emulator. The one crash log we have blames the emulator's arm64 translator,
+    not this code; on a real phone this step is the cheap way to be sure.
     """
     import threading
     from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
