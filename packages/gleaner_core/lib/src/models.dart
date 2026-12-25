@@ -221,6 +221,7 @@ final class Reap {
     required this.video,
     required this.reapedAt,
     required this.engineVersion,
+    this.producedBy,
     required this.request,
     this.description,
     this.transcripts = const [],
@@ -234,8 +235,12 @@ final class Reap {
   final VideoSummary video;
   final DateTime reapedAt;
 
-  /// yt-dlp version that produced this reap, e.g. `2026.11.23`.
+  /// Version of the tool that produced this reap, e.g. `2026.11.23`.
   final String engineVersion;
+
+  /// Name and version of that tool when it is not yt-dlp. For the pack only:
+  /// core and UI never decide anything by it.
+  final String? producedBy;
 
   /// The request as the user made it, for the pack's `options` block.
   final ReapSettings request;

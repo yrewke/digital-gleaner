@@ -102,6 +102,7 @@ void main() {
       'thumbnail_url',
       'reaped_at',
       'yt_dlp',
+      'produced_by',
       'options',
       'description',
       'chapters',

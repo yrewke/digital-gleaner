@@ -167,7 +167,8 @@ Map<String, Object?> _videoJson(Reap reap) {
     'upload_date': _utc(video.uploadDate),
     'thumbnail_url': video.thumbnailUrl,
     'reaped_at': _utc(reap.reapedAt),
-    'yt_dlp': reap.engineVersion,
+    'yt_dlp': reap.producedBy == null ? reap.engineVersion : null,
+    'produced_by': _producer(reap),
     'options': {
       'comment_preset': settings.preset.name,
       'comments_top': settings.limits.top,
@@ -261,6 +262,9 @@ String? _csvTime(Duration? duration) => _seconds(duration)?.toStringAsFixed(3);
 
 String? _utc(DateTime? time) => time?.toUtc().toIso8601String();
 
+String _producer(Reap reap) =>
+    reap.producedBy ?? 'yt-dlp ${reap.engineVersion}';
+
 String _videoMarkdown(Reap reap) {
   final video = reap.video;
   final date = reap.reapedAt.toUtc();
@@ -276,7 +280,7 @@ String _videoMarkdown(Reap reap) {
   ];
   if (metadata.isNotEmpty) output.writeln('- ${metadata.join(' · ')}');
   output.writeln(
-    '- Reaped: ${_day(date)} ${_clock(date)} UTC with yt-dlp ${_inline(reap.engineVersion)}',
+    '- Reaped: ${_day(date)} ${_clock(date)} UTC with ${_inline(_producer(reap))}',
   );
   if (reap.description case final description?
       when description.trim().isNotEmpty) {

@@ -48,6 +48,7 @@ final class EngineStatus {
     this.lastSmokeTestOk,
     this.jsRuntimeOk = true,
     this.jsRuntimeProblem,
+    this.parts = const [],
   });
 
   /// Active yt-dlp version, e.g. `2026.11.23`.
@@ -67,6 +68,9 @@ final class EngineStatus {
 
   /// Diagnostics text, e.g. `qjs.exe missing`. Null when [jsRuntimeOk].
   final String? jsRuntimeProblem;
+
+  /// Name and version of each tool inside the engine. Diagnostics text only.
+  final List<String> parts;
 }
 
 /// Stages of an engine update.
