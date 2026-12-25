@@ -193,7 +193,8 @@ Future<void> main() async {
   });
 
   // ---- the same through the real engine -------------------------------------
-  final engine = await createEngine();
+  final reasons = <String>[];
+  final engine = await createEngine(onDiagnostic: reasons.add);
   final reaps = Directory('${paths.cacheDir}/reaps');
   await check('cancel a reap that waits for the network', () async {
     final hit = server.nextHit();
@@ -228,6 +229,30 @@ Future<void> main() async {
     final line = const LineSplitter().convert(r.stderr).firstWhere((l) => l.contains('JS runtimes'), orElse: () => r.stderr);
     expect(line.contains('quickjs'), line);
     return line;
+  });
+
+  // ---- the TikTok reader -----------------------------------------------------
+  final reader = AndroidRunner('gleaner_reader');
+  await check('reader starts and signs a request', () async {
+    final version = await reader.run(['--version']);
+    final test = await reader.run(['--self-test']);
+    expect(test.exitCode == 0, test.stderr);
+    final status = await engine.status();
+    return '${version.stdout.trim()}, status parts ${status.parts}';
+  });
+  await check('real TikTok reap through the app engine', () async {
+    Reap? reap;
+    final request = ReapRequest(
+      'https://www.tiktok.com/@nasa/video/7707774305056083213',
+      const ReapSettings(preset: CommentPreset.light),
+    );
+    await for (final event in engine.reap(request)) {
+      if (event is ReapDone) reap = event.reap;
+    }
+    expect(reap!.producedBy?.startsWith('tiktok-reader') ?? false, 'the reader did not run: $reasons');
+    expect(reap.comments.isNotEmpty && reap.transcripts.isNotEmpty, 'warnings ${reap.warnings.map((w) => w.code)} $reasons');
+    return '${reap.comments.length} comments of ${reap.video.commentCount}, '
+        '${reap.transcripts.length} transcripts, ${reap.warnings.map((w) => '${w.code.name} ${w.detail}').toList()}';
   });
 
   // ---- update ------------------------------------------------------------

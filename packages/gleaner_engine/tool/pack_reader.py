@@ -22,7 +22,7 @@ def reader_files():
     for source in SOURCES:
         for path in sorted(source.rglob("*")):
             name = path.relative_to(source)
-            if path.is_file() and name.parts[0] != "tests" and (path.suffix == ".py" or path.name == "LICENSE"):
+            if path.is_file() and (path.suffix == ".py" or path.name == "LICENSE"):
                 yield path, name.as_posix()
 
 

@@ -75,7 +75,10 @@ chaquopy {
         }
         pyc { src = false } // keep source lines in our own tracebacks
     }
-    sourceSets.getByName("main") { srcDir("../python") }
+    sourceSets.getByName("main") {
+        srcDir("../python")
+        srcDir("../third_party/tiktok-scraper")
+    }
 }
 
 kotlin {

@@ -1,4 +1,4 @@
-"""Offline tests: python -m unittest discover -s python/tests (from packages/gleaner_engine).
+"""Offline tests: python -m unittest discover -s test/python (from packages/gleaner_engine).
 
 The payloads have the shape TikTok answers with; every name and text is invented.
 """
@@ -14,7 +14,8 @@ import zipfile
 from unittest import mock
 
 HERE = pathlib.Path(__file__).parent
-sys.path[:0] = [str(HERE.parent), str(HERE.parent.parent / "third_party" / "tiktok-scraper")]
+ENGINE = HERE.parent.parent
+sys.path[:0] = [str(ENGINE / "python"), str(ENGINE / "third_party" / "tiktok-scraper")]
 
 import gleaner_comments  # noqa: E402
 import gleaner_reader  # noqa: E402

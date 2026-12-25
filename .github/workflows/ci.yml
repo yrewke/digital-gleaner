@@ -26,7 +26,7 @@ jobs:
           pub-cache-key: pub-:os:-:arch:-${{ hashFiles('**/pubspec.lock', '**/pubspec.yaml') }}
       - name: Test the Python code
         working-directory: packages/gleaner_engine
-        run: python3 -m unittest discover -s python/tests
+        run: python3 -m unittest discover -s test/python
       - name: Analyze and test all projects
         shell: bash
         run: |
