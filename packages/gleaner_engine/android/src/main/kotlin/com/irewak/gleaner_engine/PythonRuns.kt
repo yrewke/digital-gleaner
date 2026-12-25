@@ -122,6 +122,7 @@ private class Slot(private val context: Context, private val service: Class<out 
         val out = StringBuffer()
         drain(outRead, out, onLine)
         errReader.join()
+        if (link !== live) return Outcome(KILLED, out.toString(), err.toString())
         val code = try {
             exit.get(1, TimeUnit.SECONDS)
         } catch (e: TimeoutException) {
