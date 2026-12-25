@@ -14,7 +14,8 @@ License along with this program (the LICENSE file). If not, see
 <https://www.gnu.org/licenses/>.
 
 Third-party components keep their own licences:
-- Engine (yt-dlp, its bundled parts, youtubedl-android, Python, QuickJS-ng):
+- Engine (yt-dlp, its bundled parts, tiktok-scraper, Chaquopy, Python,
+  QuickJS-ng, Deno):
   packages/gleaner_engine/licenses/
 - Fonts: packages/gleaner_ui/assets/fonts/licenses/
 - Dart and Flutter packages: listed in each pubspec.yaml; their licences are
