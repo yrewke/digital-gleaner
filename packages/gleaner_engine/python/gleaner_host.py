@@ -1,12 +1,12 @@
-"""Android only: runs one Python module the way a command line would.
+"""Runs one Python module, with a downloaded version in front of the bundled one.
 
-PythonService.kt calls run() with the write ends of two pipes. Importing
+Android: PythonService.kt calls run() with the write ends of two pipes. Importing
 happens once per process; a second run in the same process starts warm.
+Windows: python -m gleaner_host <module> [<path>...] -- <arguments>
 """
 import importlib
 import os
 import sys
-import traceback
 
 
 def run(module, args, libs, out_fd, err_fd):
@@ -24,10 +24,18 @@ def run(module, args, libs, out_fd, err_fd):
         except SystemExit as e:
             return _code(e.code, err)
         except BaseException:
+            import traceback  # only when needed: it costs start time
             traceback.print_exc()
             return 1
         finally:
             sys.stdout, sys.stderr = old
+
+
+def main(args):
+    split = args.index("--")
+    module, *libs = args[:split]
+    sys.path[:0] = libs
+    return importlib.import_module(module).main(args[split + 1:])
 
 
 def _code(value, err):
@@ -36,3 +44,7 @@ def _code(value, err):
         return int(value or 0)
     err.write(f"{value}\n")
     return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

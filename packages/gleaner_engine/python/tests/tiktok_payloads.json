@@ -1,0 +1,47 @@
+{
+  "item/detail": {
+    "statusCode": 0,
+    "itemInfo": {
+      "itemStruct": {
+        "id": "7000000000000000001",
+        "desc": "Three things to do\nwith old bread",
+        "textLanguage": "ar",
+        "createTime": "1790000000",
+        "author": {"id": "501", "uniqueId": "sample.cook", "nickname": "Sample Cook", "secUid": "MS4wLjABAAAAsampleSampleSample"},
+        "stats": {"playCount": 1200, "diggCount": 90, "commentCount": 4, "shareCount": 1, "collectCount": "2"},
+        "video": {
+          "duration": 21,
+          "cover": "https://example.invalid/cover.jpg",
+          "playAddr": "https://example.invalid/never-requested.mp4",
+          "subtitleInfos": [
+            {"LanguageCodeName": "eng-US", "Source": "MT", "Format": "webvtt", "Url": "https://example.invalid/en.vtt"},
+            {"LanguageCodeName": "ara-SA", "Source": "ASR", "Format": "webvtt", "Url": "https://example.invalid/ar.vtt"}
+          ]
+        }
+      }
+    }
+  },
+  "comment/list": {
+    "status_code": 0,
+    "total": 4,
+    "has_more": 0,
+    "cursor": 50,
+    "comments": [
+      {"cid": "11", "aweme_id": "7000000000000000001", "text": "Toast it first", "create_time": 1790000100, "digg_count": 7, "reply_comment_total": 2, "author_pin": true, "user": {"uid": "601", "unique_id": "reader.one", "nickname": "Reader One"}},
+      {"cid": "12", "aweme_id": "7000000000000000001", "text": "خبز قديم وحساء", "create_time": 1790000200, "digg_count": 0, "reply_comment_total": 0, "user": {"uid": "602", "unique_id": "reader.two", "nickname": "Reader Two"}}
+    ]
+  },
+  "comment/list/reply/11": {
+    "status_code": 0,
+    "total": 2,
+    "has_more": 0,
+    "comments": [
+      {"cid": "111", "reply_id": "11", "text": "Good idea", "create_time": 1790000300, "digg_count": 1, "user": {"uid": "501", "unique_id": "sample.cook", "nickname": "Sample Cook"}},
+      {"cid": "112", "reply_id": "11", "text": "Tried it", "create_time": 1790000400, "digg_count": 0, "user": {"uid": "603", "unique_id": "reader.three", "nickname": "Reader Three"}}
+    ]
+  },
+  "captions": {
+    "https://example.invalid/ar.vtt": "WEBVTT\n\n00:00:00.100 --> 00:00:02.000\nثلاث أفكار\n",
+    "https://example.invalid/en.vtt": "WEBVTT\n\n00:00:00.100 --> 00:00:02.000\nThree ideas\n"
+  }
+}
