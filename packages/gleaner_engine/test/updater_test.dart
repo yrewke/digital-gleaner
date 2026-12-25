@@ -108,6 +108,21 @@ void main() {
     expect(store.versionDir(tag).existsSync(), isFalse);
   });
 
+  test('the smoke test runs the new version, everything else the recorded one', () async {
+    store.write(const EngineState(active: '2026.10.01'));
+    for (final problem in [null, 'broken']) {
+      String? tested;
+      final u = Updater(http: FakeHttp(release()), store: store, target: target, smokeTest: (_) async {
+        tested = store.running;
+        return problem;
+      });
+      if (problem != null) store.write(const EngineState(active: '2026.10.01'));
+      await u.update().toList();
+      expect(tested, tag);
+      expect(store.running, problem == null ? tag : '2026.10.01');
+    }
+  });
+
   test('rollback from bundled restores bundled (null dir)', () async {
     await updater(release(), smokeProblem: 'x').update().toList();
     expect(target.activated, [tag, null]);

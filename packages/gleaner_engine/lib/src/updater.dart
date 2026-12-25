@@ -10,7 +10,7 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
 import 'package:gleaner_core/gleaner_core.dart';
 
-/// `bundled` = the yt-dlp shipped with the app (or the Android library).
+/// `bundled` = the copy shipped with the app.
 const bundled = 'bundled';
 
 final class EngineState {
@@ -51,6 +51,13 @@ final class EngineStore {
 
   File get _file => File('${root.path}/state.json');
   Directory versionDir(String tag) => Directory('${root.path}/versions/$tag');
+
+  /// The new version while its smoke test runs. Not saved: after a crash the
+  /// recorded active version counts again.
+  String? trial;
+
+  /// The version a run started now must use.
+  String get running => trial ?? read().active;
 
   /// Marks an install in progress. If the app is killed (HiOS does this)
   /// between activating a new yt-dlp and recording the result, the marker
@@ -198,6 +205,7 @@ final class Updater {
       if (dir.existsSync()) dir.deleteSync(recursive: true);
       dir.createSync(recursive: true);
       await target.install(bytes, dir);
+      store.trial = release.tag;
       await target.activate(dir);
     } on Object catch (e) {
       await _restore(state.active);
@@ -219,6 +227,7 @@ final class Updater {
 
     final next = EngineState(active: release.tag, previous: state.active, lastChecked: state.lastChecked, lastSmokeTestOk: true);
     store.write(next);
+    store.trial = null;
     store.pending = null;
     store.prune({next.active, ?next.previous});
     yield UpdateFinished(UpdateOutcome.updated, next.active);
@@ -252,6 +261,7 @@ final class Updater {
   }
 
   Future<void> _restore(String tag) async {
+    store.trial = null;
     try {
       await target.activate(_dirOf(tag));
     } on Object {
