@@ -18,6 +18,14 @@ bool isYouTube(String url) {
 
 final _tiktokVideo = RegExp(r'^/(?:@[^/]*/(?:video|photo)/\d+|t/[^/]+|v/\d+)');
 
+bool isTikTok(String url) {
+  final host = Uri.tryParse(url.trim())?.host.toLowerCase();
+  return host != null && (host == 'tiktok.com' || host.endsWith('.tiktok.com'));
+}
+
+/// The link that [GleanerEngine.list] reads as a YouTube search.
+String searchUrl(String query, int max) => 'ytsearch$max:$query';
+
 /// One TikTok video or photo post, share links included. Profiles are not.
 bool isTikTokVideo(String url) {
   final u = Uri.tryParse(url.trim());

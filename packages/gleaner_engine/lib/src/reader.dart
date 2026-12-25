@@ -63,6 +63,7 @@ List<String> readerReapArgs(ReapRequest r, String dir) {
           ),
       ],
       comments: limits.isNone ? const [] : buildCommentTree(comments, limits),
+      extras: videoExtras(info),
       warnings: [
         for (final m in (extra['missing'] as List).cast<List<Object?>>())
           ReapWarning(WarningCode.values.byName(m[0] as String), m[1] as String),

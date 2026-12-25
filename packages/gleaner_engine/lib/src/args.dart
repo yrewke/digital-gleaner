@@ -99,6 +99,8 @@ String maxComments(CommentLimits l) =>
 
 /// Reap run 1: extraction. Writes `r.info.json` (with comments when asked).
 /// Subtitles are left to run 2, which knows the exact track keys.
+/// `comment_sort: new` in the advanced values is for the command line only; it
+/// is not in the registry, so the app does not show it.
 List<String> extractArgs(ArgsConfig c, ReapRequest r, String dir, List<OptionEntry> registry, {bool noJs = false}) {
   final limits = r.settings.limits;
   return [
@@ -108,7 +110,7 @@ List<String> extractArgs(ArgsConfig c, ReapRequest r, String dir, List<OptionEnt
     '--write-info-json',
     '--no-write-playlist-metafiles',
     if (!limits.isNone) '--write-comments',
-    ...youtubeArgs([if (!limits.isNone) ...['max_comments=${maxComments(limits)}', 'comment_sort=top']], noJs: noJs),
+    ...youtubeArgs([if (!limits.isNone) ...['max_comments=${maxComments(limits)}', 'comment_sort=${r.settings.advanced['comment_sort'] == 'new' ? 'new' : 'top'}']], noJs: noJs),
     ...optionArgs(registry, r.settings.advanced),
     '-o',
     outputTemplate(dir),

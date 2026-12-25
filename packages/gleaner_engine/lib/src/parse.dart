@@ -88,6 +88,7 @@ CollectionPage collectionPage(Json j, {required String url, required CollectionT
     availableTabs: kind == CollectionKind.channel && platform == 'youtube' ? CollectionTab.values.toSet() : {tab},
     entries: hasMore ? all.sublist(0, limit) : all,
     hasMore: hasMore,
+    followerCount: _int(j['channel_follower_count']),
   );
 }
 
@@ -109,6 +110,24 @@ List<Chapter> chapters(Json j) => [
         if (c is Map && c['start_time'] is num)
           Chapter(_secs(c['start_time'])!, _secs(c['end_time']) ?? _secs(c['start_time'])!, _str(c['title']) ?? ''),
     ];
+
+/// Facts beside the summary. Machine translations are not listed as captions.
+VideoExtras videoExtras(Json j) {
+  final auto = _map(j['automatic_captions']).keys;
+  final artists = _list(j['artists']);
+  final sound = [_str(j['artist']) ?? (artists.isEmpty ? null : _str(artists.first)), _str(j['track'])].nonNulls.join(' - ');
+  return VideoExtras(
+    channelUrl: _str(j['channel_url']) ?? _str(j['uploader_url']),
+    handle: _str(j['uploader_id']) ?? _str(j['uploader']),
+    followerCount: _int(j['channel_follower_count']),
+    repostCount: _int(j['repost_count']),
+    saveCount: _int(j['save_count']),
+    tags: _list(j['tags']).whereType<String>().toList(),
+    captionLangs: [for (final k in _map(j['subtitles']).keys) if (k != 'live_chat') k],
+    autoCaptionLangs: [for (final k in auto) if (k.endsWith('-orig')) k.substring(0, k.length - 5)],
+    sound: sound.isEmpty ? null : sound,
+  );
+}
 
 /// Flat comments; core's buildCommentTree makes the tree.
 List<Comment> flatComments(Json j) => [

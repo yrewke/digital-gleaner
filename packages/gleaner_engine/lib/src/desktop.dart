@@ -8,10 +8,15 @@ import 'dart:io';
 import 'runner.dart';
 import 'updater.dart';
 
+/// Takes charge of a process that just started (its id) and returns what ends
+/// it together with everything it started. That function is called on cancel and
+/// again after the process has ended.
+typedef ProcessGuard = void Function() Function(int pid);
+
 final class DesktopRunner implements YtDlpRunner {
   /// [executable] is read on every start, so an update or rollback takes
   /// effect on the next call.
-  DesktopRunner(this.executable, {this.before = _none});
+  DesktopRunner(this.executable, {this.before = _none, this.guard});
   final String Function() executable;
 
   /// Arguments in front of every call, e.g. which Python module to run. Read
@@ -19,14 +24,18 @@ final class DesktopRunner implements YtDlpRunner {
   final List<String> Function() before;
   static List<String> _none() => const [];
 
+  /// Null: a kill ends the started process only.
+  final ProcessGuard? guard;
+
   @override
   Future<RunHandle> start(List<String> args) async {
     final exe = executable();
     if (!File(exe).existsSync()) throw RunnerStartException('not found: $exe');
     try {
       final p = await Process.start(exe, [...before(), ...args], environment: const {'PYTHONIOENCODING': 'utf-8'});
+      final end = guard?.call(p.pid);
       unawaited(p.stdin.close()); // no run reads stdin; never let one wait on it
-      return _ProcessHandle(p);
+      return _ProcessHandle(p, end);
     } on ProcessException catch (e) {
       throw RunnerStartException(e.message);
     }
@@ -34,7 +43,7 @@ final class DesktopRunner implements YtDlpRunner {
 }
 
 final class _ProcessHandle implements RunHandle {
-  _ProcessHandle(this._p) {
+  _ProcessHandle(this._p, this._end) {
     final out = StringBuffer(), err = StringBuffer();
     result = Future.wait<Object?>([
       _p.exitCode,
@@ -42,11 +51,13 @@ final class _ProcessHandle implements RunHandle {
       _split(_p.stderr, err).forEach(_lines.add),
     ]).then((v) {
       _lines.close();
+      _end?.call();
       return RunResult(v[0] as int, '$out', '$err');
     });
   }
 
   final Process _p;
+  final void Function()? _end;
   final _lines = StreamController<String>.broadcast();
 
   /// Decodes [s], keeps the full text in [keep], and yields lines.
@@ -66,6 +77,7 @@ final class _ProcessHandle implements RunHandle {
 
   @override
   Future<void> kill() async {
+    _end?.call();
     _p.kill(); // TerminateProcess on Windows: immediate
   }
 }

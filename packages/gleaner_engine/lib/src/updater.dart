@@ -44,6 +44,24 @@ final class EngineState {
       );
 }
 
+/// Deletes [dir] unless a program is using a file in it. Windows refuses to
+/// rename such a folder, so a program that runs from it never loses half its
+/// files. Returns false when the folder stays.
+bool deleteIfUnused(Directory dir) {
+  final Directory gone;
+  try {
+    gone = dir.renameSync('${dir.path}.old');
+  } on FileSystemException {
+    return !dir.existsSync();
+  }
+  try {
+    gone.deleteSync(recursive: true);
+  } on FileSystemException {
+    // Out of the way already; the next prune removes the rest.
+  }
+  return true;
+}
+
 /// Engine data folder: `state.json` and `versions/<tag>/`.
 final class EngineStore {
   EngineStore(this.root);
@@ -84,15 +102,24 @@ final class EngineStore {
   void write(EngineState s) {
     root.createSync(recursive: true);
     final tmp = File('${_file.path}.tmp')..writeAsStringSync(jsonEncode(s.toJson()));
-    tmp.renameSync(_file.path); // atomic replace
+    for (var tries = 5;; tries--) {
+      try {
+        tmp.renameSync(_file.path); // atomic replace
+        return;
+      } on FileSystemException {
+        // Windows refuses while another program reads the file: a moment.
+        if (tries == 0) rethrow;
+        sleep(const Duration(milliseconds: 50));
+      }
+    }
   }
 
-  /// Deletes every version folder except [keep].
+  /// Deletes every version folder except [keep] and those still running.
   void prune(Set<String> keep) {
     final dir = Directory('${root.path}/versions');
     if (!dir.existsSync()) return;
     for (final d in dir.listSync().whereType<Directory>()) {
-      if (!keep.contains(d.uri.pathSegments.where((s) => s.isNotEmpty).last)) d.deleteSync(recursive: true);
+      if (!keep.contains(d.uri.pathSegments.where((s) => s.isNotEmpty).last)) deleteIfUnused(d);
     }
   }
 }
@@ -211,7 +238,7 @@ final class Updater {
     final dir = store.versionDir(release.tag);
     store.pending = release.tag;
     try {
-      if (dir.existsSync()) dir.deleteSync(recursive: true);
+      if (dir.existsSync() && !deleteIfUnused(dir)) throw FileSystemException('this version is in use, try again later', dir.path);
       dir.createSync(recursive: true);
       await target.install(bytes, dir);
       store.trial = release.tag;

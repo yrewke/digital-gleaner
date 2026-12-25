@@ -61,6 +61,7 @@ final class CollectionPage {
     required this.availableTabs,
     required this.entries,
     required this.hasMore,
+    this.followerCount,
   });
 
   final String url;
@@ -74,6 +75,9 @@ final class CollectionPage {
 
   /// True when the source holds more entries than [entries] after filters.
   final bool hasMore;
+
+  /// Followers of the channel, when the platform says.
+  final int? followerCount;
 }
 
 /// What a pasted or shared link turned out to be.
@@ -214,6 +218,41 @@ enum WarningCode {
   partialComments,
 }
 
+/// Public facts beside the summary that some platforms give. Not in the pack;
+/// for callers that report on one video.
+final class VideoExtras {
+  /// Records whatever the platform gave; the rest stays null or empty.
+  const VideoExtras({
+    this.channelUrl,
+    this.handle,
+    this.followerCount,
+    this.repostCount,
+    this.saveCount,
+    this.tags = const [],
+    this.captionLangs = const [],
+    this.autoCaptionLangs = const [],
+    this.sound,
+  });
+
+  final String? channelUrl;
+
+  /// The channel's public name in links, e.g. `@jawed`.
+  final String? handle;
+  final int? followerCount;
+  final int? repostCount;
+  final int? saveCount;
+  final List<String> tags;
+
+  /// Languages with captions written by a person.
+  final List<String> captionLangs;
+
+  /// The video's own language when it has automatic captions.
+  final List<String> autoCaptionLangs;
+
+  /// Artist and title of the music track.
+  final String? sound;
+}
+
 /// Everything reaped from one video. The pack holds one or more.
 final class Reap {
   /// Combines the request and returned text for one video.
@@ -230,6 +269,7 @@ final class Reap {
     this.liveChat = const [],
     this.sponsorSegments = const [],
     this.warnings = const [],
+    this.extras = const VideoExtras(),
   });
 
   final VideoSummary video;
@@ -253,6 +293,7 @@ final class Reap {
   final List<ChatMessage> liveChat;
   final List<SponsorSegment> sponsorSegments;
   final List<ReapWarning> warnings;
+  final VideoExtras extras;
 }
 
 // ---------------------------------------------------------------- requests

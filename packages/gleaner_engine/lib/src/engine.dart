@@ -78,9 +78,10 @@ final class YtDlpEngine implements GleanerEngine {
     this.reader,
     this.readerUpdater,
     this.onDiagnostic,
+    File? archive,
     DateTime Function()? clock,
   })  : registry = registry ?? optionRegistry,
-        archive = ReapArchive(File('${store.root.path}/reaped.txt')),
+        archive = ReapArchive(archive ?? File('${store.root.path}/reaped.txt')),
         _clock = clock ?? DateTime.now;
 
   final YtDlpRunner runner;
@@ -198,6 +199,7 @@ final class YtDlpEngine implements GleanerEngine {
         availableTabs: p.availableTabs,
         entries: filterEntries(p.entries, r, reaped: r.skipReaped ? archive.read() : const {}),
         hasMore: p.hasMore,
+        followerCount: p.followerCount,
       );
 
   @override
@@ -396,6 +398,7 @@ final class YtDlpEngine implements GleanerEngine {
         liveChat: chat,
         sponsorSegments: sponsor,
         warnings: warnings,
+        extras: videoExtras(info),
       );
       archive.add(archiveKey(video.platform, video.id));
       if (isYouTube) {

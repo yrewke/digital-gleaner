@@ -19,7 +19,7 @@ import sys
 from datetime import datetime
 
 # The release tag of the reader. Change it with every change to this code.
-VERSION = "2026.12.25"
+VERSION = "2026.12.25.1"
 
 
 def _load():
@@ -44,6 +44,7 @@ def info(details):
     """Video details in yt-dlp's field names."""
     author, stats, video = details["author"] or {}, details["stats"], details["video"] or {}
     text = details["description"] or ""
+    music = details["music"] or {}
     return {
         "id": details["id"],
         "extractor_key": "TikTok",
@@ -58,6 +59,11 @@ def info(details):
         "view_count": stats["play_count"],
         "like_count": stats["like_count"],
         "comment_count": stats["comment_count"],
+        "repost_count": stats["repost_count"],
+        "save_count": stats["save_count"],
+        "channel_follower_count": (details["author_stats"] or {}).get("follower_count"),
+        "artist": music.get("author_name"),
+        "track": music.get("title"),
         "timestamp": _epoch(details["created_at"]),
         "thumbnail": details["cover"],
         "language": details["language"],
