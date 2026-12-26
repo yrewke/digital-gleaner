@@ -78,7 +78,6 @@ final class YtDlpEngine implements GleanerEngine {
     this.reader,
     this.readerUpdater,
     this.onDiagnostic,
-    this.checkPlaceholder = false,
     File? archive,
     DateTime Function()? clock,
   })  : registry = registry ?? optionRegistry,
@@ -92,12 +91,10 @@ final class YtDlpEngine implements GleanerEngine {
   final Updater? readerUpdater;
 
   /// For a YouTube video that is private, removed or restricted, the JS-free call
-  /// succeeds with a made-up title and nothing else. True: ask again with JS,
-  /// which gives the real reason. The app does not set it yet (D-044).
-  final bool checkPlaceholder;
-
+  /// succeeds with a made-up title and nothing else. Refusing it makes the caller
+  /// ask again with JS, which gives the real reason.
   void _refusePlaceholder(Map<String, Object?> info) {
-    if (checkPlaceholder && info['title'] == 'youtube video #${info['id']}') {
+    if (info['title'] == 'youtube video #${info['id']}') {
       throw const GleanerError(ErrorCode.unknown, detail: 'only a placeholder title from JS-free extraction');
     }
   }

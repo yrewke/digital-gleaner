@@ -26,13 +26,11 @@ const String? readerReleaseApi = null;
 /// [privateDir] is for programs that run several times at once: reap folders
 /// and the list of reaped ids then live there, not in places every instance
 /// shares. [guard] takes charge of every process a call starts. For
-/// [checkPlaceholder] see [YtDlpEngine].
 Future<YtDlpEngine> createDesktopEngine({
   required String dataDir,
   required String bundledYtDlp,
   Directory? privateDir,
   ProcessGuard? guard,
-  bool checkPlaceholder = false,
   void Function(String detail)? onDiagnostic,
 }) async {
   final store = EngineStore(Directory('$dataDir/engine'));
@@ -65,7 +63,6 @@ Future<YtDlpEngine> createDesktopEngine({
     readerStore: readerStore,
     unpacker: python('gleaner_unpack'),
     archive: privateDir == null ? null : File('${privateDir.path}/reaped.txt'),
-    checkPlaceholder: checkPlaceholder,
     onDiagnostic: onDiagnostic,
   );
 }
@@ -117,7 +114,6 @@ YtDlpEngine buildEngine(
   required EngineStore readerStore,
   required YtDlpRunner unpacker,
   File? archive,
-  bool checkPlaceholder = false,
   void Function(String)? onDiagnostic,
 }) {
   final http = IoHttp();
@@ -128,7 +124,6 @@ YtDlpEngine buildEngine(
     updater: Updater(http: http, store: store, target: target, smokeTest: (version) => smokeTest(runner, config, version)),
     workDir: work,
     archive: archive,
-    checkPlaceholder: checkPlaceholder,
     quickJs: quickJs,
     http: http,
     reader: reader,

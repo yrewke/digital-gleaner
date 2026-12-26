@@ -39,7 +39,6 @@ final class Host {
         bundledYtDlp: '${engineDir()}\\yt-dlp.exe',
         privateDir: dir,
         guard: Call.adopt,
-        checkPlaceholder: true,
         onDiagnostic: onDiagnostic,
       );
       // Repairs an update that was cut off. If the lock is taken, the update

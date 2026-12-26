@@ -267,6 +267,11 @@ Columns: date, decision, why, alternatives, who decided, Ahmed review (Needs Ahm
 - **Split:** `create_desktop.dart` holds the desktop wiring, `lib/desktop.dart` exports it without Flutter. `createEngine` calls it; the app gets the same engine as before.
 - **Cancel ends the whole tree:** `DesktopRunner` takes a `ProcessGuard`. The command line program puts every run into a Windows job object, so a JS runtime started by yt-dlp ends too, also when `gleaner.exe` itself is killed. The app passes no guard and works as before: there, a cancelled reap can leave a JS runtime running until it finishes by itself.
 - **Versions in use are never deleted:** `deleteIfUnused` checks first. Found while testing: Windows lets a folder be renamed and half deleted while a program runs from it, so the check opens the `.exe` for writing, which Windows refuses while it runs. Applies to the app as well. It does not cover a downloaded reader version, which has no `.exe`; there is no source for those yet (D-042).
-- **Placeholder titles:** for a missing or private YouTube video the JS-free call succeeds with the title "youtube video #<id>" and nothing else, and the app reports a good reap. `checkPlaceholder` asks again with JS and gets the real reason. The command line sets it; **the app does not yet**, because this branch must not change it. Recommended for the app: one argument in `createEngine`. "This video is unavailable" now counts as `unavailable` everywhere.
+- **Placeholder titles:** for a missing or private YouTube video the JS-free call succeeds with the title "youtube video #<id>" and nothing else, and the app reports a good reap. The engine now refuses that title, asks again with JS and gets the real reason. App and command line both do this (2026-12-26; first it was a switch only the command line set). "This video is unavailable" now counts as `unavailable` everywhere.
 - **New optional data:** `Reap.extras` and `CollectionPage.followerCount`, for `info`. The TikTok reader passes on reposts, saves, followers and sound that it already had (reader version 2026.12.25.1). Packs are unchanged.
-- **Who:** CLI worker. **Ahmed:** no review needed, except the placeholder switch for the app.
+- **Who:** CLI worker. **Ahmed:** no review needed.
+
+### D-045 · 2026-12-26 · Merge to main before the phone test
+- **Decision:** `feature/one-engine` and `feature/cli-mcp` go into `main` now. Phone findings follow as fixes.
+- **Known gap:** the Android build is proven on the CI emulator only, and no full YouTube reap ran there. No release until the phone run passes.
+- **Who:** **Ahmed:** decided.
